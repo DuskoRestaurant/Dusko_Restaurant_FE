@@ -1,5 +1,9 @@
 # Frontend Architecture
 
+## Current UI source of truth — 2026-12-03
+
+The current visual system uses Neutral + Deep Teal and Inter. Shared values live in src/tokens.css, common controls in src/ui-foundation.css, and the dimension contract in docs/frontend/ui-scale.md. Feature styles consume semantic tokens. Earlier sections describing Warm Modern, Nunito or pos-theme.css as the runtime authority are historical and do not override this rule.
+
 ## 1. Purpose
 
 This document describes the current frontend architecture of Dusko Restaurant FE and the confirmed architectural direction for future work.

@@ -4,7 +4,7 @@ import {escapeHtml as e} from '../api.js';
 const classes=value=>String(value||'').split(/\s+/).filter(value=>/^[\w-]+$/.test(value)).join(' ');
 export function metricCard({label,value,description='',icon='',iconHtml='',detailHtml='',tone='primary',className=''}){
  const variant=['primary','warning','accent','danger','success'].includes(tone)?tone:'primary';
- return `<article class="ui-metric ui-metric--${variant} ${classes(className)}"><span>${e(label)}</span><strong>${e(value)}</strong><small>${e(description)}</small>${detailHtml?`<div class="ui-metric-detail">${detailHtml}</div>`:''}<i aria-hidden="true">${iconHtml||e(icon)}</i></article>`;
+ return `<article class="ui-metric ui-metric--${variant} ${classes(className)}"><span>${e(label)}</span><strong>${e(value)}</strong>${description?`<small>${e(description)}</small>`:''}${detailHtml?`<div class="ui-metric-detail">${detailHtml}</div>`:''}<i aria-hidden="true">${iconHtml||e(icon)}</i></article>`;
 }
 export const metricGrid=(cards,{className=''}={})=>`<div class="ui-metric-grid ${classes(className)}">${cards.join('')}</div>`;
 const numericHeader=label=>/^(?:giá(?:\s|$)|thành tiền|tổng(?: tiền| cộng|$)|tạm tính|doanh thu|lợi nhuận|tỷ lệ|tồn|định mức|đã bán|còn lại|dung lượng|số lượng|số đơn|số suất|số ngày|suất|sl\b)/iu.test(label);

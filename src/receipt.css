@@ -1,9 +1,9 @@
-.receipt-dialog{box-sizing:border-box;width:420px;max-width:calc(100vw - 24px);max-height:90dvh;padding:12px;border:0;border-radius:var(--radius-card);overflow:auto;background:var(--surface-sunken,var(--surface-sunken));color:var(--ink,var(--ink))}
+.receipt-dialog{box-sizing:border-box;width:420px;max-width:calc(100vw - 24px);max-height:90dvh;padding:var(--space-3);border:0;border-radius:var(--radius-card);overflow:auto;background:var(--surface-sunken,var(--surface-sunken));color:var(--ink,var(--ink))}
 .receipt-dialog::backdrop,.receipt-history::backdrop{background:var(--backdrop,var(--surface-sunken))}
 .receipt-preview{min-width:0;background:var(--surface);box-shadow:none}
-.receipt-actions{display:flex;justify-content:space-between;gap:12px;margin-bottom:12px;position:sticky;top:-12px;z-index:1;background:var(--surface-sunken,var(--surface-sunken));padding:8px 0}
-.receipt-actions button,.receipt-history button{border:0;border-radius:var(--radius-control);padding:12px 16px;background:var(--primary);color:var(--on-primary);cursor:pointer;min-height:48px}
-.receipt-history{border:0;border-radius:var(--radius-card);padding:24px;max-width:calc(100vw - 24px);max-height:85dvh;overflow:auto;background:var(--surface);color:var(--ink)}
-.receipt-history [data-list]{display:grid;gap:8px;margin:16px 0}.receipt-history [data-list] button{text-align:left;background:var(--accent-soft);color:var(--ink)}
+.receipt-actions{display:flex;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-3);position:sticky;top:-12px;z-index:1;background:var(--surface-sunken,var(--surface-sunken));padding:var(--space-2) 0}
+.receipt-actions button,.receipt-history button{border:0;border-radius:var(--radius-control);padding:var(--space-2) var(--space-4);background:var(--primary);color:var(--on-primary);cursor:pointer;min-height:var(--control-height)}
+.receipt-history{border:0;border-radius:var(--radius-card);padding:var(--space-5);max-width:calc(100vw - 24px);max-height:85dvh;overflow:auto;background:var(--surface);color:var(--ink)}
+.receipt-history [data-list]{display:grid;gap:var(--space-2);margin:var(--space-4) 0}.receipt-history [data-list] button{text-align:left;background:var(--accent-soft);color:var(--ink)}
 
 .receipt-actions button[data-close]{background:var(--surface);color:var(--ink);border:1px solid var(--line-strong)}

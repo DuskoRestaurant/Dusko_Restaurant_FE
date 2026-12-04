@@ -9,8 +9,8 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const server=await createServer({server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 const output=path.join(tmpdir(),'dusko-ai-evidence');await mkdir(output,{recursive:true});
-const source={from:'2026-09-28',to:'2026-10-27',orderCount:3,realOrders:2,syntheticOrders:1,totalQuantity:60,observedDays:2,baselineQuantity:30,daily:[{date:'2026-10-26',quantity:30},{date:'2026-10-27',quantity:30}],historicalHours:[{hour:12,quantity:60}]};
-const baseline={runId:'12345678-1234-4123-8123-123456789abc',productId:1,product:{id:1,name:'Cơm gà'},predictedQuantity:30,modelType:'BASELINE_MA',explanation:{source,model:null,fallbackReason:'Chưa có mô hình LSTM đã huấn luyện'}};
+const source={from:'2026-09-28',to:'2026-10-27',orderCount:3,realOrders:3,syntheticOrders:0,totalQuantity:60,observedDays:2,baselineQuantity:30,daily:[{date:'2026-10-26',quantity:30},{date:'2026-10-27',quantity:30}],historicalHours:[{hour:12,quantity:60}]};
+const baseline={dataScope:'REAL',sourceScope:'REAL',runId:'12345678-1234-4123-8123-123456789abc',productId:1,product:{id:1,name:'Cơm gà'},predictedQuantity:30,modelType:'BASELINE_MA',explanation:{source,model:null,fallbackReason:'Chưa có mô hình LSTM đã huấn luyện'}};
 const rule={antecedents:['Cơm'],consequents:['Canh'],support:.5,confidence:1,lift:4/3,evidence:{total:4,together:2,antecedent:2,consequent:3}};
 let mode='baseline',stalePlan=false,checks=0;const requests=[];
 try{
@@ -31,10 +31,10 @@ try{
  const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));
  await page.goto(server.resolvedUrls.local[0]);await page.locator('#ai-prepare').waitFor();
  assert.equal(await page.getByText(/Autoencoder|Rà soát biến động/).count(),0);checks++;
- await page.locator('[data-action=run-forecast]').click();await page.getByText('Vì sao ra 30 suất?',{exact:true}).click();
- await page.getByText(/60 suất ÷ 2 ngày có bán/).waitFor();checks++;
- await page.getByText('Lượng bán cũ theo giờ — chỉ để đối chiếu',{exact:true}).click();await page.getByText('không phải dự báo theo giờ',{exact:true}).waitFor();checks++;
- await page.locator('[data-action=analyze-baskets]').click();await page.getByText('Căn cứ gợi ý',{exact:true}).click();await page.getByText(/Confidence A → B = 2 ÷ 2 = 100%/).waitFor();checks++;
+ await page.locator('[data-action=run-forecast]').click();await page.getByText('Nguồn dự báo',{exact:true}).click();
+ await page.getByText(/60 suất đã bán · 2 ngày có bán/).waitFor();checks++;
+ assert.equal(await page.getByText(/đầu ra thô|Ngày đặc trưng|Phép tính kết quả/).count(),0);checks++;
+ await page.locator('[data-action=analyze-baskets]').click();await page.getByText('Căn cứ gợi ý',{exact:true}).click();await page.getByText(/2 \/ 2 hóa đơn.*100%/).waitFor();checks++;
  // Opening the plan retains exact recipe quantities and never invokes receiving stock.
  await page.locator('[data-action=ai-plan]').click();await page.locator('.ai-action-dialog').waitFor();await page.locator('.ai-action-dialog .ai-evidence summary').click();await page.getByText(/30 suất × 0,2 kg\/suất ÷/).waitFor();checks++;
  for(const colorScheme of ['light','dark'])for(const width of [390,1440]){
@@ -45,7 +45,7 @@ try{
  }
  await page.locator('.ai-action-dialog [data-close]').first().click();
  stalePlan=true;await page.locator('[data-action=ai-plan]').click();await page.getByText('Dự báo đã thay đổi. Hãy chạy lại để xem kết quả mới trước khi lập dự trù.',{exact:true}).waitFor();assert.equal(await page.locator('.ai-action-dialog').count(),0);stalePlan=false;checks++;
- mode='lstm';await page.locator('[data-action=run-forecast]').click();await page.getByText('Vì sao ra 31 suất?',{exact:true}).click();await page.getByText(/đầu ra thô 30,65/).waitFor();assert.equal(await page.locator('.forecast-dish .ai-evidence table').first().locator('tbody tr').count(),14);checks++;
+ mode='lstm';await page.locator('[data-action=run-forecast]').click();await page.getByText('Nguồn dự báo',{exact:true}).click();await page.getByText('Phương pháp: Mô hình dự báo',{exact:true}).waitFor();assert.equal(await page.locator('.forecast-dish .ai-evidence table').count(),0);checks++;
  for(const colorScheme of ['light','dark'])for(const width of [390,1440]){
   await page.emulateMedia({colorScheme});await page.setViewportSize({width,height:1000});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

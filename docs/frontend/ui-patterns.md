@@ -1,5 +1,7 @@
 # Frontend UI Patterns
 
+Current sizing rules: read docs/frontend/ui-scale.md and src/tokens.css first. Shared dimensions belong to tokens; src/ui-foundation.css owns common controls. Use /tools/ui-reference.html to inspect the live reference. Compatibility stylesheets are not a place for new size overrides.
+
 ## 1. How to Use This Registry
 
 Use this registry before creating frontend UI.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'vite';
+import {assertUiScale} from './ui-scale-contract.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const reference=JSON.parse(await readFile('docs/ui/backup-menu-sizing.json','utf8'));
 const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0}});await server.listen();
@@ -61,7 +62,7 @@ try{
  assert.deepEqual(await layoutPosition(),initialPositions,'activity retains overview and tab geometry');
  await page.locator('[data-backup=refresh]').click();await page.locator('[data-backup=audit-next]:not([disabled])').waitFor();
  await page.locator('[data-backup=audit-next]').click();await switchTab('archives');await switchTab('activity');assert.equal(await page.locator('[data-audit-page]').getAttribute('data-audit-page'),'2');
- await page.locator('[data-backup=audit-previous]').click();assert.equal(await page.locator('.bk-activity [data-backup=audit-next]').evaluate(el=>el.getBoundingClientRect().height),32);
+ await page.locator('[data-backup=audit-previous]').click();assert.equal(await page.locator('.bk-activity [data-backup=audit-next]').evaluate(el=>el.getBoundingClientRect().height),44);
  await page.locator('[data-backup-filter=auditQuery]').fill('Audit 1');
  await page.locator('[data-backup-filter=auditOperation]').selectOption('RESTORE');await page.locator('[data-backup-filter=auditState]').selectOption('FAILED');
  assert.equal(await page.locator('.bk-audit-open').count(),1);
@@ -91,14 +92,15 @@ try{
  await mkdir('docs/ui',{recursive:true});
  for(const width of [390,768,1024,1280,1440,1920,2560,3840]){
   await page.setViewportSize({width,height:1050});await page.evaluate(()=>window.scrollTo(0,0));
-  const bounds=await page.locator('.backup-console').boundingBox();assert.ok(bounds.width<=1201);assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width);
+  await assertUiScale(page,'backup');
+  const bounds=await page.locator('.backup-console').boundingBox();const contentWidth=await page.locator('.content').evaluate(el=>el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft)-parseFloat(getComputedStyle(el).paddingRight));assert.ok(Math.abs(bounds.width-contentWidth)<=1);assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.equal(await page.locator('[data-backup=create]').count(),1);assert.equal(await page.locator('[data-backup=create]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(15, 118, 110)');
   if(width===1440||width===390){
    const menu=reference.find(item=>item.role==='WAITER'&&item.width===width);
    const dimensions=await page.evaluate(()=>{const style=selector=>{const s=getComputedStyle(document.querySelector(selector));return {font:s.fontSize,radius:s.borderRadius,minHeight:s.minHeight};};return {button:style('[data-backup=create]'),input:style('[data-backup-filter=query]'),body:style('.backup-console'),name:style('.bk-archives td strong'),panel:style('.bk-table-frame')};});
    assert.equal(dimensions.button.font,menu.button.fontSize);assert.equal(dimensions.button.radius,menu.button.borderRadius);assert.equal(dimensions.button.minHeight,menu.button.minHeight);
-   assert.equal(dimensions.input.font,width===390?'16px':'14px');assert.equal(dimensions.input.radius,menu.input.borderRadius);assert.equal(dimensions.input.minHeight,'44px');
+   assert.equal(dimensions.input.font,width===390?'16px':'14px');assert.equal(dimensions.input.radius,menu.input.borderRadius);assert.equal(dimensions.input.minHeight,menu.input.minHeight);
    assert.equal(dimensions.body.font,menu.body.fontSize);assert.equal(dimensions.name.font,'14px');assert.equal(dimensions.panel.radius,'8px');
   }
   if(width>=1440){
@@ -106,13 +108,13 @@ try{
    const row=await page.locator('.bk-archives tbody tr').first().boundingBox();assert.ok(row.height>=48&&row.height<=56,`row height ${row.height}`);
    assert.equal(await page.locator('.bk-heading h1').evaluate(el=>getComputedStyle(el).fontSize),'24px');
    const filter=await page.locator('[data-backup-filter=from]').boundingBox(),refresh=await page.locator('[data-backup=refresh]').boundingBox();assert.ok(Math.abs(filter.y+filter.height-refresh.y-refresh.height)<=1,'date fields and refresh share the toolbar baseline');
-   assert.equal(await page.locator('.bk-page-number').first().evaluate(el=>el.getBoundingClientRect().height),32);
+   assert.equal(await page.locator('.bk-page-number').first().evaluate(el=>el.getBoundingClientRect().height),44);
    for(const key of ['query','type','from','to','pageSize']){
     const field=page.locator(`[data-backup-filter=${key}]`);
     const idle=await field.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderColor,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height};});
     await field.focus();
     const focused=await field.evaluate(el=>{const s=getComputedStyle(el),probe=document.createElement('span');probe.style.color='var(--focus-ring)';el.parentElement.append(probe);const expected=getComputedStyle(probe).color;probe.remove();return {border:s.borderColor,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,outline:s.outlineColor,style:s.outlineStyle,offset:s.outlineOffset,expected};});
-    assert.equal(focused.border,idle.border,key);assert.equal(focused.width,idle.width,key);assert.equal(focused.height,idle.height,key);assert.equal(focused.style,'solid',key);assert.equal(focused.offset,'2px',key);assert.equal(focused.outline,focused.expected,key);
+    assert.equal(focused.border,focused.expected,key);assert.equal(focused.width,idle.width,key);assert.equal(focused.height,idle.height,key);assert.equal(focused.style,'none',key);
     await field.blur();
    }
   }
@@ -133,7 +135,7 @@ try{
  await page.setViewportSize({width:1920,height:1080});
  for(const zoom of [.67,.8,1.25]){
   await page.evaluate(value=>{document.body.style.zoom=String(value);},zoom);
-  assert.ok(await page.locator('.backup-console').evaluate(el=>parseFloat(getComputedStyle(el).width)<=1200));
+  assert.ok(await page.locator('.backup-console').evaluate(el=>parseFloat(getComputedStyle(el).width)<=1600));
   assert.ok(await page.locator('[data-backup=create]').evaluate(el=>parseFloat(getComputedStyle(el).minHeight)>=44));
  }
  await page.evaluate(()=>{document.body.style.zoom='';});await page.setViewportSize({width:1440,height:1050});
