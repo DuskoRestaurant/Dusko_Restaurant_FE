@@ -22,7 +22,7 @@ for(const role of ['ADMIN','CASHIER','WAITER'])test(`${role} workspace starts, r
     assert.match(root.innerHTML,/Sơ đồ bàn phục vụ|Bàn chờ thanh toán|Danh sách bàn/);
     const target={dataset:{sw:'table',id:'1'}};
     await listeners.get('click')({target:{closest:()=>target}});
-    assert.match(sync.textContent,/Đang kết nối trực tiếp/);
+    assert.match(sync.textContent,/Đã cập nhật · Lần cuối \d{2}:\d{2}/);
     assert.equal(message.textContent,'');
     assert.match(root.innerHTML,/Khách vãng lai/);
     assert.match(root.innerHTML,/Gắn khách hàng/);

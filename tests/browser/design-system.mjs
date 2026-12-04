@@ -5,6 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {createServer} from 'vite';
 import {assertSurfaceContrast} from './theme-contrast.mjs';
+import {assertUiScale} from './ui-scale-contract.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const output=path.resolve(process.env.DUSKO_UI_OUTPUT||'../output/ui-design-system');
 await mkdir(output,{recursive:true});
@@ -33,6 +34,7 @@ const fail=route=>route.fulfill({status:503,headers:cors(route),json:{success:fa
 async function pageFor(context){const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));return page}
 async function check(page,name,width){
  await page.setViewportSize({width,height:1000});await page.evaluate(()=>document.fonts.ready);
+ const scale=await assertUiScale(page,name);
  const measurement=await page.evaluate(()=>{
   const s=getComputedStyle(document.body),root=getComputedStyle(document.documentElement);
   const styles=selector=>[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length).map(el=>{const c=getComputedStyle(el),r=el.getBoundingClientRect();return {text:el.textContent.trim().slice(0,60),width:r.width,height:r.height,font:c.fontSize,weight:c.fontWeight,numbers:c.fontVariantNumeric,radius:c.borderRadius,shadow:c.boxShadow,padding:c.padding,background:c.backgroundColor,color:c.color}});
@@ -44,17 +46,27 @@ async function check(page,name,width){
  assert.equal(measurement.body,'14px');assert.equal(measurement.primary,'#0F766E');
  assert.deepEqual(measurement.palette,{canvas:'#F8FAFA',surface:'#FFFFFF','surface-sunken':'#F1F5F4',primary:'#0F766E','primary-dark':'#115E59','primary-soft':'#E6F4F1',ink:'#1F2933',muted:'#52616B',line:'#E2E8E7'});
  if(width>760)for(const sidebar of measurement.sidebar)assert.equal(sidebar.width,240);
- for(const nav of measurement.navigation){assert.equal(nav.background,'rgb(230, 244, 241)');assert.equal(nav.color,'rgb(15, 118, 110)');assert.ok(nav.height>=40&&nav.height<=44)}
+ for(const nav of measurement.navigation){assert.equal(nav.background,'rgb(230, 244, 241)');assert.equal(nav.color,'rgb(15, 118, 110)');assert.ok(nav.height>=(width<=760?48:44))}
  for(const value of measurement.summaryValues){assert.equal(value.font,'28px');assert.equal(value.weight,'600');assert.ok(value.numbers.includes('tabular-nums'))}
  for(const card of measurement.cards){assert.equal(card.radius,'12px');assert.equal(card.shadow,'none');assert.equal(card.background,'rgb(255, 255, 255)')}
  for(const title of measurement.pageTitles){assert.equal(title.font,'24px');assert.equal(title.weight,'600')}
  if(width===1440){const sidebarWidth=await page.locator('.sidebar').count()?await page.locator('.sidebar').evaluate(el=>el.getBoundingClientRect().width):null;if(sidebarWidth!==null)assert.equal(sidebarWidth,240);for(const header of measurement.tableHeaders)assert.equal(header.height,44);for(const row of measurement.tableRows)assert.ok(row.height>=48&&row.height<=56,JSON.stringify(row))}
- for(const action of measurement.actions)assert.ok([32,40,48,56].some(height=>Math.abs(action.height-height)<1),`${name}: action height ${action.height}: ${action.text}`);
+ for(const action of measurement.actions)assert.ok([32,44,48,56].some(height=>Math.abs(action.height-height)<1),`${name}: action height ${action.height}: ${action.text}`);
  await assertSurfaceContrast(page,['h1','h2','h3','h4','label','button','p','.ui-metric>span','.ui-metric>strong','.guest-dish-price strong','.sw-product span','.kw-ticket li']);
  if([1440,390].includes(width))await page.screenshot({path:path.join(output,name+'-'+width+'.png'),fullPage:true,animations:'disabled'});
- results.push({name,...measurement});
+ results.push({name,...measurement,scale});
 }
 try {
+ const referenceContext=await browser.newContext({serviceWorkers:'block'}),reference=await pageFor(referenceContext);
+ await reference.goto(managementUrl+'tools/ui-reference.html');await reference.locator('.field input').waitFor();
+ for(const width of [1440,390,320]) {
+  await reference.setViewportSize({width,height:1100});await reference.evaluate(()=>document.fonts.ready);
+  const scale=await assertUiScale(reference,'reference');
+  assert.ok(await reference.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await reference.screenshot({path:path.join(output,'reference-'+width+'.png'),fullPage:true});
+  results.push({name:'reference',width,scale});
+ }
+ await referenceContext.close();
  const loginContext=await browser.newContext({serviceWorkers:'block'}),login=await pageFor(loginContext);await login.goto(staffUrl);await login.locator('.entry-submit').waitFor();for(const width of [1440,390])await check(login,'login',width);await login.locator('[name=username]').focus();await login.keyboard.press('Tab');assert.equal(await login.locator('[name=password]').evaluate(el=>el===document.activeElement),true);await loginContext.close();
  const management=await browser.newContext({viewport:{width:1440,height:1000},serviceWorkers:'block'});
  await management.addInitScript(user=>{sessionStorage.setItem('dusko_token','fixture');sessionStorage.setItem('dusko_user',JSON.stringify(user))},user);
