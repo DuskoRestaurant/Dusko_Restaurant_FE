@@ -8,7 +8,7 @@ export function readBackupMonitor(){try{const item=JSON.parse(sessionStorage.get
 export function clearBackupMonitor(){sessionStorage.removeItem(monitorKey);}
 export function mountBackupAdmin({root,request,canCreate=true,pollMs=4000,onAuthError=()=>{}}){
  let disposed=false,timer,loading=false,working=false,dialog,failed=false,data=null,monitor=readBackupMonitor();
- const view={query:'',type:'',from:'',to:'',page:1,pageSize:5,tab:'archives',detailId:null,auditQuery:'',auditOperation:'',auditState:'',auditPage:1,auditDetailId:null};
+ const view={query:'',type:'',from:'',to:'',page:1,pageSize:10,tab:'archives',detailId:null,auditQuery:'',auditOperation:'',auditState:'',auditPage:1,auditPageSize:10,auditDetailId:null};
  function renderInventory(){
   const focused=root.contains(document.activeElement)?document.activeElement:null;
   const filter=focused?.dataset?.backupFilter,action=focused?.dataset?.backup,archiveId=focused?.dataset?.archiveId,jobId=focused?.dataset?.jobId;
@@ -49,7 +49,7 @@ export function mountBackupAdmin({root,request,canCreate=true,pollMs=4000,onAuth
    if(disposed)return;
    if(monitor&&[401,403,404].includes(error.status)){ended=true;root.innerHTML='<div class="backup-console"><section class="bk-card bk-restore-result"><h2>Phiên theo dõi đã hết hạn</h2><p>Đăng nhập lại để kiểm tra kết quả. Nếu hệ thống còn bảo trì, cần vận hành đối soát dữ liệu.</p><button class="btn primary" data-backup="relogin">Đăng nhập lại</button></section></div>';return;}
    if([401,403].includes(error.status)&&!monitor){onAuthError();return;}
-   if(!root.querySelector('.backup-console'))root.innerHTML='<div class="error-panel" role="alert">Không tải được trạng thái. <button class="btn secondary" data-backup="refresh">Thử lại</button></div>';
+   if(!root.querySelector('.backup-console'))root.innerHTML='<div class="error-panel ui-alert ui-alert--danger" role="alert"><strong class="ui-alert__title">Không tải được trạng thái sao lưu</strong><p class="ui-alert__message">Kiểm tra kết nối rồi thử lại.</p><div><button class="btn secondary" data-backup="refresh">Thử lại</button></div></div>';
    root.querySelectorAll('[data-backup]').forEach(el=>{if(!['refresh','relogin','return'].includes(el.dataset.backup))el.disabled=true;});
    if(!failed)toast.error('Chưa cập nhật được trạng thái',error.message);failed=true;
   }finally{loading=false;if(!ended)schedule();}
@@ -93,7 +93,7 @@ export function mountBackupAdmin({root,request,canCreate=true,pollMs=4000,onAuth
     if(kind==='download'){const url=URL.createObjectURL(result),link=document.createElement('a');link.href=url;link.download=`${id}.zip`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
     working=false;currentDialog.close();
     if(['create','restore'].includes(kind))toast.info('Đã tiếp nhận yêu cầu',kind==='restore'?'Tác vụ khôi phục đang chạy nền.':'Tác vụ sao lưu đang chạy nền.');
-    else toast.success(kind==='delete'?'Đã xóa bản sao lưu':kind==='schedule'?'Đã cập nhật lịch sao lưu':'Đã tải bản sao lưu');
+    else toast.success(kind==='delete'?'Đã xóa bản sao lưu':kind==='schedule'?'Đã cập nhật lịch sao lưu':'Đã tải bản sao lưu',kind==='delete'?'Bản sao lưu đã được gỡ khỏi máy chủ.':kind==='schedule'?'Lịch tự động mới đã được áp dụng.':'Tệp sao lưu đã được tải về máy.');
     await refresh();
    }catch(error){if(disposed)return;errorBox.textContent=error.message;errorBox.hidden=false;form.elements.code.value='';}
    finally{working=false;if(dialog===currentDialog){form.elements.code.disabled=false;submit.textContent=labels[kind];validate();form.elements.code.focus();}}

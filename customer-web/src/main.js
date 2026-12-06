@@ -227,7 +227,7 @@ async function removeLine(productId) {
   renderCart();
   try {
     applyCart(await request(`/api/public/tables/${token}/cart/items/${productId}`, { method: 'DELETE' }));
-    toast.info('Đã bỏ món khỏi giỏ');
+    toast.info('Đã bỏ món khỏi giỏ','Giỏ món của bàn đã được cập nhật.');
   } catch (error) {
     toast.error('Không bỏ được món', error.message);
   } finally {
@@ -243,7 +243,7 @@ async function clearCart() {
   renderCart();
   try {
     applyCart(await request(`/api/public/tables/${token}/cart`, { method: 'DELETE' }));
-    toast.info('Đã xóa giỏ món của bàn');
+    toast.info('Đã xóa giỏ món của bàn','Bạn có thể chọn món lại từ thực đơn.');
   } catch (error) {
     toast.error('Không xóa được giỏ món', error.message);
   } finally {

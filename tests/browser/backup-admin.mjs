@@ -60,9 +60,11 @@ try{
  assert.deepEqual(await layoutPosition(),initialPositions,'settings retains overview and tab geometry');
  await checkBranch();await switchTab('activity');assert.equal(await page.locator('.bk-activity').count(),1);
  assert.deepEqual(await layoutPosition(),initialPositions,'activity retains overview and tab geometry');
- await page.locator('[data-backup=refresh]').click();await page.locator('[data-backup=audit-next]:not([disabled])').waitFor();
- await page.locator('[data-backup=audit-next]').click();await switchTab('archives');await switchTab('activity');assert.equal(await page.locator('[data-audit-page]').getAttribute('data-audit-page'),'2');
- await page.locator('[data-backup=audit-previous]').click();assert.equal(await page.locator('.bk-activity [data-backup=audit-next]').evaluate(el=>el.getBoundingClientRect().height),44);
+ await page.locator('[data-backup=refresh]').click();await page.locator('.bk-audit-open').nth(9).waitFor();
+ // Ten loaded events fit the default ten-row page; the page-size floor is 10.
+ assert.equal(await page.locator('[data-backup=audit-next]').isDisabled(),true);assert.equal(await page.locator('[data-audit-page]').getAttribute('data-audit-page'),'1');
+ assert.equal(await page.locator('[data-backup-filter=auditPageSize]').evaluate(el=>[...el.options].map(o=>o.value).join(',')),'10,20,50');
+ await switchTab('archives');await switchTab('activity');assert.equal(await page.locator('.bk-activity [data-backup=audit-next]').evaluate(el=>el.getBoundingClientRect().height),32);
  await page.locator('[data-backup-filter=auditQuery]').fill('Audit 1');
  await page.locator('[data-backup-filter=auditOperation]').selectOption('RESTORE');await page.locator('[data-backup-filter=auditState]').selectOption('FAILED');
  assert.equal(await page.locator('.bk-audit-open').count(),1);
@@ -76,8 +78,8 @@ try{
  await switchTab('archives');assert.deepEqual(await layoutPosition(),initialPositions);
 
  // All filters are visible immediately and survive server polling.
- const originals=[...data.backups];data.backups.push(...Array.from({length:9},(_,i)=>({...originals[i%3],id:`extra-${i}`,requestedByName:`Tester ${i}`})));data.totalBackups=data.backups.length;
- await page.locator('[data-backup=refresh]').click();await page.waitForFunction(()=>document.querySelectorAll('.bk-row-menu').length===5);
+ const originals=[...data.backups];data.backups.push(...Array.from({length:19},(_,i)=>({...originals[i%3],id:`extra-${i}`,requestedByName:`Tester ${i}`})));data.totalBackups=data.backups.length;
+ await page.locator('[data-backup=refresh]').click();await page.waitForFunction(()=>document.querySelectorAll('.bk-row-menu').length===10);
  await page.getByRole('button',{name:'Trang sau',exact:true}).click();
  assert.match(await page.locator('.bk-pagination').innerText(),/Trang 2 \/ 3/);
  await page.getByRole('button',{name:'Trang cuối',exact:true}).click();assert.match(await page.locator('.bk-pagination').innerText(),/Trang 3 \/ 3/);assert.equal(await page.locator('.bk-row-menu').count(),2);
@@ -99,16 +101,16 @@ try{
   if(width===1440||width===390){
    const menu=reference.find(item=>item.role==='WAITER'&&item.width===width);
    const dimensions=await page.evaluate(()=>{const style=selector=>{const s=getComputedStyle(document.querySelector(selector));return {font:s.fontSize,radius:s.borderRadius,minHeight:s.minHeight};};return {button:style('[data-backup=create]'),input:style('[data-backup-filter=query]'),body:style('.backup-console'),name:style('.bk-archives td strong'),panel:style('.bk-table-frame')};});
-   assert.equal(dimensions.button.font,menu.button.fontSize);assert.equal(dimensions.button.radius,menu.button.borderRadius);assert.equal(dimensions.button.minHeight,menu.button.minHeight);
-   assert.equal(dimensions.input.font,width===390?'16px':'14px');assert.equal(dimensions.input.radius,menu.input.borderRadius);assert.equal(dimensions.input.minHeight,menu.input.minHeight);
-   assert.equal(dimensions.body.font,menu.body.fontSize);assert.equal(dimensions.name.font,'14px');assert.equal(dimensions.panel.radius,'8px');
+   assert.equal(dimensions.button.font,menu.button.fontSize);assert.equal(dimensions.button.radius,menu.button.borderRadius);assert.equal(dimensions.button.minHeight,width===390?'44px':'36px','management controls: 36px desktop, 44px phone');
+   assert.equal(dimensions.input.font,width===390?'16px':'14px');assert.equal(dimensions.input.radius,menu.input.borderRadius);assert.equal(dimensions.input.minHeight,width===390?'44px':'36px');
+   assert.equal(dimensions.body.font,menu.body.fontSize);assert.equal(dimensions.name.font,'13px','table cells are 13px');assert.equal(dimensions.panel.radius,'8px');
   }
   if(width>=1440){
    const overview=await page.locator('.bk-overview').boundingBox();assert.ok(overview.height>=100&&overview.height<=300,`overview height ${overview.height} at ${width}px`);
    const row=await page.locator('.bk-archives tbody tr').first().boundingBox();assert.ok(row.height>=48&&row.height<=56,`row height ${row.height}`);
    assert.equal(await page.locator('.bk-heading h1').evaluate(el=>getComputedStyle(el).fontSize),'24px');
    const filter=await page.locator('[data-backup-filter=from]').boundingBox(),refresh=await page.locator('[data-backup=refresh]').boundingBox();assert.ok(Math.abs(filter.y+filter.height-refresh.y-refresh.height)<=1,'date fields and refresh share the toolbar baseline');
-   assert.equal(await page.locator('.bk-page-number').first().evaluate(el=>el.getBoundingClientRect().height),44);
+   assert.equal(await page.locator('.bk-page-number').first().evaluate(el=>el.getBoundingClientRect().height),32,'page buttons are 32px');assert.equal(await page.locator('[data-backup-filter=pageSize]').evaluate(el=>[el.getBoundingClientRect().height,[...el.options].map(o=>o.value).join(','),el.value].join('|')),'32|10,20,50|10');
    for(const key of ['query','type','from','to','pageSize']){
     const field=page.locator(`[data-backup-filter=${key}]`);
     const idle=await field.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderColor,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height};});
@@ -126,7 +128,7 @@ try{
   if([390,1440,2560].includes(width))await page.screenshot({path:`docs/ui/backup-admin-${width}.png`,fullPage:true});
   const menu=page.locator('.bk-row-menu').first();await menu.locator('summary').click();
   for(const kind of ['restore','download','delete']){
-   const rect=await menu.locator(`[data-backup=${kind}]`).boundingBox();assert.ok(rect.x>=0&&rect.x+rect.width<=width,`${kind} menu clipped at ${width}px`);assert.ok(rect.height>=(44));
+   const rect=await menu.locator(`[data-backup=${kind}]`).boundingBox();assert.ok(rect.x>=0&&rect.x+rect.width<=width,`${kind} menu clipped at ${width}px`);assert.ok(rect.height>=(width<=760?44:36)-1,`${kind} menu item height ${rect.height}`);
   }
   assert.equal(await menu.locator('.bk-menu-danger [data-backup=download]').count(),0);
   if(width===1440)await page.screenshot({path:'docs/ui/backup-actions-menu.png',fullPage:true});
@@ -136,7 +138,7 @@ try{
  for(const zoom of [.67,.8,1.25]){
   await page.evaluate(value=>{document.body.style.zoom=String(value);},zoom);
   assert.ok(await page.locator('.backup-console').evaluate(el=>parseFloat(getComputedStyle(el).width)<=1600));
-  assert.ok(await page.locator('[data-backup=create]').evaluate(el=>parseFloat(getComputedStyle(el).minHeight)>=44));
+  assert.ok(await page.locator('[data-backup=create]').evaluate(el=>parseFloat(getComputedStyle(el).minHeight)>=36));
  }
  await page.evaluate(()=>{document.body.style.zoom='';});await page.setViewportSize({width:1440,height:1050});
  const oldFootprint=data.storage.backupBytes;data.backups=[{...originals[0],bytes:4094560}];data.totalBackups=1;data.storage.backupBytes=4100000;

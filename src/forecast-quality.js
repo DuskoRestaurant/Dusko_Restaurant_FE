@@ -1,4 +1,5 @@
 import {escapeHtml as e} from './api.js';
+import {alertMarkup} from './ui/feedback.js';
 
 export function forecastCanPlan(rows) {
   return Boolean(rows?.length) && rows.every(row => !row.preview && row.dataScope === 'REAL' && row.sourceScope === 'REAL' && row.runId && row.explanation?.source?.syntheticOrders === 0);
@@ -7,13 +8,13 @@ export function forecastCanPlan(rows) {
 export function forecastQualityNotice(rows) {
   if (!rows?.length) return '';
   if (rows.some(row => row.preview || row.dataScope === 'DEMO')) {
-    return '<aside class="ai-data-notice" role="status"><strong>Bản xem thử · Dữ liệu mô phỏng</strong><p>Không dùng để lập dự trù mua hàng.</p></aside>';
+    return alertMarkup({tone:'warning',title:'Bản xem thử · Dữ liệu mô phỏng',message:'Không dùng để lập dự trù mua hàng.',className:'ai-data-notice'});
   }
   if(rows.some(row => row.dataScope !== 'REAL' || row.sourceScope !== 'REAL' || row.explanation?.source?.syntheticOrders !== 0)) {
-    return '<aside class="ai-data-notice" role="status"><strong>Chưa xác minh nguồn dữ liệu của kết quả này</strong><p>Chọn Dữ liệu vận hành và chạy lại trước khi lập dự trù mua hàng.</p></aside>';
+    return alertMarkup({tone:'warning',title:'Chưa xác minh nguồn dữ liệu của kết quả này',message:'Chọn Dữ liệu vận hành và chạy lại trước khi lập dự trù mua hàng.',className:'ai-data-notice'});
   }
   const sparse = rows.filter(row => Number(row.explanation?.source?.observedDays) < 7);
-  return sparse.length?`<aside class="ai-data-notice" role="status"><strong>Ít dữ liệu: ${e(sparse.length)} món có ít hơn 7 ngày bán</strong></aside>`:'';
+  return sparse.length?alertMarkup({tone:'info',title:'Ít dữ liệu bán hàng',message:`${sparse.length} món có ít hơn 7 ngày bán; kết quả của các món này kém chắc chắn hơn.`,className:'ai-data-notice'}):'';
 }
 
 export function modelQualityMarkup(evaluation) {

@@ -2,9 +2,22 @@ import {escapeHtml as e} from '../api.js';
 
 // Text props are escaped; *Html slots accept only markup rendered by the module.
 const classes=value=>String(value||'').split(/\s+/).filter(value=>/^[\w-]+$/.test(value)).join(' ');
-export function metricCard({label,value,description='',icon='',iconHtml='',detailHtml='',tone='primary',className=''}){
+const TONE_TINT={primary:'teal',warning:'amber',accent:'blue',danger:'rose',success:'green'};
+const TINTS=['teal','blue','amber','violet','rose','green'];
+// Each card carries a light tint so a row of summaries is quick to tell apart.
+// The tint follows the tone unless the caller picks one (money=teal, pending=amber,
+// kitchen/operations=blue, inventory/storage=violet, danger=rose).
+export function metricCard({label,value,description='',icon='',iconHtml='',detailHtml='',tone='primary',tint='',className=''}){
  const variant=['primary','warning','accent','danger','success'].includes(tone)?tone:'primary';
- return `<article class="ui-metric ui-metric--${variant} ${classes(className)}"><span>${e(label)}</span><strong>${e(value)}</strong>${description?`<small>${e(description)}</small>`:''}${detailHtml?`<div class="ui-metric-detail">${detailHtml}</div>`:''}<i aria-hidden="true">${iconHtml||e(icon)}</i></article>`;
+ const shade=TINTS.includes(tint)?tint:TONE_TINT[variant];
+ return `<article class="ui-metric ui-metric--${variant} ui-metric--tint-${shade} ${classes(className)}"><span>${e(label)}</span><strong>${e(value)}</strong>${description?`<small>${e(description)}</small>`:''}${detailHtml?`<div class="ui-metric-detail">${detailHtml}</div>`:''}<i aria-hidden="true">${iconHtml||e(icon)}</i></article>`;
+}
+// Every paginated table offers the same row counts; ten rows is the floor.
+export const PAGE_SIZE_OPTIONS=[10,20,50];
+export const normalizePageSize=value=>PAGE_SIZE_OPTIONS.includes(Number(value))?Number(value):PAGE_SIZE_OPTIONS[0];
+export function pageSizeSelect({value,attributes=''}={}){
+ const current=normalizePageSize(value);
+ return `<select class="ui-page-size" ${attributes} aria-label="Số dòng mỗi trang">${PAGE_SIZE_OPTIONS.map(n=>`<option value="${n}" ${n===current?'selected':''}>${n}</option>`).join('')}</select>`;
 }
 export const metricGrid=(cards,{className=''}={})=>`<div class="ui-metric-grid ${classes(className)}">${cards.join('')}</div>`;
 const numericHeader=label=>/^(?:giá(?:\s|$)|thành tiền|tổng(?: tiền| cộng|$)|tạm tính|doanh thu|lợi nhuận|tỷ lệ|tồn|định mức|đã bán|còn lại|dung lượng|số lượng|số đơn|số suất|số ngày|suất|sl\b)/iu.test(label);

@@ -27,7 +27,7 @@ try{
     await route.fulfill({json:{success:true,data}});
   });
   await page.goto(server.resolvedUrls.local[0]);await page.locator('#menu-admin').waitFor();
-  assert.equal(await page.locator('.ma-product').count(),12);
+  assert.equal(await page.locator('.ma-product').count(),10);
   await page.locator('#catalog-search').fill('bo luc lac');await page.getByText('14 món trong thực đơn',{exact:true}).waitFor();checks++;
   await page.locator('#catalog-search').fill('');await page.locator('[data-menu-category="2"]').click();assert.equal(await page.locator('#catalog-heading').innerText(),'Đồ uống');checks++;
   await page.locator('[data-menu-category="all"]').click();await page.locator('[data-menu-page="1"]').click();assert.equal(await page.locator('#catalog-page').innerText(),'2 / 3');checks++;

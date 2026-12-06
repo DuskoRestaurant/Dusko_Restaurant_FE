@@ -2,6 +2,10 @@ import './toast.css';
 
 const ICONS = { success: '✓', error: '×', warning: '!', info: 'i' };
 const DEFAULT_DURATION = 5000;
+// Every toast shows a bold title over its message. A caller that passes only a
+// message (older call sites) gets a title derived from the type.
+export const TOAST_TITLES = { success: 'Thành công', error: 'Không thể hoàn tất thao tác', warning: 'Cần chú ý', info: 'Thông báo' };
+const TOAST_TYPES = Object.keys(TOAST_TITLES);
 
 /**
  * Lightweight toast notifications.
@@ -32,8 +36,16 @@ export function createToast({ container } = {}) {
     setTimeout(remove, 400);
   }
 
-  function show({ title, message, type = 'info', duration = DEFAULT_DURATION, onClick } = {}) {
+  function show(input = {}) {
+    // Backward compatible: show('text') is an info message with a derived title.
+    const options = typeof input === 'string' ? { message: input } : input || {};
+    const { onClick } = options;
+    let { title, message } = options;
+    const type = TOAST_TYPES.includes(options.type) ? options.type : 'info';
+    // Errors stay until the user has had time to read them.
+    const duration = options.duration ?? (type === 'error' ? 8000 : DEFAULT_DURATION);
     if (!title && !message) return null;
+    if (!title) title = TOAST_TITLES[type];
     const element = document.createElement('div');
     element.className = `dusko-toast dusko-toast--${type}`;
     element.setAttribute('role', type === 'error' ? 'alert' : 'status');

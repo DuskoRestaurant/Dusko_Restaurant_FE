@@ -11,14 +11,20 @@ Khung nội dung và sidebar do src/style.css quản lý. Một module không đ
 | Nội dung / nhãn nút | 14px |
 | Thông tin phụ / metadata | 13px / 12px |
 | Giá món / chỉ số tổng quan | 16px / 28px |
-| Điều khiển chuẩn | 44px desktop, 48px ở viewport ≤760px |
-| Điều khiển gọn trong bảng | 32px desktop, 48px trên điện thoại |
+| Điều khiển chuẩn (quản lý) | 36px desktop, 44px ở viewport ≤760px |
+| Điều khiển gọn trong bảng (quản lý) | 28px desktop, 44px trên điện thoại |
+| Phân trang: chọn số dòng, nút trang | 32px, nút 32×32, chữ 13px; 44px trên điện thoại |
+| Số dòng mỗi trang | 10 / 20 / 50, mặc định 10 |
+| App nhân viên, trang gọi món của khách (`data-ui-density="touch"`) | 44px / 32px desktop, 48px trên điện thoại |
 | Thao tác bếp, vùng bấm trang khách | 48px |
+| Bảng: tiêu đề / ô dữ liệu | 14px / 13px |
 | Chữ ô nhập | 14px desktop, 16px trên điện thoại |
 | Padding trang / panel | 24px desktop, 16px trên điện thoại |
 | Padding thẻ / khoảng cách lưới | 16px |
 | Khoảng cách giữa khu vực | 24px desktop, 16px trên điện thoại |
 | Bo điều khiển / thẻ | 8px / 12px |
+
+Thẻ chỉ số dùng nền nhạt để phân biệt: teal (tiền), amber (chờ xử lý), blue (vận hành/bếp), violet (kho, dung lượng), rose (nguy cơ). Phản hồi: cảnh báo vàng, lỗi đỏ, thành công xanh lá, thông tin teal; mọi thông báo inline (`src/ui/feedback.js`) và toast đều có tiêu đề đậm và nội dung. Lỗi luôn hiện toast đỏ.
 
 Nút nhiều dòng được phép cao hơn kích thước tối thiểu. Không cố định chiều cao để cắt nội dung. Checkbox/radio, biểu tượng và ảnh không phải ô nhập. Kích thước hóa đơn in nhiệt vẫn do receipt-format.js quản lý, không đổi theo tỷ lệ màn hình.
 

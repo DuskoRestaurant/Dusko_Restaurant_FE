@@ -43,6 +43,27 @@
   --danger-tint: var(--danger-soft);
   --warning-tint: var(--warning-soft);
   --info-tint: var(--primary-soft);
+  /* Feedback: success green, error red, warning yellow, info teal. The soft
+     fills carry the matching dark text color for AA contrast. */
+  --warning-accent: #E0A100;
+  --feedback-success-line: #B9DCC5;
+  --feedback-danger-line: #F2C1BB;
+  --feedback-warning-line: #EFD48C;
+  --feedback-info-line: #BCDFD8;
+  /* Light card tints let adjacent summary cards be told apart at a glance.
+     Ink (#1F2933) and muted (#52616B) text keep WCAG AA contrast on each. */
+  --tint-teal: #ECF7F5;
+  --tint-teal-line: #C3E4DE;
+  --tint-blue: #EEF4FD;
+  --tint-blue-line: #C9DBF5;
+  --tint-amber: #FDF6E7;
+  --tint-amber-line: #F0DBA8;
+  --tint-violet: #F3F0FC;
+  --tint-violet-line: #D8CFF2;
+  --tint-rose: #FDEEEE;
+  --tint-rose-line: #F2C8C8;
+  --tint-green: #EDF7EF;
+  --tint-green-line: #C6E4CD;
   --font-ui: 'Inter Variable', Inter, 'Segoe UI', Arial, sans-serif;
   --fs-body: 14px;
   --fs-small: 13px;
@@ -68,9 +89,13 @@
   --radius-pill: 999px;
   --radius: var(--radius-card);
   /* Dimensions are semantic: a form control is never sized by its page. */
-  --control-height: 44px;
-  --control-compact: 32px;
+  /* Desktop management density. Staff POS and customer ordering opt into the
+     touch density with <html data-ui-density="touch">. */
+  --control-height: 36px;
+  --control-compact: 28px;
   --control-touch: 48px;
+  --pager-size: 32px;
+  --pager-font: var(--fs-small);
   --control-font: var(--fs-body);
   --input-font: var(--fs-body);
   --control-padding-x: var(--space-4);
@@ -85,7 +110,13 @@
   --form-max: 480px;
   --table-head-height: 44px;
   --table-row-height: 56px;
+  /* Table text: header 14px, cells 13px. */
+  --table-head-font: var(--fs-body);
+  --table-cell-font: var(--fs-small);
   --icon-size: 20px;
+  /* Search fields: icon centered at 12px from the left edge, text after it. */
+  --search-icon-size: 16px;
+  --search-indent: calc(var(--space-3) + var(--search-icon-size) + var(--space-2));
   --kitchen-action-height: 48px;
   --kitchen-title-size: var(--fs-h2);
   --kitchen-quantity-size: var(--fs-metric);
@@ -104,14 +135,26 @@
   color: var(--ink);
   background: var(--canvas);
 }
+:root[data-ui-density="touch"] {
+  --control-height: 44px;
+  --control-compact: 32px;
+}
 @media (max-width: 760px) {
   :root {
-    --control-height: var(--control-touch);
-    --control-compact: var(--control-touch);
+    /* Phones keep a 44px touch target for every control. */
+    --control-height: 44px;
+    --control-compact: 44px;
+    --pager-size: 44px;
+    --pager-font: var(--input-font);
     /* Avoid browser zoom while typing on phones. Body copy remains 14px. */
     --input-font: var(--fs-lead);
     --panel-padding: var(--space-4);
     --page-padding: var(--space-4);
     --section-gap: var(--space-4);
+  }
+  /* Kitchen and customer QR ordering keep the larger 48px tap target. */
+  :root[data-ui-density="touch"] {
+    --control-height: var(--control-touch);
+    --control-compact: var(--control-touch);
   }
 }

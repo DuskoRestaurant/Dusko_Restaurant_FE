@@ -22,5 +22,16 @@ async function check(directory) {
   }
 }
 for(const directory of ['src','staff-app/src','customer-web/src'])await check(directory);
+// Control sizes are a contract with docs/frontend/ui-scale.md.
+const tokens=(await readFile(path.join(root,'src/tokens.css'),'utf8')).replace(/\/\*[\s\S]*?\*\//g,'');
+const block=(source,start)=>{const open=source.indexOf('{',source.indexOf(start));return open<0?'':source.slice(open+1,source.indexOf('}',open));};
+const declared=(css,name)=>css.split(';').map(part=>part.trim()).find(part=>part.startsWith(name+':'))?.slice(name.length+1).trim();
+const desktop=block(tokens,':root');
+for(const [name,value] of [['--control-height','36px'],['--control-compact','28px'],['--control-touch','48px'],['--pager-size','32px'],['--table-head-font','var(--fs-body)'],['--table-cell-font','var(--fs-small)']]){
+  const found=declared(desktop,name);
+  if(found!==value)violations.push(`src/tokens.css: ${name} must be ${value} (found ${found||'none'})`);
+}
+const phone=block(tokens.slice(tokens.indexOf('@media (max-width: 760px)')),':root');
+for(const name of ['--control-height','--control-compact','--pager-size'])if(declared(phone,name)!=='44px')violations.push(`src/tokens.css: ${name} must be 44px on phones`);
 if(violations.length){console.error(violations.join('\n'));process.exitCode=1;}
-else console.log('PASS: '+files+' stylesheets use shared typography tokens.');
+else console.log('PASS: '+files+' stylesheets use shared typography tokens; control sizes match the scale contract.');

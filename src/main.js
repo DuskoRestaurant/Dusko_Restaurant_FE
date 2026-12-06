@@ -77,18 +77,19 @@ const field = (label, html) => `<label class="field"><span>${label}</span>${html
 const btn = (label, action, kind='primary', extra='') => `<button class="btn ${kind}" data-action="${action}" ${extra}>${label}</button>`;
 const access = roles => !roles || !!state.user && hasRole(state.user,roles);
 
-function showDataNotice(text = 'Có dữ liệu mới. Cập nhật để xem thay đổi.') {
+function showDataNotice(text = 'Cập nhật để xem thay đổi.', tone = 'info', heading = 'Có dữ liệu mới') {
   if (!state.token || !document.querySelector('#page')) return;
   let notice = document.querySelector('#data-refresh-notice');
   if (!notice) {
-    notice = document.createElement('div'); notice.id = 'data-refresh-notice'; notice.className = 'data-refresh-notice';
+    notice = document.createElement('div'); notice.id = 'data-refresh-notice'; notice.setAttribute('role', 'status');
     document.querySelector('#page').before(notice);
   }
-  notice.innerHTML = `<span>${e(text)}</span><button class="btn secondary" data-action="reload">Cập nhật dữ liệu</button>`;
+  notice.className = `data-refresh-notice ui-alert ui-alert--${tone}`;
+  notice.innerHTML = `<div><strong class="ui-alert__title">${e(heading)}</strong><p class="ui-alert__message">${e(text)}</p></div><button class="btn secondary" data-action="reload">Cập nhật dữ liệu</button>`;
 }
 const reads = createReadCache({
   onRefresh: () => showDataNotice(),
-  onError: error => { if (error.status === 401) signOut(); else if (error.status === 403) { invalidateReads(); loadPage(); } else showDataNotice('Chưa cập nhật được dữ liệu. Nhấn cập nhật để thử lại.'); },
+  onError: error => { if (error.status === 401) signOut(); else if (error.status === 403) { invalidateReads(); loadPage(); } else showDataNotice('Nhấn cập nhật để thử lại.', 'danger', 'Chưa cập nhật được dữ liệu'); },
 });
 const pipelineViews = new Map();
 const startupReads = new Map();
@@ -143,7 +144,13 @@ document.addEventListener('click', event => {
 // Action feedback routes through the shared toast so it is announced by a live
 // region like every other notice. It previously built a bare `.toast` div with
 // no role, which screen readers silently ignored.
-function toast(message, bad=false) { bad ? toasts.error(message) : toasts.success(message); }
+// kind: false = success, true = error, or 'warning' / 'info'. Every toast has a
+// bold title; when the caller gives none the shared component derives it from
+// the type, so the text passed here always becomes the message body.
+function toast(message, kind=false, title='') {
+  const type = kind===true ? 'error' : kind===false ? 'success' : kind;
+  toasts.show({type, title, message});
+}
 // Real-time notices for the console. Scoped events say exactly what changed,
 // so the console can point the manager at the right screen.
 function notifyLiveEvent(message) {
@@ -184,7 +191,7 @@ function shell() {
   serviceWorkspace?.destroy(); serviceWorkspace=null;
   if(!allowedPages().includes(state.page)) state.page=defaultPage();
   const branchControl=canAdminister(state.user) ? `<select id="branch" aria-label="Chi nhánh">${state.branches.map(b=>`<option value="${b.id}" ${b.id===state.branch?'selected':''}>${e(b.name)}</option>`).join('')}</select>` : `<span>${e(state.user?.branchName || state.branches.find(b=>b.id===state.branch)?.name || 'Chi nhánh')}</span>`;
-  app.innerHTML = `<div class="layout ${state.page==='orders'?'service-layout':''} ${state.user?'':'auth-layout'}"><aside class="sidebar" data-nav-open="false"><div class="brand"><img class="dusko-logo" src="/dusko-logo-v1.png" alt="Dusko Restaurant"><div><strong>DUSKO</strong><small>Quản lý nhà hàng</small></div></div><button type="button" class="mobile-nav-toggle" data-navigation-toggle aria-expanded="false" aria-controls="management-navigation">Menu</button><nav id="management-navigation" aria-label="Điều hướng quản lý">${navigationMarkup()}</nav><a class="staff-entry-link" href="${e(staffUrl)}">App nhân viên ↗</a><div class="sidebar-foot"><div class="online-dot"></div><div><strong>Dusko Restaurant</strong><small>Quản lý & phục vụ</small></div></div></aside><main class="main"><header class="topbar">${state.page==='orders'?'':`<div class="breadcrumb">Hệ thống <span>/</span> ${state.user?nav.find(n=>n[0]===state.page)[1]:'Đăng nhập'}</div>`}<div class="top-actions"><label class="branch-picker">Chi nhánh ${branchControl}</label>${state.page==='orders'?'':`<span class="date-pill">${new Intl.DateTimeFormat('vi-VN',{dateStyle:'medium'}).format(new Date())}</span>`}<span class="avatar">${e((state.user?.fullName || 'K').slice(0,1).toUpperCase())}</span></div></header><div class="content"><div id="page"></div></div></main></div>`;
+  app.innerHTML = `<div class="layout ${state.page==='orders'?'service-layout':''} ${state.user?'':'auth-layout'}"><aside class="sidebar" data-nav-open="false"><div class="brand"><img class="dusko-logo" src="/dusko-logo-v1.png" alt="Dusko Restaurant"><div><strong>DUSKO</strong><small>Quản lý nhà hàng</small></div></div><button type="button" class="mobile-nav-toggle" data-navigation-toggle aria-expanded="false" aria-controls="management-navigation">Menu</button><nav id="management-navigation" aria-label="Điều hướng quản lý">${navigationMarkup()}</nav><a class="staff-entry-link" href="${e(staffUrl)}">App nhân viên ↗</a><div class="sidebar-foot"><div class="online-dot"></div><div><strong>Dusko Restaurant</strong><small>Quản lý & phục vụ</small></div></div></aside><main class="main"><header class="topbar"><div class="top-actions"><label class="branch-picker">Chi nhánh ${branchControl}</label>${state.page==='orders'?'':`<span class="date-pill">${new Intl.DateTimeFormat('vi-VN',{dateStyle:'medium'}).format(new Date())}</span>`}<span class="avatar">${e((state.user?.fullName || 'K').slice(0,1).toUpperCase())}</span></div></header><div class="content"><div id="page"></div></div></main></div>`;
   document.querySelector('#branch')?.addEventListener('change', ev=>{ state.branch=Number(ev.target.value); state.cart=[]; state.tableId=''; localStorage.setItem('dusko_branch',state.branch); loadPage(); });
   document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>{state.page=el.dataset.page; shell(); loadPage();}));
   const navigationToggle = app.querySelector("[data-navigation-toggle]");
@@ -230,14 +237,14 @@ async function loadPage() {
 
     if(requestedPage==='forecast') { const products=await api('/api/catalog/products'); if(!stillCurrent())return; state.data.forecastProducts=products; state.data.forecast=undefined; state.forecastResultDate=null; state.aiAnalysis={}; forecast(); }
     if(requestedPage==='backups') { serviceWorkspace=mountBackupAdmin({root:document.querySelector('#page'),request:api,canCreate:state.user.role==='ADMIN',onAuthError:signOut}); await serviceWorkspace.ready; }
-    if(requestedPage==='users'){render('<div id=accounts-root></div>');await mountAccounts(document.querySelector('#accounts-root'),api,state.branches,{userId:state.user.id,signedOut:()=>{signOut();toast('Tài khoản đã thay đổi. Vui lòng đăng nhập lại.');}});}
+    if(requestedPage==='users'){render('<div id=accounts-root></div>');await mountAccounts(document.querySelector('#accounts-root'),api,state.branches,{userId:state.user.id,signedOut:()=>{signOut();toast('Tài khoản đã thay đổi. Vui lòng đăng nhập lại.','info','Cần đăng nhập lại');}});}
     if(['customers','tiers','promotions'].includes(requestedPage)){const adminPages=createCustomerAdmin({api:async (p,o)=>api(p,o),branchId:requestedBranch,e,title,table,row,btn,empty,access,formModal,confirmDialog: (await import('./confirm-dialog.js')).confirmDialog,toast,reload:loadPage});render(await adminPages[requestedPage]());}
     if(requestedPage==='combos'){render('<div id="combo-approval"></div>');await mountComboApproval(document.querySelector('#combo-approval'),api,requestedBranch);}
     if(requestedPage==='pipeline') { const key=`${requestedToken}:${requestedBranch}`; if(!pipelineViews.has(key))pipelineViews.set(key,{}); render('<div id="fp-root"></div>'); await mountFpPipeline(document.querySelector('#fp-root'),api,requestedBranch,pipelineViews.get(key),{ canApproveCombos:access(['ADMIN']), goToCombos:()=>{state.page='combos';shell();loadPage();} }); }
     if(requestedPage==='analytics') { const products=await api('/api/analytics/recipe-cost'); if(!stillCurrent())return; state.data.products=products; analytics(); }
 
 
-  } catch(err) { if(!stillCurrent())return; if(err.status===401) { signOut(); toast('Phiên đăng nhập đã hết hạn.',true); return; } render(title('KẾT NỐI','Không tải được dữ liệu','Kiểm tra kết nối backend và thử lại.',btn('Thử lại','reload'))+`<div class="error-panel">${e(err.message)}</div>`); }
+  } catch(err) { if(!stillCurrent())return; if(err.status===401) { signOut(); toast('Vui lòng đăng nhập lại để tiếp tục.','warning','Phiên đăng nhập đã hết hạn'); return; } render(title('KẾT NỐI','Không tải được dữ liệu','Kiểm tra kết nối backend và thử lại.',btn('Thử lại','reload'))+`<div class="error-panel">${e(err.message)}</div>`); }
 }
 async function workspaceRead(path,page,branch) {
   try { return await api(path); } catch(error) { if(error.status!==404)throw error; }
@@ -356,7 +363,7 @@ function openInventoryImport() {
   let parsed=null, parsedFile=null, parsedMode=null, importId=null, saving=false;
   wrap.querySelectorAll('[data-action="inventory-template"]').forEach(button=>button.addEventListener('click',async()=>{
     try { button.disabled=true;const {buildInventoryTemplate}=await loadExcelTools();const data=await buildInventoryTemplate(ingredients);const blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='Dusko_Mau_Nhap_Kho.xlsx';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
-    catch(error){toast(`Không tạo được mẫu Excel: ${error.message}`,true);}finally{button.disabled=false;}
+    catch(error){toast(error.message,true,'Không tạo được mẫu Excel');}finally{button.disabled=false;}
   }));
   const showPreview=async()=>{
     const file=fileEl.files?.[0];if(!file)return;
@@ -375,7 +382,7 @@ function openInventoryImport() {
         saving=true;event.currentTarget.disabled=true;event.currentTarget.textContent='Đang lưu…';
         try {
           const result=await api('/api/inventory/import',{method:'POST',body:{mode,rows,importId}});
-          toast(result.alreadyImported?'File này đã được nhập trước đó; không ghi trùng.':`Đã ${mode==='RECEIVE'?'cộng':'cập nhật'} ${result.importedCount} nguyên liệu.`);
+          toast(result.alreadyImported?'File này đã được nhập trước đó; không ghi trùng.':`Đã ${mode==='RECEIVE'?'cộng':'cập nhật'} ${result.importedCount} nguyên liệu.`,result.alreadyImported?'info':false,result.alreadyImported?'File đã được nhập':'Nhập kho thành công');
           close();
           await loadPage();
         } catch(error) {
@@ -428,12 +435,12 @@ function analytics() {
   const from=`${today.getFullYear()}-${pad(today.getMonth()+1)}-01`;
   render(title('PHÂN TÍCH KINH DOANH','Hiệu quả thực đơn','',btn('Làm mới','reload','secondary'))+
   `<section class="panel revenue-export"><div class="panel-head"><div><h2>Xuất báo cáo doanh thu</h2></div></div><div class="inventory-toolbar">${field('Từ ngày',`<input id="revenue-from" type="date" value="${from}">`)}${field('Đến ngày',`<input id="revenue-to" type="date" value="${to}">`)}${btn('Xuất file Excel','export-revenue','primary')}</div></section>`+
-  `<div class="metric-grid two-metrics"><div class="metric"><span>SỐ MÓN ĐANG PHÂN TÍCH</span><strong>${products.length}</strong><small>Toàn bộ thực đơn</small><i>▤</i></div><div class="metric warn"><span>MÓN CÓ GIÁ VỐN CAO</span><strong>${products.filter(p=>p.isHighFoodCost).length}</strong><small>Giá vốn trên 35% giá bán</small><i>!</i></div></div><section class="panel">${products.length?table(['Món ăn','Giá bán','Giá vốn','Lợi nhuận gộp','Tỷ lệ giá vốn'],products.map(p=>row([`<strong>${e(p.productName)}</strong>`,money(p.sellingPrice),p.costPrice===null?'Chưa nhập giá vốn':money(p.costPrice),p.grossProfit===null?'—':money(p.grossProfit),p.foodCostRatioPct===null?'—':`<span class="ratio ${p.isHighFoodCost?'high':''}">${number(p.foodCostRatioPct)}%</span>`]))):empty('Chưa có dữ liệu món','Nhập sản phẩm trong backend để xem phân tích.')}</section>`);
+  metricGrid([metricCard({label:'Số món đang phân tích',value:products.length,description:'Toàn bộ thực đơn',tint:'teal'}),metricCard({label:'Món có giá vốn cao',value:products.filter(p=>p.isHighFoodCost).length,description:'Giá vốn trên 35% giá bán',tone:'warning'})],{className:'two-metrics'})+`<section class="panel">${products.length?table(['Món ăn','Giá bán','Giá vốn','Lợi nhuận gộp','Tỷ lệ giá vốn'],products.map(p=>row([`<strong>${e(p.productName)}</strong>`,money(p.sellingPrice),p.costPrice===null?'Chưa nhập giá vốn':money(p.costPrice),p.grossProfit===null?'—':money(p.grossProfit),p.foodCostRatioPct===null?'—':`<span class="ratio ${p.isHighFoodCost?'high':''}">${number(p.foodCostRatioPct)}%</span>`]))):empty('Chưa có dữ liệu món','Nhập sản phẩm trong backend để xem phân tích.')}</section>`);
 }
 
 async function exportRevenue() {
   const from=document.querySelector('#revenue-from')?.value, to=document.querySelector('#revenue-to')?.value;
-  if(!from||!to||from>to) return toast('Chọn khoảng ngày hợp lệ.',true);
+  if(!from||!to||from>to) return toast('Chọn khoảng ngày hợp lệ.','warning');
   const report=await perform(()=>api(`/api/analytics/revenue-report?branchId=${state.branch}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`));
   if(!report) return;
   const { default: ExcelJS }=await import('exceljs');
@@ -461,7 +468,7 @@ async function exportRevenue() {
   detail.getColumn('createdAt').numFmt='dd/mm/yyyy hh:mm'; for(const col of ['gross','discount','net']) detail.getColumn(col).numFmt='#,##0 [$₫-vi-VN]';
   const buffer=await workbook.xlsx.writeBuffer(), blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), url=URL.createObjectURL(blob), link=document.createElement('a');
   link.href=url; link.download=`bao-cao-doanh-thu-${state.branch}-${from}-${to}.xlsx`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-  toast(`Đã xuất ${report.real.orderCount} đơn thật và ${report.synthetic.orderCount} đơn giả lập.`);
+  toast(`Đã xuất ${report.real.orderCount} đơn thật và ${report.synthetic.orderCount} đơn giả lập.`,false,'Xuất báo cáo thành công');
 }
 
 function locations() { render(title('THIẾT LẬP','Chi nhánh, bàn và QR','',btn('Làm mới','reload','secondary')) + locationsHtml({branches:access(['ADMIN'])?state.data.branches:state.data.branches.filter(b=>b.id===state.branch),tables:state.data.tables,qr:state.data.qr||[],branchId:state.branch,admin:access(['ADMIN']),canManageQr:access(['ADMIN','MANAGER'])})); bindLocations(document.querySelector('#locations-manager')); }
@@ -514,14 +521,14 @@ async function onClick(ev) {
     const count=item._count?.products??state.data.products.filter(p=>p.categoryId===item.id).length;
     if(count){
       const choices=state.data.categories.filter(c=>c.id!==item.id);
-      if(!choices.length){toast('Tạo thêm một nhóm món để chuyển các món hiện có trước khi xóa nhóm này.',true);return;}
+      if(!choices.length){toast('Tạo thêm một nhóm món để chuyển các món hiện có trước khi xóa nhóm này.','warning','Chưa thể xóa nhóm món');return;}
       formModal(`Xóa nhóm “${item.name}”`,[f('targetCategoryId','Chuyển toàn bộ món sang nhóm','',{options:[{value:'',label:'Chọn nhóm nhận món'},...choices.map(c=>({value:c.id,label:c.name}))]})],async v=>api(`/api/catalog/categories/${item.id}`,{method:'DELETE',body:{targetCategoryId:numberField(v.targetCategoryId,'Nhóm nhận món',1)}}),{description:`Nhóm có ${count} món, gồm cả món đã ngừng bán. Các món sẽ được chuyển sang nhóm bạn chọn. Nhóm cũ sẽ ẩn khỏi danh mục; lịch sử đơn và hóa đơn vẫn được giữ.`,submitLabel:'Chuyển món và xóa nhóm'});
     }else if(await confirmDialog({title:`Xóa nhóm “${item.name}”?`,message:'Nhóm không có món. Nhóm sẽ ẩn khỏi danh mục; các tham chiếu lịch sử vẫn được giữ.',confirmLabel:'Xóa nhóm',danger:true})){
       const result=await perform(()=>api(`/api/catalog/categories/${item.id}`,{method:'DELETE',body:{}}),'Đã xóa nhóm món.');if(result)await loadPage();
     }
     return;
   }
-  if(action==='new-product'||action==='edit-product') { if(!access(['ADMIN'])) return; const item=state.data.products.find(p=>p.id===Number(id)); if(!item&&!state.data.categories.length) return toast('Hãy tạo nhóm món trước.',true); formModal(item?'Sửa món':'Thêm món',productFields(item),async v=>{const file=v.image; if(file?.size && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>5*1024*1024)) throw new Error('Chỉ chọn ảnh JPG, PNG hoặc WebP tối đa 5 MB.'); const saved=await api(item?`/api/catalog/products/${item.id}`:'/api/catalog/products',{method:item?'PATCH':'POST',body:{name:textValue(v.name,'Tên món'),sellingPrice:numberField(v.sellingPrice,'Giá bán',0,'any'),costPrice:v.costPrice===''?null:numberField(v.costPrice,'Giá vốn',0,'any'),stationType:v.stationType,prepTimeMinutes:numberField(v.prepTimeMinutes,'Thời gian chế biến',1),requiresPreparation:v.requiresPreparation==='on',...(item?{}:{code:textValue(v.code,'Mã món'),categoryId:numberField(v.categoryId,'Nhóm món',1)})}}); if(file?.size) await uploadProductImage(saved.id,file,state.token); return saved; });return; }
+  if(action==='new-product'||action==='edit-product') { if(!access(['ADMIN'])) return; const item=state.data.products.find(p=>p.id===Number(id)); if(!item&&!state.data.categories.length) return toast('Hãy tạo nhóm món trước.','warning'); formModal(item?'Sửa món':'Thêm món',productFields(item),async v=>{const file=v.image; if(file?.size && (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size>5*1024*1024)) throw new Error('Chỉ chọn ảnh JPG, PNG hoặc WebP tối đa 5 MB.'); const saved=await api(item?`/api/catalog/products/${item.id}`:'/api/catalog/products',{method:item?'PATCH':'POST',body:{name:textValue(v.name,'Tên món'),sellingPrice:numberField(v.sellingPrice,'Giá bán',0,'any'),costPrice:v.costPrice===''?null:numberField(v.costPrice,'Giá vốn',0,'any'),stationType:v.stationType,prepTimeMinutes:numberField(v.prepTimeMinutes,'Thời gian chế biến',1),requiresPreparation:v.requiresPreparation==='on',...(item?{}:{code:textValue(v.code,'Mã món'),categoryId:numberField(v.categoryId,'Nhóm món',1)})}}); if(file?.size) await uploadProductImage(saved.id,file,state.token); return saved; });return; }
   if(action==='inventory-recipe') {await perform(async()=>{const products=await api('/api/catalog/products');const product=products.find(p=>p.id===Number(id));if(!product)throw Error('Món đã ngừng bán. Mở Thực đơn để quản lý.');await openRecipe(product);});return;}
   if(action==='recipe') { if(!access(['ADMIN','MANAGER','CHEF'])) return; const item=state.data.products.find(p=>p.id===Number(id)); if(item) await perform(()=>openRecipe(item));return; }
   if(action==='toggle-product') { if(!access(['ADMIN'])) return; const item=state.data.products.find(p=>p.id===Number(id)); if(!item||!await confirmDialog({title:item.isActive?'Ngừng bán món?':'Bán lại món?',message:item.isActive?'Món sẽ không còn xuất hiện trong thực đơn đặt món. Các đơn đã nhận không bị thay đổi.':'Món sẽ xuất hiện lại nếu còn đủ nguyên liệu và đã có định lượng.',confirmLabel:item.isActive?'Ngừng bán':'Bán lại',danger:item.isActive})) return; const result=await perform(()=>api(`/api/catalog/products/${id}`,{method:'PATCH',body:{isActive:!item.isActive}}),item.isActive?'Đã ngừng bán món.':'Đã bán lại món.'); if(result) loadPage(); return; }
@@ -536,10 +543,10 @@ async function onClick(ev) {
   if(action==='goto-backups' && canAdminister(state.user)) { state.page='backups'; shell(); return loadPage(); }
   if(action==='goto-orders') { state.page='orders'; shell(); return loadPage(); }
   if(action==='select-product') { const select=document.querySelector('#product-select'); if(select) select.value=id; document.querySelectorAll('.product-choice').forEach(card=>card.classList.toggle('selected',card.dataset.id===id)); return; }
-  if(action==='add-item') { const id=Number(document.querySelector('#product-select').value), qty=Number(document.querySelector('#qty').value), p=state.data.products.find(x=>x.id===id && x.isActive); if(!p||p.canOrder===false||!Number.isInteger(qty)||qty<1) return toast('Chọn món và số lượng hợp lệ.',true); const note=document.querySelector('#item-note').value.trim(); state.tableId=document.querySelector('#table-id').value; state.cart.push({productId:id,name:p.name,price:p.sellingPrice,quantity:qty,note}); return updateTakeawayCart(); }
+  if(action==='add-item') { const id=Number(document.querySelector('#product-select').value), qty=Number(document.querySelector('#qty').value), p=state.data.products.find(x=>x.id===id && x.isActive); if(!p||p.canOrder===false||!Number.isInteger(qty)||qty<1) return toast('Chọn món và số lượng hợp lệ.','warning'); const note=document.querySelector('#item-note').value.trim(); state.tableId=document.querySelector('#table-id').value; state.cart.push({productId:id,name:p.name,price:p.sellingPrice,quantity:qty,note}); return updateTakeawayCart(); }
   if(action==='remove-item') { state.cart.splice(Number(target.dataset.index),1); return updateTakeawayCart(); }
-  if(action==='create-order') { if(!state.cart.length) return; const tableId=Number(document.querySelector('#table-id').value)||undefined; const order={id:crypto.randomUUID(),userId:state.user.id,branchId:state.branch,...(tableId?{tableId}:{}),items:state.cart.map(({productId,price,quantity,note})=>({productId,price,quantity,note}))}; busy(true); try { if(navigator.onLine===false) throw new TypeError('Mất kết nối'); await api('/api/orders',{method:'POST',body:order}); state.cart=[]; state.tableId=''; toast('Đã tạo đơn hàng.'); updateTakeawayCart(); try{await refreshCounterOrders(order.branchId);}catch{toast('Đơn đã được tạo. Chưa cập nhật được danh sách đơn; nhấn Làm mới để tải lại.',true);} } catch(err) { if(!(err instanceof ApiError) && err instanceof TypeError) { try { const queue=readQueue(localStorage); saveQueue(localStorage,[...queue,order]); state.cart=[]; state.tableId=''; toast('Đã lưu đơn trên máy. Đồng bộ khi có mạng.'); ordersPage(); } catch(storageError) { toast('Không thể lưu đơn offline: '+storageError.message,true); } } else toast(err.message,true); } finally { busy(false);updateTakeawayCart(); } return; }
-  if(action==='sync-orders') { const queue=readQueue(localStorage), pending=pendingFor(queue,state.user.id,state.branch).slice(0,100); if(!pending.length) return; const result=await perform(()=>api('/api/orders/sync-offline',{method:'POST',body:{orders:pending.map(({userId,error,...order})=>order)}})); if(result) { saveQueue(localStorage,applySyncResults(queue,result.details||[])); toast(`Đồng bộ ${result.syncedCount||0} đơn, ${result.duplicateCount||0} đơn đã tồn tại, ${result.failedCount||0} đơn lỗi.`,!!result.failedCount); loadPage(); } return; }
+  if(action==='create-order') { if(!state.cart.length) return; const tableId=Number(document.querySelector('#table-id').value)||undefined; const order={id:crypto.randomUUID(),userId:state.user.id,branchId:state.branch,...(tableId?{tableId}:{}),items:state.cart.map(({productId,price,quantity,note})=>({productId,price,quantity,note}))}; busy(true); try { if(navigator.onLine===false) throw new TypeError('Mất kết nối'); await api('/api/orders',{method:'POST',body:order}); state.cart=[]; state.tableId=''; toast('Đơn hàng đã được ghi nhận.',false,'Đã tạo đơn hàng'); updateTakeawayCart(); try{await refreshCounterOrders(order.branchId);}catch{toast('Chưa cập nhật được danh sách đơn; nhấn Làm mới để tải lại.','warning','Đã tạo đơn hàng');} } catch(err) { if(!(err instanceof ApiError) && err instanceof TypeError) { try { const queue=readQueue(localStorage); saveQueue(localStorage,[...queue,order]); state.cart=[]; state.tableId=''; toast('Đơn sẽ được đồng bộ khi có mạng.','info','Đã lưu đơn trên máy'); ordersPage(); } catch(storageError) { toast(storageError.message,true,'Không thể lưu đơn offline'); } } else toast(err.message,true); } finally { busy(false);updateTakeawayCart(); } return; }
+  if(action==='sync-orders') { const queue=readQueue(localStorage), pending=pendingFor(queue,state.user.id,state.branch).slice(0,100); if(!pending.length) return; const result=await perform(()=>api('/api/orders/sync-offline',{method:'POST',body:{orders:pending.map(({userId,error,...order})=>order)}})); if(result) { saveQueue(localStorage,applySyncResults(queue,result.details||[])); toast(`Đồng bộ ${result.syncedCount||0} đơn, ${result.duplicateCount||0} đơn đã tồn tại, ${result.failedCount||0} đơn lỗi.`,result.failedCount?'warning':false,result.failedCount?'Đồng bộ chưa hoàn tất':'Đồng bộ đơn thành công'); loadPage(); } return; }
   if(action==='remove-pending') { if(!await confirmDialog({title:'Xóa đơn chờ đồng bộ?',message:'Đơn này sẽ bị xóa khỏi hàng đợi trên trình duyệt hiện tại.',confirmLabel:'Xóa đơn',danger:true})) return; saveQueue(localStorage,readQueue(localStorage).filter(o=>o.id!==id || o.userId!==state.user.id)); return ordersPage(); }
   if(action==='receipt') return perform(()=>openReceipt(api,target.dataset.session?'session':'order',target.dataset.session||id));
   if(action==='pay') { const method=document.getElementById(`pay-${id}`).value; if(method==='QR_BANKING'){const payment=await perform(()=>api(`/api/payments/vnpay/orders/${id}`,{method:'POST',body:{}}));if(payment){closeVnpayPayment?.();closeVnpayPayment=showVnpayPayment(payment,api,async()=>{invalidateReads();await loadPage();await openReceipt(api,'order',id);});}return;} if(!await confirmDialog({title:'Xác nhận thanh toán?',message:'Chỉ xác nhận khi đã nhận đủ tiền từ khách.',confirmLabel:'Đã nhận tiền'})) return; const result=await perform(()=>api(`/api/orders/${id}/pay`,{method:'POST',body:{paymentMethod:method}}),'Thanh toán thành công.'); if(result){await loadPage();await openReceipt(api,'order',id);} return; }
@@ -558,30 +565,30 @@ if(action==='receive-stock'||action==='adjust-stock') {
 }
   if(action==='ai-plan') {
     const selected=document.querySelector('#forecast-date').value,day=state.forecastResultDate,branch=state.branch;
-    if(!day||selected!==day||state.forecastResultBranch!==branch)return toast('Ngày hoặc chi nhánh đã đổi. Hãy ước tính lại nhu cầu trước khi lập dự trù.',true);
-    if(!forecastCanPlan(state.data.forecast))return toast('Bản xem thử không dùng để lập dự trù. Chọn dữ liệu vận hành rồi ước tính lại.',true);
+    if(!day||selected!==day||state.forecastResultBranch!==branch)return toast('Ngày hoặc chi nhánh đã đổi. Hãy ước tính lại nhu cầu trước khi lập dự trù.','warning');
+    if(!forecastCanPlan(state.data.forecast))return toast('Bản xem thử không dùng để lập dự trù. Chọn dữ liệu vận hành rồi ước tính lại.','warning');
     const forecastRunId=state.data.forecast?.[0]?.runId;
-    if(!forecastRunId||state.data.forecast.some(row=>row.runId!==forecastRunId))return toast('Hãy chạy lại dự báo để lập dự trù từ đúng kết quả đang xem.',true);
+    if(!forecastRunId||state.data.forecast.some(row=>row.runId!==forecastRunId))return toast('Hãy chạy lại dự báo để lập dự trù từ đúng kết quả đang xem.','warning');
     const plan=await perform(()=>api('/api/inventory/plan',{method:'POST',body:{targetDate:day,branchId:branch,forecastRunId}}));
     if(plan&&state.branch===branch)showAiActionResult('Dự trù nguyên liệu cho '+day,'Kho chung · Nhu cầu chi nhánh đang chọn',ingredientPlanMarkup(plan),()=>{state.date=day;state.page='inventory';shell();loadPage();},'Mở kho để xem và duyệt');return;
   }
   if(action==='ai-prepare-combos') {
-    const baskets=state.aiAnalysis?.baskets,branch=state.branch;if(!baskets||baskets.branchId!==branch)return toast('Hãy phân tích lại cho chi nhánh đang chọn.',true);if(document.querySelector('#basket-from').value!==baskets.from||document.querySelector('#basket-to').value!==baskets.to)return toast('Khoảng ngày đã đổi. Hãy tìm lại nhóm món trước khi chuẩn bị combo.',true);
+    const baskets=state.aiAnalysis?.baskets,branch=state.branch;if(!baskets||baskets.branchId!==branch)return toast('Hãy phân tích lại cho chi nhánh đang chọn.','warning');if(document.querySelector('#basket-from').value!==baskets.from||document.querySelector('#basket-to').value!==baskets.to)return toast('Khoảng ngày đã đổi. Hãy tìm lại nhóm món trước khi chuẩn bị combo.','warning');
     if(!await confirmDialog({title:'Chuẩn bị đề xuất combo?',message:'Lưu bộ dữ liệu hóa đơn từ '+baskets.from+' đến '+baskets.to+' để tạo đề xuất. Combo chỉ bán cho khách sau khi quản trị viên đặt giá và duyệt.',confirmLabel:'Chuẩn bị đề xuất'}))return;
     const result=await perform(()=>api('/api/fp-pipeline/refine?page=1',{method:'POST',body:{branchId:branch,from:baskets.from,to:baskets.to}}));
-    if(result&&state.branch===branch){pipelineViews.clear();state.page=access(['ADMIN'])?'combos':'pipeline';shell();await loadPage();toast(access(['ADMIN'])?'Nhập giá ưu đãi rồi duyệt combo muốn bán.':'Bộ dữ liệu đã lưu. Chuyển quản trị viên duyệt giá trước khi bán.');}return;
+    if(result&&state.branch===branch){pipelineViews.clear();state.page=access(['ADMIN'])?'combos':'pipeline';shell();await loadPage();toast(access(['ADMIN'])?'Nhập giá ưu đãi rồi duyệt combo muốn bán.':'Chuyển quản trị viên duyệt giá trước khi bán.',false,'Đã lưu bộ dữ liệu combo');}return;
   }
-  if(action==='plan') { state.date=document.querySelector('#plan-date').value; if(!state.date) return toast('Chọn ngày hợp lệ.',true); const result=await perform(()=>api('/api/inventory/plan',{method:'POST',body:{targetDate:state.date,branchId:state.branch}}),'Đã lập kế hoạch nguyên liệu.'); if(result) await loadPage(); return; }
+  if(action==='plan') { state.date=document.querySelector('#plan-date').value; if(!state.date) return toast('Chọn ngày hợp lệ.','warning'); const result=await perform(()=>api('/api/inventory/plan',{method:'POST',body:{targetDate:state.date,branchId:state.branch}}),'Đã lập kế hoạch nguyên liệu.'); if(result) await loadPage(); return; }
   if(action==='approve') { const result=await perform(()=>api(`/api/inventory/plan/${id}/approve`,{method:'POST'}),'Đã duyệt kế hoạch.'); if(result) await loadPage(); return; }
   if(action==='analyze-baskets') {
     captureAiInputs();const ai=state.aiAnalysis, branch=state.branch;
     ai.basketError='';const result=await perform(async()=>{try{return await api('/api/forecast/baskets',{method:'POST',body:{branchId:branch,from:ai.from,to:ai.to}});}catch(error){ai.basketError=error.message;throw error;}});
     if(result)ai.baskets=result;if(state.page==='forecast'&&state.branch===branch&&state.aiAnalysis===ai)forecast();return;
   }
-  if(action==='run-forecast') {captureAiInputs();const day=document.querySelector('#forecast-date').value,branch=state.branch,token=state.token,scope=document.querySelector('#forecast-scope').value;if(!day)return toast('Chọn ngày hợp lệ.',true);state.date=day;const result=await perform(()=>api('/api/forecast/daily',{method:'POST',body:{targetDate:day,branchId:branch,dataScope:scope}}),scope==='DEMO'?'Đã tạo bản xem thử mô phỏng.':'Đã ước tính nhu cầu từ hóa đơn thật.');if(result&&state.branch===branch&&state.token===token&&state.page==='forecast'&&(state.forecastScope||'REAL')===scope){state.data.forecast=result;state.forecastResultDate=day;state.forecastResultBranch=branch;state.forecastResultScope=scope;forecast();}return;}
-  if(action==='login') { const username=document.querySelector('#username').value.trim(), password=document.querySelector('#password').value; if(!username||!password) return toast('Nhập tài khoản và mật khẩu.',true); const result=await perform(()=>authenticatorLogin(api,username,password)); if(result){ state.token=result.token;state.user=result.user; try { const profile=await api('/api/auth/profile'); state.user={...state.user,...profile}; } catch {} state.branch=state.user.branchId || state.branches.find(b=>b.id===state.branch)?.id || state.branches[0]?.id || 1;localStorage.setItem('dusko_branch',state.branch);sessionStorage.setItem('dusko_token',result.token);sessionStorage.setItem('dusko_user',JSON.stringify(state.user)); document.querySelector('.modal-wrap')?.close(); shell(); loadPage();} return; }
-  if(action==='mfa-settings')return reconfigureAuthenticator(api,()=>{signOut();toast('Đã đổi Authenticator. Hãy đăng nhập lại.');});
-  if(action==='password') return passwordDialog(api,()=>{signOut();toast('Đã đổi mật khẩu. Vui lòng đăng nhập lại.');});
+  if(action==='run-forecast') {captureAiInputs();const day=document.querySelector('#forecast-date').value,branch=state.branch,token=state.token,scope=document.querySelector('#forecast-scope').value;if(!day)return toast('Chọn ngày hợp lệ.','warning');state.date=day;const result=await perform(()=>api('/api/forecast/daily',{method:'POST',body:{targetDate:day,branchId:branch,dataScope:scope}}),scope==='DEMO'?'Đã tạo bản xem thử mô phỏng.':'Đã ước tính nhu cầu từ hóa đơn thật.');if(result&&state.branch===branch&&state.token===token&&state.page==='forecast'&&(state.forecastScope||'REAL')===scope){state.data.forecast=result;state.forecastResultDate=day;state.forecastResultBranch=branch;state.forecastResultScope=scope;forecast();}return;}
+  if(action==='login') { const username=document.querySelector('#username').value.trim(), password=document.querySelector('#password').value; if(!username||!password) return toast('Nhập tài khoản và mật khẩu.','warning'); const result=await perform(()=>authenticatorLogin(api,username,password)); if(result){ state.token=result.token;state.user=result.user; try { const profile=await api('/api/auth/profile'); state.user={...state.user,...profile}; } catch {} state.branch=state.user.branchId || state.branches.find(b=>b.id===state.branch)?.id || state.branches[0]?.id || 1;localStorage.setItem('dusko_branch',state.branch);sessionStorage.setItem('dusko_token',result.token);sessionStorage.setItem('dusko_user',JSON.stringify(state.user)); document.querySelector('.modal-wrap')?.close(); shell(); loadPage();} return; }
+  if(action==='mfa-settings')return reconfigureAuthenticator(api,()=>{signOut();toast('Hãy đăng nhập lại bằng mã mới.',false,'Đã đổi Authenticator');});
+  if(action==='password') return passwordDialog(api,()=>{signOut();toast('Vui lòng đăng nhập lại bằng mật khẩu mới.',false,'Đã đổi mật khẩu');});
   if(action==='logout') signOut();
 }
 function signOut(message='') { clearBackupMonitor(); startSeq++; closeVnpayPayment?.(); stopLive?.(); stopLive=null; invalidateReads(); pipelineViews.clear(); state.token='';state.user=null;state.cart=[];state.data={};sessionStorage.removeItem('dusko_token');sessionStorage.removeItem('dusko_user');state.pageLoadSeq++;showEntry(typeof message==='string'?message:''); }
@@ -606,7 +613,7 @@ function showEntry(message='') {
 // One delegated listener keeps controls working after each page is rendered.
 document.addEventListener('click', onClick);
 document.addEventListener('change',async ev=>{ if(ev.target.id==='kitchen-status') { state.kitchenStatus=ev.target.value; updateKitchenLive(); } if(ev.target.id==='kitchen-station') { state.kitchenStation=ev.target.value; updateKitchenLive(); } if(ev.target.id==='plan-date') { state.date=ev.target.value; loadPage(); } });
-window.addEventListener('online',()=>{ if(state.user && state.page==='orders' && pendingFor(readQueue(localStorage),state.user.id,state.branch).length) toast('Đã có mạng. Bạn có thể đồng bộ đơn đang chờ.'); });
+window.addEventListener('online',()=>{ if(state.user && state.page==='orders' && pendingFor(readQueue(localStorage),state.user.id,state.branch).length) toast('Bạn có thể đồng bộ đơn đang chờ.','info','Đã có mạng'); });
 setInterval(()=>{ document.querySelectorAll('[data-kitchen-time]').forEach(el=>{el.textContent=kitchenAgeText(Math.max(0,Date.now()-new Date(el.dataset.kitchenTime).getTime()));}); },1000);
 let kitchenRefreshId = 0;
 async function refreshKitchen(strict = false, initialBatches) {
@@ -629,7 +636,7 @@ async function refreshKitchen(strict = false, initialBatches) {
     state.kitchenError=error.message;
     updateKitchenLive();
     if (strict) throw error;
-    toast(`Không thể cập nhật màn hình bếp: ${error.message}`, true);
+    toast(error.message, true, 'Không thể cập nhật màn hình bếp');
   }
 }
 setInterval(async()=>{ if(state.page!=='kitchen'||!state.token||state.loading||document.hidden) return; await refreshKitchen(); },15000);
