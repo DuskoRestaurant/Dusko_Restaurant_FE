@@ -1,0 +1,178 @@
+/* Backup-page patterns applied to every management module: page header,
+   white cards, table cards, bordered status pills, 36px controls, one-line
+   filter rows, table footers and row menus. Scoped to the management shell
+   (.app-shell #page) so staff-app and customer-web are not affected. The
+   service and kitchen boards keep their own touch sizes (see the end). */
+.app-shell { --mod-line: #EEF1F4; --mod-head-bg: #F7F9FA; --mod-input-line: #D5DCE1; --mod-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+
+/* Page header: 24px title + gray description left, actions right. */
+.app-shell #page .page-head:not(.bk-heading) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin: 0 0 var(--space-5); }
+.app-shell #page .page-head:not(.bk-heading) h1 { margin: 0; font-size: var(--fs-h1); font-weight: 600; line-height: 1.25; letter-spacing: normal; }
+.app-shell #page .page-head:not(.bk-heading) p { margin: var(--space-1) 0 0; max-width: 78ch; color: var(--muted); font-size: var(--fs-body); line-height: 1.6; }
+.app-shell #page .page-head:not(.bk-heading) .head-tools { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
+.app-shell #page .page-head:not(.bk-heading) .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 36px; min-height: 36px; padding: 0 var(--space-4); border-radius: var(--radius-control); font-size: var(--fs-body); font-weight: 600; white-space: nowrap; }
+.app-shell #page .page-head:not(.bk-heading) .btn.secondary { background: var(--surface); border: 1px solid var(--primary); color: var(--primary-ink); }
+.app-shell #page .page-head:not(.bk-heading) .btn.secondary:hover:not(:disabled) { background: var(--primary-soft); }
+.app-shell #page .page-head:not(.bk-heading) .btn:not(.secondary):not(.text) { background: var(--primary); border: 1px solid var(--primary); color: var(--on-primary); }
+.app-shell #page .page-head:not(.bk-heading) .btn:not(.secondary):not(.text):hover:not(:disabled) { background: var(--primary-dark); border-color: var(--primary-dark); }
+.app-shell #page .btn .btn-icon { display: inline-flex; flex: none; }
+.app-shell #page .btn .btn-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Cards and panels: white, 12px radius, hairline border. */
+.app-shell #page .panel { border: 1px solid var(--mod-line); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--mod-shadow); }
+.app-shell #page .panel-head h2 { font-size: var(--fs-h2); font-weight: 600; }
+
+/* Stat cards: the badge layout everywhere (white card, 32px tinted icon). */
+.app-shell #page .ui-metric--badge { border-color: var(--mod-line); box-shadow: var(--mod-shadow); }
+.app-shell #page .ui-metric--badge .ui-metric-icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Table cards: gray 14px header, 13px body, 44px rows. */
+.app-shell #page .ui-table-frame { border: 1px solid var(--mod-line); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--mod-shadow); overflow: hidden; }
+.app-shell #page .ui-table-frame .ui-table th { background: var(--mod-head-bg); color: #344054; font-size: var(--fs-body); font-weight: 600; }
+.app-shell #page .ui-table-frame .ui-table thead tr { box-shadow: inset 0 -1px 0 var(--mod-line); }
+.app-shell #page .ui-table-frame .ui-table tbody tr:not(:last-child) { box-shadow: inset 0 -1px 0 var(--mod-line); }
+@media (min-width: 601px) {
+  .app-shell #page .ui-table-frame .ui-table th { height: 44px; }
+  .app-shell #page .ui-table-frame .ui-table td { height: 44px; padding-top: var(--space-1); padding-bottom: var(--space-1); font-size: var(--fs-small); }
+}
+.app-shell #page .panel > .ui-table-frame { box-shadow: none; }
+.app-shell #page .mod-code { white-space: nowrap; text-align: left; color: var(--primary-ink); font-weight: 600; text-decoration: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.app-shell #page .mod-code:hover { text-decoration: underline; }
+.app-shell #page .mod-sub { display: block; color: var(--muted); font-size: var(--fs-meta); }
+
+/* Status pills: tinted fill with a matching border. */
+.app-shell #page .ui-status { display: inline-flex; align-items: center; padding: 2px var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--muted); font-size: var(--fs-meta); font-weight: 500; line-height: 1.5; white-space: nowrap; }
+.app-shell #page .ui-status--success { background: var(--success-soft); border-color: var(--feedback-success-line); color: var(--success); }
+.app-shell #page .ui-status--warning { background: var(--warning-soft); border-color: var(--feedback-warning-line); color: var(--warning); }
+.app-shell #page .ui-status--danger { background: var(--danger-soft); border-color: var(--feedback-danger-line); color: var(--danger); }
+.app-shell #page .ui-status--info { background: var(--tint-blue); border-color: var(--tint-blue-line); color: var(--tint-blue-ink); }
+
+/* One-line filter row: search with a centred icon, 36px selects, clear link, refresh. */
+.app-shell #page .mod-filters { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: 0 0 var(--space-3); }
+.app-shell #page .mod-search { position: relative; display: block; flex: 1 1 280px; min-width: 220px; max-width: 420px; }
+.app-shell #page .mod-search svg { position: absolute; left: var(--space-3); top: 50%; width: 16px; height: 16px; transform: translateY(-50%); fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.app-shell #page .mod-search input { padding-left: calc(var(--space-3) + 24px); }
+.app-shell #page .mod-filters select { width: 180px; max-width: 100%; }
+.app-shell #page .mod-filters .mod-clear { border: 0; background: transparent; color: var(--primary-ink); padding: 0 var(--space-2); min-height: 36px; font-weight: 600; cursor: pointer; }
+.app-shell #page .mod-filters .mod-clear:hover:not(:disabled) { text-decoration: underline; }
+.app-shell #page .mod-filters .mod-clear:disabled { color: var(--muted); opacity: .6; cursor: default; }
+.app-shell #page .mod-filters .mod-refresh { margin-left: auto; }
+.app-shell #page :is(.mod-filters, .inventory-toolbar, .forecast-toolbar, .catalog-filters, .revenue-export) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), select) { height: 36px; min-height: 36px; padding-top: 0; padding-bottom: 0; border: 1px solid var(--mod-input-line); border-radius: var(--radius-control); background-color: var(--surface); font-size: var(--fs-body); }
+.app-shell #page :is(.mod-filters, .inventory-toolbar, .forecast-toolbar, .revenue-export) .btn { height: 36px; min-height: 36px; border-radius: var(--radius-control); }
+
+/* Table footer: rows per page, total, 28px pagination. */
+.app-shell #page .mod-pager { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--mod-line); color: var(--muted); font-size: var(--fs-small); }
+.app-shell #page .mod-pager-meta, .app-shell #page .mod-pager label, .app-shell #page .mod-pager nav { display: flex; align-items: center; gap: var(--space-2); }
+.app-shell #page .mod-pager-meta { gap: var(--space-4); }
+.app-shell #page .mod-pager select { height: 28px; min-height: 28px; padding: 0 var(--space-1) 0 var(--space-2); border: 1px solid var(--mod-input-line); border-radius: var(--radius-control); font-size: var(--fs-small); }
+.app-shell #page .mod-pager nav button { display: inline-grid; place-items: center; width: 28px; min-width: 28px; height: 28px; min-height: 28px; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink); font: inherit; font-weight: 500; cursor: pointer; }
+.app-shell #page .mod-pager nav button:hover:not(:disabled) { background: var(--surface-sunken); }
+.app-shell #page .mod-pager nav button[aria-current] { background: var(--primary); color: var(--on-primary); }
+.app-shell #page .mod-pager nav button:disabled { color: var(--line-strong); cursor: default; }
+.app-shell #page .mod-pager nav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Row ⋮ menu (same look as the backup list). */
+.app-shell #page .mod-row-menu { position: relative; display: inline-block; }
+.app-shell #page .mod-row-menu > summary { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-control); color: var(--muted); list-style: none; cursor: pointer; }
+.app-shell #page .mod-row-menu > summary::-webkit-details-marker { display: none; }
+.app-shell #page .mod-row-menu > summary:hover, .app-shell #page .mod-row-menu[open] > summary { background: var(--surface-sunken); color: var(--ink); }
+.app-shell #page .mod-row-menu > summary svg { width: 18px; height: 18px; fill: currentColor; }
+.app-shell #page .mod-menu-items { position: absolute; right: 0; z-index: 40; display: grid; width: 220px; margin: 0; padding: var(--space-1); border: 1px solid var(--mod-line); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 12px 28px rgba(16, 24, 40, .14), 0 2px 6px rgba(16, 24, 40, .06); }
+.app-shell #page .mod-menu-items button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 36px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-small); font-weight: 500; text-align: left; cursor: pointer; }
+.app-shell #page .mod-menu-items button:hover:not(:disabled) { background: var(--surface-sunken); }
+.app-shell #page .mod-menu-items button svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-shell #page .mod-menu-items .mod-menu-danger { color: var(--danger); }
+.app-shell #page .mod-menu-items .mod-menu-danger svg { stroke: var(--danger); }
+.app-shell #page .mod-actions-cell { width: 56px; text-align: right; }
+
+/* Detail pages (?page=…&id=…). */
+.app-shell #page .mod-back { display: inline-flex; align-items: center; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 0; border: 0; background: none; color: var(--primary-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.app-shell #page .mod-back:hover { text-decoration: underline; }
+.app-shell #page .mod-detail-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.app-shell #page .mod-detail-card { padding: var(--space-5); }
+.app-shell #page .mod-detail-card h2 { margin: 0 0 var(--space-3); font-size: var(--fs-h3); }
+.app-shell #page .mod-detail-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-5); margin: 0; }
+.app-shell #page .mod-detail-list div { min-width: 0; }
+.app-shell #page .mod-detail-list dt { color: var(--muted); font-size: var(--fs-meta); }
+.app-shell #page .mod-detail-list dd { margin: 2px 0 0; font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
+.app-shell #page .mod-usage { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.app-shell #page .mod-usage li { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--mod-line); font-size: var(--fs-small); }
+.app-shell #page .mod-usage li:last-child { border-bottom: 0; }
+
+/* Empty states and inline alerts. */
+.app-shell #page .empty { border-radius: var(--radius-card); }
+.app-shell #page .error-panel { padding: var(--space-3) var(--space-4); border: 1px solid var(--feedback-danger-line); border-radius: var(--radius-card); background: var(--danger-soft); color: var(--danger); font-size: var(--fs-small); }
+
+/* Operational boards (tablets): keep 44px touch targets in their own areas. */
+.app-shell.service-layout #page .page-head .btn { min-height: 44px; height: 44px; }
+
+@media (max-width: 760px) {
+  .app-shell #page .page-head:not(.bk-heading) { flex-wrap: wrap; align-items: flex-start; }
+  .app-shell #page .page-head:not(.bk-heading) .head-tools { width: 100%; justify-content: stretch; }
+  .app-shell #page .page-head:not(.bk-heading) .head-tools .btn { flex: 1 1 auto; height: 44px; min-height: 44px; }
+  .app-shell #page .mod-search { flex: 1 1 100%; max-width: none; min-width: 0; }
+  .app-shell #page .mod-filters select { flex: 1 1 140px; width: auto; }
+  .app-shell #page .mod-filters .mod-clear { min-height: 44px; }
+  .app-shell #page .mod-row-menu > summary { width: 44px; height: 44px; }
+  .app-shell #page .mod-menu-items button { min-height: 44px; }
+  .app-shell #page .mod-pager nav button { width: 32px; min-width: 32px; height: 32px; min-height: 32px; }
+  .app-shell #page .mod-detail-grid { grid-template-columns: 1fr; }
+  .app-shell #page .mod-detail-list { grid-template-columns: 1fr; }
+}
+
+/* Mobile: compact two-line rows for module tables marked .mod-compact. The
+   first cell carries a .mod-mobile-only meta line; .mod-desktop-only cells
+   are hidden; status and the ⋮ menu sit on the right. */
+.app-shell #page .mod-mobile-only { display: none; }
+@media (max-width: 600px) {
+  .app-shell #page .ui-table-frame .ui-table.mod-compact tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4); box-shadow: inset 0 -1px 0 var(--mod-line); }
+  .app-shell #page .ui-table-frame .ui-table.mod-compact tbody tr:last-child { box-shadow: none; }
+  .app-shell #page .ui-table-frame .ui-table.mod-compact td { display: block; min-height: 0; height: auto; padding: 0; font-size: var(--fs-small); text-align: left; }
+  .app-shell #page .ui-table-frame .ui-table.mod-compact td::before { content: none; }
+  .app-shell #page .ui-table-frame .ui-table.mod-compact td.mod-desktop-only { display: none; }
+  .app-shell #page .ui-table-frame .ui-table.mod-compact td.mod-actions-cell { width: auto; }
+  .app-shell #page .ui-table.mod-compact .mod-mobile-only { display: block; margin-top: 2px; color: var(--muted); font-size: var(--fs-meta); font-weight: 400; }
+}
+
+.app-shell #page .ui-metric-grid.three-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .app-shell #page .ui-metric-grid.three-metrics { grid-template-columns: 1fr; } }
+
+/* Combo approval cards. */
+.app-shell #page .combo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-4); }
+.app-shell #page .combo-card { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-5); margin: 0; }
+.app-shell #page .combo-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.app-shell #page .combo-card h2 { margin: 0; font-size: var(--fs-h3); line-height: 1.4; }
+.app-shell #page .combo-card p { margin: 0; font-size: var(--fs-small); color: var(--muted); }
+.app-shell #page .combo-card label { display: grid; gap: var(--space-1); font-size: var(--fs-small); font-weight: 600; }
+.app-shell #page .combo-card input { height: 36px; border: 1px solid var(--mod-input-line); border-radius: var(--radius-control); padding: 0 var(--space-3); }
+.app-shell #page .combo-card .btn { justify-self: start; min-height: 36px; }
+.app-shell #page .combo-status:empty { display: none; }
+.app-shell #page .combo-status { padding: var(--space-3) var(--space-4); border: 1px solid var(--feedback-warning-line); border-radius: var(--radius-card); background: var(--tint-amber); color: var(--ink); font-size: var(--fs-small); }
+@media (max-width: 600px) { .app-shell #page .combo-grid { grid-template-columns: 1fr; } .app-shell #page .combo-card input, .app-shell #page .combo-card .btn { min-height: 44px; height: 44px; } }
+
+/* Fill the search label; keep the footer on one line. */
+.app-shell #page .mod-search input { width: 100%; box-sizing: border-box; }
+.app-shell #page .mod-pager label, .app-shell #page .mod-pager [data-pager-total] { white-space: nowrap; }
+.app-shell #page .mod-pager select { width: 64px; min-width: 64px; flex: none; }
+@media (max-width: 600px) { .app-shell #page .mod-pager { padding: var(--space-2) var(--space-3); } .app-shell #page .mod-pager-meta { gap: var(--space-3); } }
+.app-shell #page .revenue-export .inventory-toolbar .field { flex: 0 1 220px; }
+@media (max-width: 760px) { .app-shell #page .mod-filters .mod-clear:disabled { display: none; } .app-shell #page .revenue-export .inventory-toolbar .field { flex: 1 1 140px; } }
+
+/* Receipts (shared with staff-app; restyled here for the management shell only). */
+.app-shell #page .rm-heading h2 { font-size: var(--fs-h1); font-weight: 700; margin: 0; }
+.app-shell #page .rm-heading [data-rm-refresh] { height: 36px; min-height: 36px; padding: 0 var(--space-4); border: 1px solid var(--primary); border-radius: var(--radius-control); background: var(--surface); color: var(--primary-ink); font-weight: 600; }
+.app-shell #page .rm-heading [data-rm-refresh]:hover { background: var(--primary-soft); }
+.app-shell #page .rm-filters { border-color: var(--mod-line); box-shadow: var(--mod-shadow); }
+.app-shell #page .rm-filters input { height: 36px; min-height: 36px; border-color: var(--mod-input-line); }
+.app-shell #page .rm-filters button { height: 36px; min-height: 36px; border-radius: var(--radius-control); }
+.app-shell #page .rm-filters [data-rm-reset] { border: 0; background: transparent; color: var(--primary-ink); font-weight: 600; }
+.app-shell #page .rm-list { border-color: var(--mod-line); border-radius: var(--radius-card); box-shadow: var(--mod-shadow); }
+.app-shell #page .rm-table-head { background: var(--mod-head-bg); color: #344054; font-size: var(--fs-body); }
+.app-shell #page .rm-reference strong { color: var(--primary-ink); }
+.app-shell #page .rm-manager .rm-row { font-size: var(--fs-small); }
+.app-shell #page .rm-pagination button { height: 32px; min-height: 32px; border-radius: var(--radius-control); }
+@media (max-width: 760px) { .app-shell #page .rm-heading [data-rm-refresh], .app-shell #page .rm-filters button, .app-shell #page .rm-pagination button { height: 44px; min-height: 44px; } }
+.app-shell #page .mod-back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 760px) { .app-shell #page .mod-back { min-height: 44px; } }
+.app-shell #page .ui-table td > .ui-status { justify-self: start; }
+@media (max-width: 600px) { .app-shell #page .ui-table.mod-compact tbody tr { grid-template-columns: minmax(0, 1fr) auto; } .app-shell #page .ui-table.mod-compact tbody tr:has(.mod-actions-cell) { grid-template-columns: minmax(0, 1fr) auto auto; } }
