@@ -238,3 +238,65 @@
   .bk-settings-state { flex-basis: 100%; }
   .backup-console .bk-settings-actions .btn { flex: 1; height: 44px; min-height: 44px; }
 }
+
+/* Row action menu: floating panel placed by src/ui/row-menu.js (flips above
+   the trigger near the bottom of the viewport), one outline icon per action. */
+.backup-console .bk-menu-items.ui-row-menu__panel--floating { position: fixed; z-index: 40; width: 220px; margin: 0; padding: var(--space-1); overflow-y: auto; border: 1px solid var(--bk-card-line); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 12px 28px rgba(16, 24, 40, .14), 0 2px 6px rgba(16, 24, 40, .06); }
+.backup-console .bk-menu-items button { min-height: 36px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--ink); font-size: var(--fs-small); font-weight: 500; }
+.backup-console .bk-menu-items button svg { flex: none; width: 16px; height: 16px; color: var(--muted); }
+.backup-console .bk-menu-items button:hover:not(:disabled) { background: var(--surface-sunken); }
+.backup-console .bk-menu-items button:disabled { opacity: .5; cursor: not-allowed; }
+.backup-console .bk-menu-danger { margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--bk-card-line); }
+.backup-console .bk-menu-danger button[data-backup="restore"] { color: var(--ink); }
+.backup-console .bk-menu-danger button[data-backup="delete"], .backup-console .bk-menu-danger button[data-backup="delete"] svg { color: var(--danger); }
+@media (max-width: 760px) { .backup-console .bk-menu-items button { min-height: 44px; } }
+
+/* Backup detail page: back link, title, three white cards and an action bar. */
+.bk-detail-head { display: grid; gap: var(--space-2); }
+.bk-back { display: inline-flex; align-items: center; gap: var(--space-1); width: fit-content; min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--primary-ink); font: inherit; font-size: var(--fs-small); font-weight: 600; cursor: pointer; }
+.bk-back svg { width: 16px; height: 16px; }
+.bk-back:hover { text-decoration: underline; }
+.backup-console .bk-detail-page .bk-heading h1:focus { outline: none; }
+.bk-detail-sub { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--fs-small); }
+.bk-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4); align-items: start; }
+.bk-detail-card, .bk-detail-actions { padding: var(--space-5); border: 1px solid var(--bk-card-line); border-radius: var(--radius-card); background: var(--surface); box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+.backup-console .bk-detail-card h3, .backup-console .bk-detail-actions h3 { margin: 0; font-size: var(--fs-h3); font-weight: 600; line-height: 1.4; }
+.backup-console .bk-detail-card .bk-settings-card__head { align-items: center; }
+.bk-detail-list { display: grid; gap: var(--space-3); margin: 0; }
+.bk-detail-list > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--space-3); align-items: baseline; font-size: var(--fs-small); }
+.bk-detail-list dt { color: var(--muted); }
+.bk-detail-list dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.bk-detail-list dd small { display: block; margin-top: 2px; color: var(--muted); font-size: var(--fs-meta); }
+.bk-detail-note { margin: var(--space-3) 0 0; color: var(--muted); font-size: var(--fs-meta); line-height: 1.6; }
+.bk-detail-card > .bk-detail-note:first-of-type { margin-top: 0; }
+.bk-detail-checks { display: grid; gap: var(--space-2); margin: var(--space-3) 0 0; padding: 0; list-style: none; font-size: var(--fs-small); }
+.bk-detail-checks li { display: flex; align-items: flex-start; gap: var(--space-2); }
+.bk-detail-checks li svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--success); }
+.bk-detail-checks li.is-excluded { color: var(--muted); }
+.bk-detail-checks li.is-excluded > span:first-child { width: 16px; text-align: center; }
+.bk-detail-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; }
+.bk-detail-actions > div:first-child { flex: 1 1 320px; }
+.backup-console .bk-detail-actions p { margin: var(--space-1) 0 0; color: var(--muted); font-size: var(--fs-small); line-height: 1.6; }
+.bk-detail-buttons { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.backup-console .bk-detail-btn { height: 36px; min-height: 36px; padding: 0 var(--space-4); gap: var(--space-2); font-weight: 600; }
+.backup-console .bk-detail-btn svg { width: 16px; height: 16px; }
+.backup-console .bk-detail-btn.secondary { border: 1px solid #D5DCE1; background: var(--surface); color: var(--ink); }
+.backup-console .bk-detail-btn--danger.secondary { border-color: var(--feedback-danger-line); color: var(--danger); }
+.backup-console .bk-detail-btn--restore { border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary); }
+@media (max-width: 760px) {
+  .bk-detail-grid { grid-template-columns: 1fr; }
+  .bk-detail-card, .bk-detail-actions { padding: var(--space-4); }
+  .bk-detail-list > div { grid-template-columns: 112px minmax(0, 1fr); }
+  .bk-detail-buttons { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+  .backup-console .bk-detail-btn { height: 44px; min-height: 44px; padding: 0 var(--space-2); justify-content: center; white-space: nowrap; }
+  .backup-console .bk-detail-btn--restore { grid-column: 1 / -1; grid-row: 1; }
+}
+
+/* Backup operations use the shared confirm popup layout. */
+.backup-confirm.app-confirm { width: min(460px, calc(100vw - 32px)); max-width: none; border-radius: 16px; }
+.backup-confirm .app-confirm__title { font-size: var(--fs-h1); }
+.backup-confirm .app-confirm__body > .field, .backup-confirm .bk-modal-fields { text-align: left; }
+.backup-confirm .app-confirm__body > .form-help { margin: calc(var(--space-2) * -1) 0 0; text-align: left; font-size: var(--fs-meta); color: var(--muted); }
+.backup-confirm .bk-ack span { display: flex; gap: var(--space-2); align-items: flex-start; font-weight: 500; }
+.backup-confirm .bk-ack input { width: 16px; min-height: 16px; height: 16px; margin-top: 2px; flex: none; accent-color: var(--primary); }
+@media (max-width: 480px) { .backup-confirm .app-confirm__title { font-size: var(--fs-h2); } }

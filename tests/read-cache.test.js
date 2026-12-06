@@ -51,3 +51,19 @@ test('expired entries wait for the server and background permission errors evict
   clock=100000;
   await assert.rejects(cache.read('key',async()=>{throw forbidden;}),{status:403});
 });
+
+test('live expiry keeps stale reads usable and refreshes them; clear(match) drops only matching keys', async () => {
+  let time = 0, calls = 0, refreshed = [];
+  const cache = createReadCache({ now: () => time, onRefresh: key => refreshed.push(key) });
+  const fetcher = value => () => { calls++; return value; };
+  await cache.read('catalog', fetcher('a'));
+  await cache.read('orders', fetcher('o1'));
+  cache.clear(key => key === 'orders');
+  cache.expire(key => key !== 'orders');
+  assert.equal(await cache.read('catalog', fetcher('b')), 'a', 'stale value is served at once');
+  await new Promise(resolve => setTimeout(resolve));
+  assert.deepEqual(refreshed, ['catalog']);
+  assert.equal(await cache.read('catalog', fetcher('c')), 'b', 'background refresh replaced the stale value');
+  assert.equal(await cache.read('orders', fetcher('o2')), 'o2', 'dropped keys are fetched again');
+  assert.equal(calls, 4);
+});

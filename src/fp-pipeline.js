@@ -238,12 +238,14 @@ export async function mountFpPipeline(root, api, branchId, retained = {}, option
   // ---- KHỞI TẠO: tải snapshot đã lưu gần nhất của chi nhánh ----
   busy = true; message = 'Đang tìm bộ dữ liệu đã lưu của chi nhánh…'; draw();
   try {
+    // The saved-snapshot list does not depend on the latest dataset: load both at once.
+    const snapshotsLoad = loadSnapshots();
     const data = await api(`/api/fp-pipeline?branchId=${branchId}&page=1`);
     dataset = data.dataset;
     // Nếu có snapshot: đồng bộ khoảng ngày theo snapshot và khôi phục kết quả cũ
     // (chỉ khôi phục khi snapshot đó ĐÚNG là snapshot đang mở).
     if (dataset) { from = dataset.from; to = dataset.to; if (String(retained.datasetId) === String(dataset._id)) result = retained.result || null; }
-    await loadSnapshots();
+    await snapshotsLoad;
     message = dataset ? 'Đã tải bộ dữ liệu gần nhất.' : 'Chưa có bộ dữ liệu.';
   } catch (err) { message = `Không kết nối được: ${err.message}`; }
   finally { busy = false; draw(); }

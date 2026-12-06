@@ -2,7 +2,11 @@
 export function createReadCache({ now = Date.now, onRefresh = () => {}, onError = () => {}, maxEntries = 100 } = {}) {
   const entries = new Map(), pending = new Map();
   let generation = 0;
-  function clear() { generation++; entries.clear(); pending.clear(); }
+  function clear(match) {
+    generation++; pending.clear();
+    if (!match) { entries.clear(); return; }
+    for (const key of [...entries.keys()]) if (match(key)) entries.delete(key);
+  }
   function read(key, fetchFresh, { ttl = 15000, maxAge = 60000 } = {}) {
     const entry = entries.get(key), age = entry ? now() - entry.at : Infinity;
     function fetchEntry(background) {
@@ -22,7 +26,7 @@ export function createReadCache({ now = Date.now, onRefresh = () => {}, onError 
       pending.set(key, promise);
       return promise;
     }
-    if (age < ttl) return Promise.resolve(entry.value);
+    if (age < ttl && !entry.stale) return Promise.resolve(entry.value);
     if (age < maxAge) { fetchEntry(true).catch(() => {}); return Promise.resolve(entry.value); }
     return fetchEntry(false);
   }
@@ -30,5 +34,11 @@ export function createReadCache({ now = Date.now, onRefresh = () => {}, onError 
     entries.delete(key); entries.set(key, { value, at: now() });
     if (entries.size > maxEntries) entries.delete(entries.keys().next().value);
   }
-  return { read, clear, prime };
+  // Mark matching entries stale without dropping them: the next read returns the
+  // cached value at once and refreshes in the background (onRefresh fires).
+  function expire(match = () => true) {
+    generation++; pending.clear();
+    for (const [key, entry] of entries) if (match(key)) entries.set(key, { ...entry, stale: true });
+  }
+  return { read, clear, prime, expire };
 }
