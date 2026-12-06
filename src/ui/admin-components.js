@@ -7,9 +7,11 @@ const TINTS=['teal','blue','amber','violet','rose','green'];
 // Each card carries a light tint so a row of summaries is quick to tell apart.
 // The tint follows the tone unless the caller picks one (money=teal, pending=amber,
 // kitchen/operations=blue, inventory/storage=violet, danger=rose).
-export function metricCard({label,value,description='',icon='',iconHtml='',detailHtml='',tone='primary',tint='',className=''}){
+// layout 'badge': white card with a tinted icon badge beside the label.
+export function metricCard({label,value,description='',icon='',iconHtml='',detailHtml='',tone='primary',tint='',layout='',className=''}){
  const variant=['primary','warning','accent','danger','success'].includes(tone)?tone:'primary';
  const shade=TINTS.includes(tint)?tint:TONE_TINT[variant];
+ if(layout==='badge')return `<article class="ui-metric ui-metric--badge ui-metric--${variant} ui-metric--badge-${shade} ${classes(className)}"><div class="ui-metric-head"><span class="ui-metric-icon" aria-hidden="true">${iconHtml||e(icon)}</span><span class="ui-metric-label">${e(label)}</span></div><strong>${e(value)}</strong>${description?`<small>${e(description)}</small>`:''}${detailHtml?`<div class="ui-metric-detail">${detailHtml}</div>`:''}</article>`;
  return `<article class="ui-metric ui-metric--${variant} ui-metric--tint-${shade} ${classes(className)}"><span>${e(label)}</span><strong>${e(value)}</strong>${description?`<small>${e(description)}</small>`:''}${detailHtml?`<div class="ui-metric-detail">${detailHtml}</div>`:''}<i aria-hidden="true">${iconHtml||e(icon)}</i></article>`;
 }
 // Every paginated table offers the same row counts; ten rows is the floor.

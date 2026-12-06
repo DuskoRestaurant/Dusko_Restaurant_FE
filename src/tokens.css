@@ -64,6 +64,13 @@
   --tint-rose-line: #F2C8C8;
   --tint-green: #EDF7EF;
   --tint-green-line: #C6E4CD;
+  /* Icon colors used on the tinted badges of summary cards. */
+  --tint-teal-ink: #0F766E;
+  --tint-blue-ink: #1D5FC2;
+  --tint-amber-ink: #A15C07;
+  --tint-violet-ink: #6941C6;
+  --tint-rose-ink: #B42318;
+  --tint-green-ink: #236343;
   --font-ui: 'Inter Variable', Inter, 'Segoe UI', Arial, sans-serif;
   --fs-body: 14px;
   --fs-small: 13px;
@@ -125,7 +132,7 @@
   --button-lg: var(--control-touch);
   --button-xl: 56px;
   --tap-min: var(--control-touch);
-  --sidebar-width: 240px;
+  --sidebar-width: 232px;
   --pos-bg: var(--canvas);
   --pos-line: var(--line);
   --pos-text: var(--ink);
