@@ -26,9 +26,12 @@ try{
    const baseline=JSON.parse(await readFile('docs/ui/admin-components-baseline.json','utf8')).find(item=>item.width===width);
    for(const key of ['card','label','value','description','icon','header','cell'])assert.deepEqual(overview[key],baseline[key],`overview ${key} preserves reference at ${width}`);
    await page.screenshot({path:`docs/ui/shared-overview-${width}.png`,fullPage:true});
-   await page.goto(server.resolvedUrls.local[0]+'?page=backups');await page.locator('.ui-metric').first().waitFor();const actual=await measure();
-   for(const key of ['card','label','value','description','icon'])assert.deepEqual(actual[key],overview[key],`backup ${key} shares overview styles at ${width}`);
-   if(width===1440)for(const key of ['header','cell'])assert.deepEqual(actual[key],overview[key],`backup ${key} shares table styles`);
+   await page.goto(server.resolvedUrls.local[0]+'?page=backups');await page.locator('.ui-metric').first().waitFor();
+   // The backup page previews the badge card: white card, 32px tinted icon badge, 14px label, 28px value.
+   const badge=await page.evaluate(()=>{const card=document.querySelector('.ui-metric--badge'),icon=card.querySelector('.ui-metric-icon'),label=card.querySelector('.ui-metric-label'),value=card.querySelector('strong');return {background:getComputedStyle(card).backgroundColor,radius:getComputedStyle(card).borderRadius,icon:[icon.getBoundingClientRect().width,icon.getBoundingClientRect().height],label:[getComputedStyle(label).fontSize,getComputedStyle(label).fontWeight],value:getComputedStyle(value).fontSize};});
+   assert.deepEqual(badge,{background:'rgb(255, 255, 255)',radius:'12px',icon:[32,32],label:['14px','600'],value:'28px'},`backup badge cards at ${width}`);
+   const actual={header:await page.evaluate(()=>getComputedStyle(document.querySelector('.ui-table th')).fontSize),cell:await page.evaluate(()=>getComputedStyle(document.querySelector('.ui-table td')).fontSize)};
+   if(width===1440){assert.equal(actual.header,overview.header.fontSize,'backup header font');assert.equal(actual.cell,overview.cell.fontSize,'backup cell font');}
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   }
  }

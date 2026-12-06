@@ -57,3 +57,18 @@
 .ui-page-size { width: 64px; min-width: 64px; height: var(--pager-size); min-height: var(--pager-size); padding: 0 var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--pager-font); }
 #menu-admin .ma-pagination-meta, #menu-admin .ma-pagination-meta label { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 #menu-admin .ma-pagination .ma-action[data-menu-page] { width: var(--pager-size); min-width: var(--pager-size); height: var(--pager-size); min-height: var(--pager-size); padding: 0; font-size: var(--pager-font); }
+
+/* Badge summary card: white card, a tinted icon badge beside a 14px label,
+   28px value and a 12px caption. */
+.ui-metric--badge { background: var(--surface); border-color: #EEF1F4; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+.ui-metric--badge .ui-metric-head { display: flex; align-items: center; gap: var(--space-3); }
+.ui-metric--badge .ui-metric-icon { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: var(--radius-control); background: var(--tint-teal); color: var(--tint-teal-ink); }
+.ui-metric--badge .ui-metric-icon svg { width: 18px; height: 18px; }
+.ui-metric--badge .ui-metric-label { color: var(--ink); font-size: var(--fs-body); font-weight: 600; }
+.ui-metric--badge > strong { display: block; margin: var(--space-3) 0 var(--space-1); font-size: var(--fs-metric); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ui-metric--badge > small { display: block; color: var(--muted); font-size: var(--fs-meta); }
+.ui-metric--badge-blue .ui-metric-icon { background: var(--tint-blue); color: var(--tint-blue-ink); }
+.ui-metric--badge-amber .ui-metric-icon { background: var(--tint-amber); color: var(--tint-amber-ink); }
+.ui-metric--badge-violet .ui-metric-icon { background: var(--tint-violet); color: var(--tint-violet-ink); }
+.ui-metric--badge-rose .ui-metric-icon { background: var(--tint-rose); color: var(--tint-rose-ink); }
+.ui-metric--badge-green .ui-metric-icon { background: var(--tint-green); color: var(--tint-green-ink); }
