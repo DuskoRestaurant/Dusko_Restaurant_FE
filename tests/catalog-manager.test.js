@@ -7,7 +7,9 @@ test('catalog combines accent-insensitive search, category and status; clamps pa
   assert.equal(selectCatalog(products,{category:'2',status:'ready'}).total,14);
   assert.equal(selectCatalog(products,{status:'inactive',page:3}).page,1);
   assert.equal(selectCatalog(products,{status:'recipe'}).items[0].id,4);
-  assert.equal(selectCatalog(products,{page:3}).items.length,4);
+  assert.equal(selectCatalog(products,{page:3}).items.length,8);
+  assert.equal(selectCatalog(products,{page:2,pageSize:20}).items.length,8);
+  assert.equal(selectCatalog(products,{pageSize:5}).items.length,10,'ten rows is the minimum page size');
 });
 test('category deletion is admin-only and untrusted catalog labels are escaped',()=>{
   const input={categories:[{id:1,name:'<script>bad</script>'}],products,admin:false,chef:false};

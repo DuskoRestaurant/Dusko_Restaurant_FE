@@ -26,7 +26,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea
 .dusko-logo { display: block; width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; border-radius: var(--radius-control); }
 .btn, .sw-button, .receipt-actions button, .rm-filters button[type=submit] {
   display: inline-flex; align-items: center; justify-content: center; gap:var(--space-2);
-  min-height: var(--button-md); padding:var(--space-2) var(--space-4); border: 1px solid var(--line-strong);
+  min-height: var(--button-md); padding:var(--space-1) var(--space-4); border: 1px solid var(--line-strong);
   border-radius: var(--radius-control); font-size:var(--control-font); font-weight: 600; line-height: var(--line-body);
   background: var(--surface); color: var(--ink); text-decoration: none; box-shadow: none;
 }
@@ -92,7 +92,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea
 .role-picker-note { font-size:var(--fs-small); }
 .role-picker [data-picker-error] { color: var(--danger); }
 @media (max-width: 760px) {
-  .btn { min-height: var(--tap-min); }
+  .btn { min-height: var(--control-height); }
   .sw-customer { align-items: center; flex-direction: row; flex-wrap: wrap; }
   .role-picker { margin:var(--space-4) auto; padding:var(--space-4); }
   .role-picker-grid { grid-template-columns: 1fr; }
@@ -131,9 +131,36 @@ dialog.modal-wrap::backdrop { background: var(--backdrop); }
 .service-workspace .sw-progress { background: var(--surface-sunken); }
 .service-workspace .sw-button.sw-primary[data-sw=confirm], .service-workspace .sw-button.sw-primary[data-sw=serve] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .service-workspace .sw-button.sw-primary[data-sw=confirm]:hover:not(:disabled), .service-workspace .sw-button.sw-primary[data-sw=serve]:hover:not(:disabled) { background: var(--primary-dark); border-color: var(--primary-dark); }
-.dusko-toast__icon { color: var(--ink); }
-.dusko-toast__close { width: 44px; min-height: 44px; border-radius: var(--radius-control); }
+.dusko-toast__close { width: var(--control-height); min-height: var(--control-height); border-radius: var(--radius-control); }
 .account-dialog input, .account-form input, .account-form select { min-height:var(--control-height); background: var(--surface); color: var(--ink); }
 .account-dialog h2 { font-size:var(--fs-h2); }
 
 .role-card strong{font-size:var(--fs-h3)}
+
+/* Inline feedback: title + message, colored by meaning (see src/ui/feedback.js). */
+.ui-alert { display: grid; gap: var(--space-1); margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface-sunken); color: var(--ink); font-size: var(--fs-body); line-height: 1.5; overflow-wrap: anywhere; }
+.ui-alert__title { display: block; font-weight: 600; }
+.ui-alert__message { display: block; margin: 0; color: var(--ink); font-size: var(--fs-small); }
+.ui-alert--success { background: var(--success-soft); border-color: var(--feedback-success-line); border-left-color: var(--success); }
+.ui-alert--success .ui-alert__title { color: var(--success); }
+.ui-alert--warning { background: var(--warning-soft); border-color: var(--feedback-warning-line); border-left-color: var(--warning-accent); }
+.ui-alert--warning .ui-alert__title { color: var(--warning); }
+.ui-alert--danger { background: var(--danger-soft); border-color: var(--feedback-danger-line); border-left-color: var(--danger); }
+.ui-alert--danger .ui-alert__title { color: var(--danger); }
+.ui-alert--info { background: var(--primary-soft); border-color: var(--feedback-info-line); border-left-color: var(--primary); }
+.ui-alert--info .ui-alert__title { color: var(--primary-ink); }
+
+/* Search field with a leading icon, vertically centered on the input and
+   aligned with the placeholder text. */
+.ui-search { position: relative; display: block; }
+.ui-search > .ui-search__icon { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: var(--search-icon-size); height: var(--search-icon-size); color: var(--muted); font-size: var(--fs-lead); line-height: 1; pointer-events: none; }
+.ui-search input { padding-left: var(--search-indent); }
+
+/* Management density: on desktop, fields and buttons sit at the 36px control
+   height. Older component rules padded controls by 8px, which pushed them to
+   37–39px; trimming the vertical padding lets min-height set the size. */
+@media (min-width: 761px) {
+  :root:not([data-ui-density="touch"]) .layout :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, .btn, .ma-action, .sw-button, .account-menu > summary) {
+    padding-top: var(--space-1); padding-bottom: var(--space-1);
+  }
+}

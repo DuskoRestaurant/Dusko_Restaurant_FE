@@ -108,7 +108,7 @@ export function createCustomerAdmin({ api, branchId, e, title, table, row, btn, 
         const p = promos.find(x => x.id === Number(b.dataset.id)); if (!p) return;
         if (!await confirmDialog({ title: p.isActive ? 'Tắt khuyến mãi?' : 'Bật khuyến mãi?', message: p.isActive ? 'Khuyến mãi sẽ không áp cho đơn mới, nhưng đơn đã áp không bị thay đổi.' : 'Khuyến mãi sẽ áp cho đơn mới nếu đủ điều kiện.', confirmLabel: p.isActive ? 'Tắt' : 'Bật', danger: p.isActive })) return;
         await api(`/api/promotions/${p.id}/status?branchId=${branchId}`, { method: 'PATCH', body: { isActive: !p.isActive } });
-        toast(p.isActive ? 'Đã tắt khuyến mãi.' : 'Đã bật khuyến mãi.'); reload();
+        toast(p.isActive ? 'Khuyến mãi không còn áp dụng cho khách.' : 'Khuyến mãi đã được áp dụng cho khách.', false, p.isActive ? 'Đã tắt khuyến mãi' : 'Đã bật khuyến mãi'); reload();
       });
     }, 0);
     return html;

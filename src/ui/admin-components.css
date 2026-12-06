@@ -5,16 +5,22 @@
 .ui-metric>strong { display: block; margin:var(--space-2) 0; font-size:var(--fs-metric); font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ui-metric>small { color: var(--muted); font-size:var(--fs-meta); line-height: 1.5; }
 .ui-metric>i { display: none; }
+.ui-metric--tint-teal { background: var(--tint-teal); border-color: var(--tint-teal-line); }
+.ui-metric--tint-blue { background: var(--tint-blue); border-color: var(--tint-blue-line); }
+.ui-metric--tint-amber { background: var(--tint-amber); border-color: var(--tint-amber-line); }
+.ui-metric--tint-violet { background: var(--tint-violet); border-color: var(--tint-violet-line); }
+.ui-metric--tint-rose { background: var(--tint-rose); border-color: var(--tint-rose-line); }
+.ui-metric--tint-green { background: var(--tint-green); border-color: var(--tint-green-line); }
 .ui-metric-detail { margin-top:var(--space-2); }
 .ui-table-frame { min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); box-shadow: none; color: var(--ink); font:400 var(--fs-body)/1.5 var(--font-ui); }
 .ui-table-scroll { overflow-x: auto; max-width: 100%; border-radius: inherit; }
 .ui-table-frame .ui-table-scroll { border: 0; }
 .ui-table-frame .ui-table { width: 100%; border-collapse: collapse; font:inherit; color: var(--ink); }
-.ui-table-frame .ui-table th { height:var(--table-head-height); padding:var(--space-3) var(--space-4); line-height: 18px; background: var(--surface-sunken); color: var(--muted); text-align: left; font-size:var(--fs-body); font-weight: 600; border: 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
-.ui-table-frame .ui-table td { height: 52px; padding:var(--space-3) var(--space-4); line-height: 20px; font-size:var(--fs-body); border: 0; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+.ui-table-frame .ui-table th { height:var(--table-head-height); padding:var(--space-3) var(--space-4); line-height: 18px; background: var(--surface-sunken); color: var(--muted); text-align: left; font-size:var(--table-head-font); font-weight: 600; border: 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.ui-table-frame .ui-table td { height: 52px; padding:var(--space-3) var(--space-4); line-height: 20px; font-size:var(--table-cell-font); border: 0; border-bottom: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
 .ui-table-frame .ui-table tbody tr:hover { background: var(--surface-sunken); }
 .ui-table-frame .ui-table tbody tr:last-child td { border-bottom: 0; }
-.ui-table-frame .ui-table td small { color: var(--muted); font-size:var(--fs-small); }
+.ui-table-frame .ui-table td small { color: var(--muted); font-size:var(--fs-meta); }
 .ui-table .ui-numeric { text-align: right; font-variant-numeric: tabular-nums; }
 .ui-status { display: inline-block; padding:var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-control); background: var(--surface-sunken); color: var(--muted); font:400 12px/1.5 var(--font-ui); white-space: nowrap; }
 .ui-status--success { background: var(--success-soft); color: var(--success); }
@@ -43,3 +49,11 @@
 .ui-table-frame .ui-table th,.ui-table-frame .ui-table td{border-bottom:0}
 .ui-table-frame .ui-table thead tr,.ui-table-frame .ui-table tbody tr:not(:last-child){box-shadow:inset 0 -1px 0 var(--line)}
 @media(max-width:600px){.ui-table.ui-responsive tbody tr{box-shadow:none}}
+.ui-metric-grid.two-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 600px) { .ui-metric-grid.two-metrics { grid-template-columns: 1fr; } }
+
+/* Pagination controls are compact on desktop: 32px rows-per-page select and
+   32x32 page buttons at 13px. Phones keep the 44px touch target via tokens. */
+.ui-page-size { width: 64px; min-width: 64px; height: var(--pager-size); min-height: var(--pager-size); padding: 0 var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--pager-font); }
+#menu-admin .ma-pagination-meta, #menu-admin .ma-pagination-meta label { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+#menu-admin .ma-pagination .ma-action[data-menu-page] { width: var(--pager-size); min-width: var(--pager-size); height: var(--pager-size); min-height: var(--pager-size); padding: 0; font-size: var(--pager-font); }

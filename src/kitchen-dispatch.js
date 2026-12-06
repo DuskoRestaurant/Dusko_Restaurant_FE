@@ -1,9 +1,10 @@
 import {escapeHtml as e} from './api.js';
+import {alertMarkup} from './ui/feedback.js';
 
 export function dispatchNotice(status) {
-  if (!status) return '<p class="kitchen-alert operational-notice" role="status">Chưa kiểm tra được các đơn đang chuyển bếp. Bấm Làm mới; các mẻ đã nhận vẫn có thể xử lý.</p>';
+  if (!status) return alertMarkup({tone:'warning',title:'Chưa kiểm tra được các đơn đang chuyển bếp',message:'Bấm Làm mới; các mẻ đã nhận vẫn có thể xử lý.',className:'kitchen-alert operational-notice'});
   if (!status.pendingOrders) return '';
-  return `<aside class="kitchen-alert operational-notice" role="status"><strong>${e(status.pendingOrders)} lượt gọi món đang chuyển tới bếp${status.delayed?' · Chậm hơn bình thường':''}</strong><p>Đơn đã được lưu. Hệ thống tự thử lại, không cần gửi lại món.${status.delayed?' Nhân viên phục vụ cần đối chiếu với bếp trước khi xử lý thủ công để tránh làm trùng.':''}</p></aside>`;
+  return alertMarkup({tone:'warning',title:`${status.pendingOrders} lượt gọi món đang chuyển tới bếp${status.delayed?' · Chậm hơn bình thường':''}`,message:`Đơn đã được lưu. Hệ thống tự thử lại, không cần gửi lại món.${status.delayed?' Nhân viên phục vụ cần đối chiếu với bếp trước khi xử lý thủ công để tránh làm trùng.':''}`,className:'kitchen-alert operational-notice'});
 }
 
 export function tableDispatchStatus(orders, now = Date.now()) {
