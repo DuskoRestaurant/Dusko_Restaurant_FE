@@ -10,7 +10,7 @@ export async function uploadProductImage(productId, file, token, fetcher = fetch
 }
 
 export class ApiError extends Error {
-  constructor(message, status) { super(message); this.name = 'ApiError'; this.status = status; }
+  constructor(message, status, details = {}) { super(message); this.name = 'ApiError'; this.status = status; this.code = details.code; this.retryable = details.retryable === true; }
 }
 
 export async function request(path, { method = 'GET', body, token, signal, headers = {}, responseType, fetcher = fetch } = {}) {
@@ -22,12 +22,12 @@ export async function request(path, { method = 'GET', body, token, signal, heade
   if(response.ok && responseType==='blob') return response.blob();
   let payload;
   try { payload = await response.json(); } catch { throw new Error(`Máy chủ trả về dữ liệu không hợp lệ (${response.status})`); }
-  if (!response.ok || payload.success === false) throw new ApiError(payload.error || payload.message || `Yêu cầu thất bại (${response.status})`, response.status);
+  if (!response.ok || payload.success === false) throw new ApiError(payload.error || payload.message || `Yêu cầu thất bại (${response.status})`, response.status, payload);
   return payload.data ?? payload;
 }
 
 export const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value) || 0);
 export const number = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(Number(value) || 0);
 export const dateTime = value => value ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) : '—';
-export const tomorrow = () => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+export {businessTomorrow as tomorrow} from './business-time.js';
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);

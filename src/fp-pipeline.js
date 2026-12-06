@@ -101,34 +101,34 @@ export async function mountFpPipeline(root, api, branchId, retained = {}, option
     const minCount = result?.minCount ?? 0;
     const transactions = result?.transactions ?? dataset?.pagination?.totalRows ?? 0;
 
-    root.innerHTML = `<div class="fp-pipeline"><header><span>THỰC HÀNH DỮ LIỆU · NODE.JS</span><h1>Từ hóa đơn đến gợi ý món</h1><p>PostgreSQL → Node.js tinh chế → MongoDB lưu ma trận 0/1 → FP-Growth</p></header>
-      <section class="panel"><form id="fp-form"><label>Từ ngày<input type="date" name="from" required value="${e(from)}" ${busy ? 'disabled' : ''}></label><label>Đến ngày<input type="date" name="to" required value="${e(to)}" ${busy ? 'disabled' : ''}></label><button class="btn primary" ${busy ? 'disabled' : ''}>1. Đọc SQL và lưu ma trận</button><button type="button" class="btn secondary" id="fp-mine" ${busy || !dataset ? 'disabled' : ''}>2. Đọc MongoDB và chạy FP-Growth</button></form><p role="status" aria-live="polite">${e(message)}</p><p>Không giới hạn khoảng ngày. Tối đa 50.000 hóa đơn và 2.000.000 ô ma trận mỗi lần; bộ dữ liệu phải vừa giới hạn lưu MongoDB. Chỉ lấy đơn đã thanh toán, ngày theo UTC+7. Số lượng nhiều suất vẫn được mã hóa thành 1. Thao tác tạo bộ dữ liệu mới, không sửa hóa đơn. Ngày dùng thời điểm tạo đơn theo UTC+7; hiện chưa chia theo giờ hoặc mùa.</p></section>
-      ${dataset ? `<div class="fp-summary"><strong>${number(totalRows)} hóa đơn</strong><strong>${number(dataset.columns.length)} cột món</strong>${minCount ? `<strong>Ngưỡng thực tế: ít nhất ${number(minCount)} giỏ</strong>` : ''}</div><p>Bộ dữ liệu MongoDB: <code>${e(dataset._id)}</code> · Ngày bán ${e(dataset.from)} → ${e(dataset.to)} · Bỏ ${number(dataset.emptyOrders)} hóa đơn rỗng</p>` : ''}
+    root.innerHTML = `<div class="fp-pipeline"><header><h1>Phân tích mua kèm</h1></header>
+      <section class="panel"><form id="fp-form"><label>Từ ngày<input type="date" name="from" required value="${e(from)}" ${busy ? 'disabled' : ''}></label><label>Đến ngày<input type="date" name="to" required value="${e(to)}" ${busy ? 'disabled' : ''}></label><button class="btn primary" ${busy ? 'disabled' : ''}>Tạo bộ dữ liệu</button><button type="button" class="btn secondary" id="fp-mine" ${busy || !dataset ? 'disabled' : ''}>Phân tích</button></form><p role="status" aria-live="polite">${e(message)}</p></section>
+      ${dataset ? `<div class="fp-summary"><strong>${number(totalRows)} hóa đơn</strong><strong>${number(dataset.columns.length)} cột món</strong>${minCount ? `<strong>Ngưỡng thực tế: ít nhất ${number(minCount)} giỏ</strong>` : ''}</div><p>Bộ dữ liệu: <code>${e(dataset._id)}</code> · Ngày bán ${e(dataset.from)} → ${e(dataset.to)} · Bỏ ${number(dataset.emptyOrders)} hóa đơn rỗng</p>` : ''}
 
-      <section class="panel"><h2>1. Dữ liệu gốc từ PostgreSQL</h2><p>Mỗi hóa đơn có các dòng món và số lượng; đây là bản chụp tại lúc tinh chế.</p>${dataset ? table(['Hóa đơn', 'Nguồn', 'Món × số lượng'], rows.map(r => [e(r.orderCode || r.orderId), e(r.origin), r.raw.map(i => `${names([i.productId])} × ${i.quantity}`).join('<br>')])) : '<p>Chọn khoảng ngày rồi nhấn “Đọc SQL và lưu ma trận”.</p>'}</section>
-      <section class="panel"><h2>2. Dữ liệu tinh chế đã đọc từ MongoDB</h2><p>Mỗi dòng là một hóa đơn, mỗi cột là một mã món. <b>1 = có món</b>, 0 = không có. Kéo ngang để xem các cột.</p>${dataset ? table(['Hóa đơn', ...dataset.columns.map(c => `${e(c.name)}<br><small>ID ${c.id}</small>`)], rows.map(r => [e(r.orderCode || r.orderId), ...r.bits.map(b => `<span class="fp-bit ${b ? 'one' : ''}">${b}</span>`)])) : '<p>Chưa có bộ dữ liệu.</p>'}
+      <section class="panel"><h2>Hóa đơn nguồn</h2>${dataset ? table(['Hóa đơn', 'Nguồn', 'Món × số lượng'], rows.map(r => [e(r.orderCode || r.orderId), e(r.origin), r.raw.map(i => `${names([i.productId])} × ${i.quantity}`).join('<br>')])) : '<p>Chưa có dữ liệu.</p>'}</section>
+      <section class="panel"><h2>Ma trận mua kèm</h2><p>Mỗi dòng là một hóa đơn, mỗi cột là một mã món. <b>1 = có món</b>, 0 = không có. Kéo ngang để xem các cột.</p>${dataset ? table(['Hóa đơn', ...dataset.columns.map(c => `${e(c.name)}<br><small>ID ${c.id}</small>`)], rows.map(r => [e(r.orderCode || r.orderId), ...r.bits.map(b => `<span class="fp-bit ${b ? 'one' : ''}">${b}</span>`)])) : '<p>Chưa có bộ dữ liệu.</p>'}
         ${dataset ? `<div class="fp-pager"><button id="fp-prev" class="btn secondary" ${page === 0 || busy ? 'disabled' : ''}>Trang trước</button><span>Trang ${page + 1}/${totalPages} · ${PAGE_SIZE} hóa đơn/trang cho cả hai bảng</span><button id="fp-next" class="btn secondary" ${(page + 1) * PAGE_SIZE >= totalRows || busy ? 'disabled' : ''}>Trang sau</button></div>` : ''}</section>
 
-      <section class="panel"><h2>3. Ngưỡng khai phá</h2><p>Chọn ngưỡng rồi chạy lại. Nâng ngưỡng giúp loại luật yếu; hạ ngưỡng giúp thấy thêm liên hệ yếu nhưng cần nhiều dữ liệu hơn để tin.</p>
-        <form id="fp-threshold-form">${thresholdFields()}<button type="submit" class="btn primary" ${busy || !dataset ? 'disabled' : ''}>Chạy FP-Growth với ngưỡng này</button></form>
-        <p class="fp-hint">Support là tỷ lệ giỏ hàng có chứa cả nhóm món. Confidence là tỷ lệ khách đã có nhóm món đầu thì cũng gọi nhóm món sau. Support = số giỏ có cả A và B / tổng giỏ. Confidence A → B = số giỏ có cả A và B / số giỏ có A. Lift = confidence / (số giỏ có B / tổng giỏ); lift = 1 là mức tương đương mua độc lập. Đây là liên hệ trong dữ liệu, không chứng minh quan hệ nhân quả.</p></section>
+      <section class="panel"><h2>Bộ lọc phân tích</h2>
+        <form id="fp-threshold-form">${thresholdFields()}<button type="submit" class="btn primary" ${busy || !dataset ? 'disabled' : ''}>Áp dụng ngưỡng</button></form>
+        </section>
 
-      <section class="panel"><h2>4. Kết quả FP-Growth</h2>${result ? `<p><b>${number(result.patternCount)} tập phổ biến · ${number(result.ruleCount)} luật</b> · ${Number(result.elapsedMs).toFixed(1)} ms khai phá, chưa tính thời gian đọc MongoDB.</p>
+      <section class="panel"><h2>Kết quả phân tích</h2>${result ? `<p><b>${number(result.patternCount)} tập phổ biến · ${number(result.ruleCount)} luật</b> · ${Number(result.elapsedMs).toFixed(1)} ms phân tích.</p>
         <p>Nguồn: ${e(result.source)} · Bộ dữ liệu ${e(result.datasetId)} · ${number(result.transactions)} giỏ hàng · Ngưỡng: support ${pct(result.thresholds.support)} · confidence ${pct(result.thresholds.confidence)} · lift ${result.thresholds.lift} · tối đa ${result.thresholds.maxLength} món/tập.</p>
         <p class="fp-hint">Hiển thị tối đa ${number(result.returnedPatternCount ?? result.patterns.length)}/${number(result.patternCount)} tập và ${number(result.returnedRuleCount ?? result.rules.length)}/${number(result.ruleCount)} luật.</p>
         <h3>Nhóm món phổ biến</h3>${result.patterns.length ? table(['Nhóm món', 'Số giỏ', 'Support', ''], result.patterns.map(p => [names(p.items), number(p.supportCount), pct(p.support), bar(p.support)])) : '<p>Không có tập phổ biến nào đạt ngưỡng.</p>'}
         <h3>Luật gợi ý</h3>${rules.length ? table([sortHeader('support', 'Support'), sortHeader('confidence', 'Confidence'), sortHeader('lift', 'Lift'), 'Nhóm món'], rules.map(r => [`${pct(r.support)}${bar(r.support)}`, `${pct(r.confidence)}${bar(r.confidence)}`, `${Number(r.lift).toFixed(3)}${bar(Math.min(1, r.lift / 3))}`, `${names(r.antecedents)} <span class="fp-arrow">→</span> ${names(r.consequents)}<details><summary>Căn cứ số liệu</summary>${ruleEvidenceMarkup(r)}</details>`])) : (relaxHint() || '<p>Không có luật nào đạt ngưỡng.</p>')}
-        ${options.canApproveCombos && options.goToCombos ? '<div class="fp-actions"><button type="button" class="btn primary" id="fp-go-combos">Duyệt combo từ các luật này</button></div><p class="fp-hint">Combo lấy từ bộ dữ liệu đang mở. Sang mục <b>Duyệt combo</b> để đặt giá ưu đãi và duyệt trước khi hiển thị cho khách.</p>' : ''}
-        ` : '<p>Chọn ngưỡng rồi nhấn “Chạy FP-Growth với ngưỡng này”.</p>'}
-        <p>Confidence là tỷ lệ trong lịch sử, không phải độ chính xác dự đoán khách sẽ mua. Nhãn nguồn giữ nguyên như database.</p></section>
+        ${options.canApproveCombos && options.goToCombos ? '<div class="fp-actions"><button type="button" class="btn primary" id="fp-go-combos">Duyệt combo từ các luật này</button></div>' : ''}
+        ` : '<p>Chọn ngưỡng rồi nhấn “Áp dụng ngưỡng”.</p>'}
+        </section>
 
-      <section class="panel"><h2>5. Lịch sử bộ dữ liệu</h2><p>Giữ tối đa 5 snapshot mới nhất cho mỗi chi nhánh; snapshot cũ tự động bị dọn khi tạo bản mới.</p>
+      <section class="panel"><h2>Lịch sử bộ dữ liệu</h2>
         ${snapshots.length ? table(['Ngày bán', 'Số hóa đơn', 'Số món', 'Đã lưu lúc', ''], snapshots.map(s => [`${e(s.from)} → ${e(s.to)}`, number(s.transactionCount), number(s.columnCount), new Date(s.createdAt).toLocaleString('vi-VN'), `<button type="button" class="btn secondary fp-delete" data-dataset="${e(s.id)}" ${busy ? 'disabled' : ''}>Xóa</button>`])) : busy ? '<p role="status">Đang tải lịch sử bộ dữ liệu…</p>' : '<p>Chưa có snapshot nào.</p>'}</section></div>`;
 
     // ---- GẮN SỰ KIỆN (phải làm sau mỗi lần vẽ lại vì innerHTML thay thế toàn bộ) ----
-    // Nút "1. Đọc SQL và lưu ma trận": chọn khoảng ngày → POST /fp-pipeline/refine.
+    // Nút "Tạo bộ dữ liệu": chọn khoảng ngày → POST /fp-pipeline/refine.
     root.querySelector('#fp-form').onsubmit = event => { event.preventDefault(); const form = new FormData(event.target); from = form.get('from'); to = form.get('to'); run('refine'); };
-    // Nút "2. Đọc MongoDB và chạy FP-Growth": dùng ngưỡng ĐANG CHỌN.
+    // Nút "Phân tích": dùng ngưỡng ĐANG CHỌN.
     root.querySelector('#fp-mine').onclick = () => run('mine');
     // Nút phân trang (dùng chung cho cả hai bảng).
     root.querySelector('#fp-prev')?.addEventListener('click', () => changePage(page - 1));
@@ -186,13 +186,13 @@ export async function mountFpPipeline(root, api, branchId, retained = {}, option
     if (busy || !dataset) return;
     if (!dataset.pagination) { page = Math.max(0, next); draw(); return; }
     if (next < 0 || (next + 1) * PAGE_SIZE > totalRowsOf(dataset)) return;
-    busy = true; message = 'Đang đọc trang hóa đơn từ MongoDB…'; draw();
+    busy = true; message = 'Đang tải hóa đơn…'; draw();
     try {
       // `page` của API bắt đầu từ 1, biến `page` nội bộ bắt đầu từ 0.
       const data = await api(`/api/fp-pipeline?branchId=${branchId}&page=${next + 1}&datasetId=${encodeURIComponent(dataset._id)}`);
       // Server có thể đã bị dọn snapshot → báo lỗi rõ ràng thay vì hiện dữ liệu cũ.
       if (!data.dataset || String(data.dataset._id) !== String(dataset._id)) throw new Error('Bộ dữ liệu không còn tồn tại. Mở lại Luồng FP-Growth để tải dữ liệu mới.');
-      dataset = data.dataset; page = next; message = 'Đã tải trang hóa đơn từ MongoDB.';
+      dataset = data.dataset; page = next; message = 'Đã tải hóa đơn.';
     } catch (err) { message = `Không hoàn tất: ${err.message}`; }
     finally { busy = false; draw(); }
   }
@@ -215,8 +215,8 @@ export async function mountFpPipeline(root, api, branchId, retained = {}, option
     // Đang gọi API thì bỏ qua thao tác mới để tránh gọi trùng.
     if (busy) return;
     // Chưa có ma trận thì không thể khai phá.
-    if (action === 'mine' && !dataset) { message = 'Chưa có bộ dữ liệu. Hãy tạo ma trận trước.'; draw(); return; }
-    busy = true; message = action === 'refine' ? 'Đang đọc PostgreSQL và lưu MongoDB…' : 'Đang đọc ma trận từ MongoDB và khai phá…'; draw();
+    if (action === 'mine' && !dataset) { message = 'Chưa có bộ dữ liệu phân tích.'; draw(); return; }
+    busy = true; message = action === 'refine' ? 'Đang tạo bộ dữ liệu…' : 'Đang phân tích mua kèm…'; draw();
     try {
       // Body: refine không cần ngưỡng; mine thì BẮT BUỘC gửi ngưỡng.
       const body = action === 'refine' ? { branchId, from, to } : { branchId, datasetId: dataset._id, thresholds };
@@ -228,7 +228,7 @@ export async function mountFpPipeline(root, api, branchId, retained = {}, option
       else result = data;
       // Lưu vào `retained` để khi rời rồi quay lại trang vẫn thấy kết quả cũ.
       retained.result = result; retained.datasetId = dataset._id; retained.thresholds = thresholds;
-      message = action === 'refine' ? 'Đã lưu và đọc lại bộ dữ liệu từ MongoDB.' : 'Đã khai phá xong từ bộ dữ liệu MongoDB.';
+      message = action === 'refine' ? 'Đã tạo bộ dữ liệu.' : 'Đã phân tích xong.';
       // Làm mới danh sách lịch sử snapshot (vừa tạo mới hoặc vừa xoá).
       await loadSnapshots();
     } catch (err) { message = `Không hoàn tất: ${err.message}`; }
@@ -244,7 +244,7 @@ export async function mountFpPipeline(root, api, branchId, retained = {}, option
     // (chỉ khôi phục khi snapshot đó ĐÚNG là snapshot đang mở).
     if (dataset) { from = dataset.from; to = dataset.to; if (String(retained.datasetId) === String(dataset._id)) result = retained.result || null; }
     await loadSnapshots();
-    message = dataset ? 'Đã tải bộ dữ liệu gần nhất từ MongoDB.' : 'Chưa có dữ liệu tinh chế. Hãy chọn ngày và tạo bộ dữ liệu.';
+    message = dataset ? 'Đã tải bộ dữ liệu gần nhất.' : 'Chưa có bộ dữ liệu.';
   } catch (err) { message = `Không kết nối được: ${err.message}`; }
   finally { busy = false; draw(); }
 }

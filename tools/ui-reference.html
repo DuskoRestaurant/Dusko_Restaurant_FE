@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dusko · Bộ kích thước giao diện</title>
+  <style>
+    .reference{max-width:1120px;margin:auto;padding:var(--page-padding)}
+    .reference h1{margin:0 0 var(--space-2)}
+    .reference h2{margin:0 0 var(--space-4)}
+    .reference p{line-height:var(--line-body)}
+    .reference section{padding:var(--panel-padding);margin-top:var(--section-gap);border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface)}
+    .reference-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--grid-gap)}
+    .reference-row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-4)}
+    .reference-note{color:var(--muted);font-size:var(--fs-small)}
+    .reference table{width:100%;border-collapse:collapse}
+    .reference th,.reference td{text-align:left;padding:var(--space-3);border-bottom:1px solid var(--line)}
+    .reference th{background:var(--surface-sunken);font-weight:600}
+    .reference-swatch{background:var(--primary-soft);height:var(--space-4);border:1px solid var(--primary);border-radius:var(--radius-control)}
+    .reference small{font-size:var(--fs-small);color:var(--muted)}
+    .reference strong{font-weight:600}
+    @media(max-width:760px){.reference-grid{grid-template-columns:1fr}.reference .reference-table{overflow-x:auto}}
+  </style>
+</head>
+<body>
+<main class="reference">
+  <h1>Bộ kích thước giao diện Dusko</h1>
+  <p>Một nguồn kích thước cho quản lý, nhân viên và khách. Thay đổi trong biến dùng chung sẽ cập nhật cả các mẫu bên dưới.</p>
+  <p class="reference-note">Trang mẫu cho phát triển và duyệt giao diện; không kết nối dữ liệu nhà hàng.</p>
+  <section>
+    <h2>Chữ và thứ bậc thông tin</h2>
+    <div class="reference-table"><table>
+      <thead><tr><th>Vai trò</th><th>Kích thước</th><th>Mẫu</th></tr></thead>
+      <tbody>
+        <tr><td>Tiêu đề trang</td><td>24px</td><td style="font-size:var(--fs-h1)">Phục vụ &amp; thu ngân</td></tr>
+        <tr><td>Tiêu đề khu vực</td><td>18px</td><td style="font-size:var(--fs-h2)">Danh sách bàn</td></tr>
+        <tr><td>Tiêu đề thẻ / giá món</td><td>16px</td><td style="font-size:var(--fs-h3)">Cơm chiên Dusko · 65.000 ₫</td></tr>
+        <tr><td>Nội dung / nhãn nút</td><td>14px</td><td>Đã nhận yêu cầu gọi món</td></tr>
+        <tr><td>Thông tin phụ</td><td>13px</td><td style="font-size:var(--fs-small)">Cập nhật lúc 10:30</td></tr>
+        <tr><td>Metadata ngắn</td><td>12px</td><td style="font-size:var(--fs-meta)">Mã lượt HD-001</td></tr>
+        <tr><td>Chỉ số tổng quan / số lượng bếp</td><td>28px</td><td style="font-size:var(--fs-metric);font-variant-numeric:tabular-nums">1.250.000 ₫</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <div class="reference-grid">
+    <section>
+      <h2>Nút và trạng thái</h2>
+      <p>44px trên máy tính; tối thiểu 48px trên điện thoại. Nút gọn 32px chỉ dùng trong hàng dữ liệu trên máy tính.</p>
+      <div class="reference-row">
+        <button class="btn primary">Lưu thay đổi</button>
+        <button class="btn secondary">Làm mới</button>
+        <button class="btn" disabled>Chưa đủ điều kiện</button>
+        <button class="btn small">Chi tiết</button>
+      </div>
+      <p class="reference-note">Bếp và trang khách dùng vùng bấm 48px theo bối cảnh thao tác. Nút nhiều dòng được phép cao hơn để không cắt chữ.</p>
+    </section>
+    <section>
+      <h2>Ô nhập và bộ lọc</h2>
+      <div class="reference-grid">
+        <label class="field">Tên món<input value="Cơm chiên Dusko"></label>
+        <label class="field">Nhóm món<select><option>Món chính</option><option>Đồ uống</option></select></label>
+      </div>
+      <p class="reference-note">Nút và ô nhập cùng chiều cao. Chữ trong ô nhập là 16px trên điện thoại để tránh phóng to khi nhập.</p>
+    </section>
+  </div>
+  <section>
+    <h2>Khoảng cách và bố cục</h2>
+    <p>Khoảng cách 4–8–12–16–24–32–48px. Panel 24px trên máy tính, 16px trên điện thoại; thẻ thông tin 16px; bo điều khiển 8px và bo thẻ 12px.</p>
+    <div class="reference-grid" id="spacing"></div>
+    <p class="reference-note">Bố cục thay đổi theo công việc: bảng quản lý, thẻ món, sơ đồ bàn và phiếu bếp không bị ép thành một kiểu màn hình.</p>
+  </section>
+</main>
+<script type="module">
+  import '../src/tokens.css';
+  import '../src/font.css';
+  import '../src/ui-foundation.css';
+  const sizes=[4,8,12,16,24,32,48];
+  document.querySelector('#spacing').innerHTML=sizes.map((size,index)=>'<div><small>'+size+'px</small><div class="reference-swatch" style="width:var(--space-'+(index+1)+')"></div></div>').join('');
+</script>
+</body>
+</html>
