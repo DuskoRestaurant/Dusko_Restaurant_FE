@@ -47,11 +47,21 @@ try{
  assert.equal(await page.locator('.bk-heading .eyebrow').count(),0);assert.equal(await page.locator('[data-backup=create]').count(),1);assert.equal(await page.locator('[data-backup-filter=from]').isVisible(),true);assert.equal(await page.locator('[data-backup-filter=to]').isVisible(),true);
  assert.equal(await page.locator('.bk-activity').count(),0);assert.match(await page.locator('.bk-storage').innerText(),/79%/);assert.equal(await page.locator('.bk-storage--normal').count(),1);assert.equal(await page.locator('.bk-settings-link').count(),0);
  assert.match(await page.locator('.bk-storage').innerText(),/Còn/);assert.equal(await page.locator('.bk-overview .bk-protection-notes').count(),0);assert.equal(await page.locator('.bk-archives [data-backup=restore]').count(),3);assert.equal(await page.locator('.bk-pagination nav').count(),1);
- await page.locator('.bk-record-link').first().click();await page.getByRole('region',{name:'Thông tin bản sao',exact:true}).waitFor();
- assert.match(await page.locator('.bk-archive-detail').innerText(),/tất cả chi nhánh/);assert.match(await page.locator('.bk-archive-detail').innerText(),/Không gồm ảnh cloud/);
+ await page.locator('.bk-record-link').first().click();await page.locator('.bk-detail-page h1').waitFor();
+ assert.match(await page.locator('.bk-detail-page h1').innerText(),/^Bản sao lưu BK-/);assert.equal(await page.locator('.bk-tabs').count(),0,'the detail page replaces the list');
+ assert.match(await page.locator('.bk-detail-page').innerText(),/tất cả chi nhánh/);assert.match(await page.locator('.bk-detail-page').innerText(),/Không gồm ảnh cloud/);
+ assert.deepEqual(await page.locator('.bk-detail-actions [data-backup]').evaluateAll(els=>els.map(el=>el.dataset.backup)),['download','delete','restore']);
  await page.locator('[data-backup=close-details]').click();
  await page.locator('.bk-row-menu').first().locator('summary').click();await page.locator('.bk-row-menu').nth(1).locator('summary').click();
  assert.equal(await page.locator('.bk-row-menu[open]').count(),1);await page.keyboard.press('Escape');assert.equal(await page.locator('.bk-row-menu[open]').count(),0);
+ {// The last row's menu flips above its trigger instead of running off the viewport.
+  const viewport=page.viewportSize();await page.setViewportSize({width:viewport.width,height:560});
+  const last=page.locator('.bk-row-menu').last();await last.locator('summary').evaluate(el=>el.scrollIntoView({block:'end'}));await last.locator('summary').click();
+  const placed=await last.locator('.bk-menu-items').evaluate(el=>({bottom:el.getBoundingClientRect().bottom,placement:el.dataset.placement,labels:[...el.querySelectorAll('button')].map(b=>b.textContent.trim()),icons:el.querySelectorAll('button svg').length,caption:el.querySelector('small')?.textContent||''}));
+  assert.ok(placed.bottom<=await page.evaluate(()=>innerHeight),'last row menu stays inside the viewport');assert.equal(placed.placement,'top');
+  assert.deepEqual(placed.labels,['Xem chi tiết','Tải về','Khôi phục','Xóa']);assert.equal(placed.icons,4);assert.equal(placed.caption,'');
+  await page.keyboard.press('Escape');await page.setViewportSize(viewport);await page.evaluate(()=>scrollTo(0,0));
+ }
  const layoutPosition=()=>page.evaluate(()=>['.bk-heading','.bk-overview','.bk-tabs'].map(selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {top:r.top+scrollY,height:r.height};}));
  const initialPositions=await layoutPosition();
  data.jobs=Array.from({length:10},(_,i)=>({id:`audit-${i}`,backupId:ids[i%3],operation:['BACKUP','RESTORE','DOWNLOAD','DELETE','SCHEDULE'][i%5],state:i%3===1?'FAILED':'COMPLETED',phase:'COMPLETED',progress:100,requestedBy:i+1,requestedByName:`Audit ${i}`,requestedAt:`2026-10-${31-i}T07:00:00Z`,message:i===1?'Fixture failure details':'Fixture completed',monitorToken:'SECRET_MONITOR',metadata:{code:'SECRET_MFA'}}));
@@ -124,7 +134,7 @@ try{
   if(width>=1440){assert.equal(new Set(cards.map(card=>card.top)).size,1);assert.equal(new Set(cards.map(card=>card.height)).size,1);}
   if(width===390)assert.equal(new Set(cards.map(card=>card.left)).size,1);
   const position=await layoutPosition();
-  for(const tab of ['activity','settings','archives']){await switchTab(tab);assert.deepEqual(await layoutPosition(),position,`${tab} layout stable at ${width}`);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));if(width===1440&&tab==='settings')await page.screenshot({path:'docs/ui/backup-settings.png',fullPage:true});if(width===390&&tab!=='archives')await page.screenshot({path:`docs/ui/backup-${tab}-390.png`,fullPage:true});}
+  for(const tab of ['activity','settings','archives']){await switchTab(tab);assert.deepEqual(await layoutPosition(),position,`${tab} layout stable at ${width}`);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),await page.evaluate(([tab,width])=>tab+' overflows at '+width+': '+[...document.querySelectorAll('.backup-console *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1).slice(0,4).map(el=>el.className||el.tagName).join(' | '),[tab,width]));if(width===1440&&tab==='settings')await page.screenshot({path:'docs/ui/backup-settings.png',fullPage:true});if(width===390&&tab!=='archives')await page.screenshot({path:`docs/ui/backup-${tab}-390.png`,fullPage:true});}
   if([390,1440,2560].includes(width))await page.screenshot({path:`docs/ui/backup-admin-${width}.png`,fullPage:true});
   const menu=page.locator('.bk-row-menu').first();await menu.locator('summary').click();
   for(const kind of ['restore','download','delete']){
