@@ -170,9 +170,49 @@
 .app-shell #page .rm-table-head { background: var(--mod-head-bg); color: #344054; font-size: var(--fs-body); }
 .app-shell #page .rm-reference strong { color: var(--primary-ink); }
 .app-shell #page .rm-manager .rm-row { font-size: var(--fs-small); }
-.app-shell #page .rm-pagination button { height: 32px; min-height: 32px; border-radius: var(--radius-control); }
-@media (max-width: 760px) { .app-shell #page .rm-heading [data-rm-refresh], .app-shell #page .rm-filters button, .app-shell #page .rm-pagination button { height: 44px; min-height: 44px; } }
+.app-shell #page .rm-manager .mod-pager { margin-top: 0; border: 1px solid var(--mod-line); border-top: 0; border-radius: 0 0 var(--radius-card) var(--radius-card); background: var(--surface); }
+.app-shell #page .rm-manager .mod-pager nav button { border: 0; min-width: 28px; }
+@media (max-width: 760px) { .app-shell #page .rm-heading [data-rm-refresh], .app-shell #page .rm-filters button { height: 44px; min-height: 44px; } }
 .app-shell #page .mod-back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 760px) { .app-shell #page .mod-back { min-height: 44px; } }
 .app-shell #page .ui-table td > .ui-status { justify-self: start; }
 @media (max-width: 600px) { .app-shell #page .ui-table.mod-compact tbody tr { grid-template-columns: minmax(0, 1fr) auto; } .app-shell #page .ui-table.mod-compact tbody tr:has(.mod-actions-cell) { grid-template-columns: minmax(0, 1fr) auto auto; } }
+
+/* Thực đơn: ⋮ menus for dishes and groups, shared footer. */
+.app-shell #page #menu-admin .ma-table-head, .app-shell #page #menu-admin .ma-product { grid-template-columns: minmax(200px, 1fr) 110px 170px 40px; }
+.app-shell #page #menu-admin .ma-product-actions { grid-column: auto; padding-left: 0; justify-self: end; }
+.app-shell #page #menu-admin .ma-group { display: flex; align-items: center; gap: var(--space-1); }
+.app-shell #page #menu-admin .ma-group .ma-group-filter { flex: 1; min-width: 0; }
+.app-shell #page #menu-admin .ma-group-actions { padding: 0; }
+@media (max-width: 1250px) { .app-shell #page #menu-admin .ma-table-head, .app-shell #page #menu-admin .ma-product { grid-template-columns: minmax(160px, 1fr) 95px 140px 40px; } }
+@media (max-width: 850px) { .app-shell #page #menu-admin .ma-product { grid-template-columns: minmax(0, 1fr) auto; } .app-shell #page #menu-admin .ma-group { min-width: 170px; } }
+@media (max-width: 850px) { .app-shell #page #menu-admin .ma-product { position: relative; padding-right: 52px; } .app-shell #page #menu-admin .ma-product-actions { position: absolute; top: 8px; right: 4px; grid-column: auto; padding: 0; margin: 0; } .app-shell #page #menu-admin .ma-product-actions .mod-row-menu summary { width: 44px; height: 44px; } }
+
+/* Chi nhánh & bàn: inline primary QR action + ⋮ menu, shared footer. */
+.app-shell #page .location-table .manage-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.app-shell #page .location-actions { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
+.app-shell #page .location-last-used { color: var(--muted); font-size: var(--fs-meta); }
+.app-shell #page .location-pager { margin-top: var(--space-4); border: 1px solid var(--mod-line); border-radius: var(--radius-card); }
+
+/* Account detail page: summary, two-column edit form, security card. */
+.app-shell #page .account-summary { margin-bottom: var(--space-4); }
+.app-shell #page .account-summary .mod-detail-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.app-shell #page .account-form-grid { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); }
+.app-shell #page .account-form-grid label { display: grid; gap: 6px; margin: 0; font-size: var(--fs-meta); font-weight: 600; color: var(--ink); }
+.app-shell #page .account-form-grid input, .app-shell #page .account-form-grid select { min-height: 36px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-weight: 400; }
+.app-shell #page .account-form-grid input[readonly] { background: var(--surface-muted, #f5f7f8); color: var(--muted); }
+.app-shell #page .account-form-grid [role=status]:empty { display: none; }
+.app-shell #page .account-form-grid > p, .app-shell #page .account-form-grid .account-actions { grid-column: 1 / -1; margin: 0; }
+.app-shell #page .account-form-note, .app-shell #page .account-muted { color: var(--muted); font-size: var(--fs-meta); font-weight: 400; }
+.app-shell #page .account-form-grid .account-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.app-shell #page .account-security .mod-detail-list { grid-template-columns: 1fr; }
+.app-shell #page .account-security-actions { display: grid; gap: var(--space-2); margin: var(--space-4) 0 var(--space-3); }
+.app-shell #page .account-security-actions .btn { justify-content: flex-start; gap: var(--space-2); min-height: 36px; }
+.app-shell #page .account-security-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-shell #page .account-security-actions .account-danger { color: var(--danger, #b42318); border-color: color-mix(in srgb, var(--danger, #b42318) 40%, transparent); }
+@media (max-width: 1100px) { .app-shell #page .account-summary .mod-detail-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .app-shell #page .account-form-grid { grid-template-columns: 1fr; }
+  .app-shell #page .account-form-grid input, .app-shell #page .account-form-grid select, .app-shell #page .account-security-actions .btn { min-height: 44px; height: 44px; }
+  .app-shell #page .account-form-grid .account-actions .btn { flex: 1; }
+}

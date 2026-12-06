@@ -9,3 +9,11 @@
 .rm-table-head{min-height:44px;background:var(--surface-sunken);font-size:var(--fs-small);color:var(--muted);font-weight:600}.rm-table-head span:nth-child(4){text-align:right}.rm-manager .rm-row{width:100%;min-height:72px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--surface)}.rm-manager .rm-row:last-child{border-bottom:0}.rm-manager .rm-row:hover{background:var(--surface-sunken)}.rm-row strong{font-weight:600}.rm-row .rm-staff{font-size:var(--fs-small);color:var(--muted)}.rm-open{color:var(--primary);font-size:var(--fs-small);white-space:nowrap}.rm-amount{font-variant-numeric:tabular-nums}.rm-pagination{justify-content:flex-end;gap:var(--space-4);margin-top:var(--space-5)}
 @media(max-width:1000px){.rm-table-head,.rm-manager .rm-row{grid-template-columns:minmax(200px,1.6fr) minmax(72px,.6fr) minmax(100px,1fr) 120px;gap:var(--space-4)}.rm-open,.rm-table-head span:last-child{display:none}}
 @media(max-width:600px){.rm-table-head{display:none}.rm-manager .rm-row{grid-template-columns:1fr auto;gap:var(--space-2) var(--space-4);padding:var(--space-4)}.rm-reference{grid-column:1/-1}.rm-staff{grid-column:1}.rm-amount{grid-column:2;grid-row:2/4}.rm-pagination{justify-content:center}.rm-filters label:first-child{flex:1 1 100%}}
+/* Numbered pager (shared markup from ui/module-kit.js); works in staff-app too. */
+.rm-manager .mod-pager{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-4);color:var(--muted);font-size:var(--fs-small)}
+.rm-manager .mod-pager nav{display:flex;align-items:center;gap:var(--space-1)}
+.rm-manager .mod-pager nav button{display:inline-grid;place-items:center;min-width:var(--control-height);height:var(--control-height);padding:0 var(--space-2);border:1px solid var(--line);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit;font-weight:500;cursor:pointer}
+.rm-manager .mod-pager nav button[aria-current]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.rm-manager .mod-pager nav button:disabled{opacity:.45;cursor:default}
+.rm-manager .mod-pager nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:760px){.rm-manager .mod-pager nav button{min-width:44px;height:44px}}

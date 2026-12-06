@@ -28,20 +28,20 @@ try{
   });
   await page.goto(server.resolvedUrls.local[0]);await page.locator('#menu-admin').waitFor();
   assert.equal(await page.locator('.ma-product').count(),10);
-  await page.locator('#catalog-search').fill('bo luc lac');await page.getByText('14 món trong thực đơn',{exact:true}).waitFor();checks++;
+  await page.locator('#catalog-search').fill('bo luc lac');await page.getByText('Tổng: 14 dòng',{exact:true}).waitFor();checks++;
   await page.locator('#catalog-search').fill('');await page.locator('[data-menu-category="2"]').click();assert.equal(await page.locator('#catalog-heading').innerText(),'Đồ uống');checks++;
-  await page.locator('[data-menu-category="all"]').click();await page.locator('[data-menu-page="1"]').click();assert.equal(await page.locator('#catalog-page').innerText(),'2 / 3');checks++;
-  await page.locator('[data-menu-page="-1"]').click();
+  await page.locator('[data-menu-category="all"]').click();await page.getByRole('button',{name:'Trang sau',exact:true}).click();assert.equal(await page.locator('#catalog-pager [aria-current=page]').innerText(),'2');assert.equal(await page.locator('#catalog-pager [data-menu-goto]:not([aria-label^="Trang t"]):not([aria-label^="Trang s"])').count(),3);checks++;
+  await page.getByRole('button',{name:'Trang trước',exact:true}).click();assert.equal(await page.locator('#catalog-pager [aria-current=page]').innerText(),'1');
   for(const width of [1440,1024,390]){
     await page.setViewportSize({width,height:1000});
     const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));assert.ok(size.scroll<=size.width+1,JSON.stringify(size));
     await page.screenshot({path:`${output}/catalog-${width}.png`,fullPage:true});checks++;
   }
   await page.setViewportSize({width:1440,height:1000});
-  await page.locator('[data-action="delete-category"][data-id="1"]').click();
+  await page.locator('summary[aria-label^="Thao tác cho nhóm"]').first().click();await page.locator('[data-action="delete-category"][data-id="1"]').click();
   await page.locator('[name="targetCategoryId"]').selectOption('2');await page.getByRole('button',{name:'Chuyển món và xóa nhóm',exact:true}).click();
   await page.locator('[data-menu-category="1"]').waitFor({state:'detached'});assert.deepEqual(deleted[0],{id:1,body:{targetCategoryId:2}});checks++;
-  await page.locator('[data-action="delete-category"][data-id="3"]').click();await page.getByRole('button',{name:'Xóa nhóm',exact:true}).click();
+  await page.locator('[data-action="delete-category"][data-id="3"]').locator('xpath=ancestor::details[1]/summary').click();await page.locator('[data-action="delete-category"][data-id="3"]').click();await page.getByRole('button',{name:'Xóa nhóm',exact:true}).click();
   await page.locator('[data-menu-category="3"]').waitFor({state:'detached'});assert.equal(deleted[1].id,3);checks++;
   assert.deepEqual(errors,[]);console.log(JSON.stringify({checks,errors}));
 }finally{await browser.close();await server.close();}

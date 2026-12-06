@@ -86,7 +86,7 @@ export function bindModuleMenus() {
   });
 }
 
-function pageList(page, pages) {
+export function pageList(page, pages) {
   if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
   const list = [1];
   const from = Math.max(2, Math.min(page - 1, pages - 4)), to = Math.min(pages - 1, Math.max(page + 1, 5));
@@ -95,6 +95,17 @@ function pageList(page, pages) {
   if (to < pages - 1) list.push('…');
   list.push(pages);
   return list;
+}
+
+// Footer markup shared by client- and server-paged lists: rows per page,
+// "Tổng: N dòng" and numbered 28px pages. pageAttr names the data attribute
+// carrying the target page; sizeAttrs is added to the rows-per-page select
+// (pass sizes: null to hide it when the server fixes the page size).
+export function pagerMarkup({ page, pages, total, size, pageAttr = 'data-pager-page', sizeAttrs = 'data-pager-size', sizes = PAGE_SIZE_OPTIONS, unit = 'dòng' }) {
+  return `<div class="mod-pager-meta">${sizes ? `<label>Số dòng mỗi trang <select ${sizeAttrs} aria-label="Số dòng mỗi trang">${sizes.map(n => `<option value="${n}" ${n === size ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}<span data-pager-total>Tổng: ${total} ${unit}</span></div>`
+    + `<nav aria-label="Phân trang"><button type="button" ${pageAttr}="${page - 1}" aria-label="Trang trước" ${page <= 1 ? 'disabled' : ''}>${icon('back')}</button>`
+    + pageList(page, pages).map(n => n === '…' ? '<span aria-hidden="true">…</span>' : `<button type="button" ${pageAttr}="${n}" aria-label="Trang ${n}" ${n === page ? 'aria-current="page"' : ''}>${n}</button>`).join('')
+    + `<button type="button" ${pageAttr}="${page + 1}" aria-label="Trang sau" ${page >= pages ? 'disabled' : ''}>${icon('next')}</button></nav>`;
 }
 
 // Client-side footer for a .ui-table-frame: rows marked data-filtered="1"
@@ -114,10 +125,7 @@ export function paginateTable(frame, { pageSize = PAGE_SIZE_OPTIONS[0] } = {}) {
     [...tbody.rows].forEach(row => { row.hidden = true; });
     visible.slice((page - 1) * size, page * size).forEach(row => { row.hidden = false; });
     footer.hidden = visible.length === 0;
-    footer.innerHTML = `<div class="mod-pager-meta"><label>Số dòng mỗi trang <select data-pager-size aria-label="Số dòng mỗi trang">${PAGE_SIZE_OPTIONS.map(n => `<option value="${n}" ${n === size ? 'selected' : ''}>${n}</option>`).join('')}</select></label><span data-pager-total>Tổng: ${visible.length} dòng</span></div>`
-      + `<nav aria-label="Phân trang"><button type="button" data-pager-page="${page - 1}" aria-label="Trang trước" ${page <= 1 ? 'disabled' : ''}>${icon('back')}</button>`
-      + pageList(page, pages).map(n => n === '…' ? '<span aria-hidden="true">…</span>' : `<button type="button" data-pager-page="${n}" ${n === page ? 'aria-current="page"' : ''}>${n}</button>`).join('')
-      + `<button type="button" data-pager-page="${page + 1}" aria-label="Trang sau" ${page >= pages ? 'disabled' : ''}>${icon('next')}</button></nav>`;
+    footer.innerHTML = pagerMarkup({ page, pages, total: visible.length, size });
   };
   footer.addEventListener('change', event => { if (event.target.matches('[data-pager-size]')) { size = normalizePageSize(event.target.value); page = 1; draw(); } });
   footer.addEventListener('click', event => { const button = event.target.closest('[data-pager-page]'); if (button && !button.disabled) { page = Number(button.dataset.pagerPage); draw(); } });
