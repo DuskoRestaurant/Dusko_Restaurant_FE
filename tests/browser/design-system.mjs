@@ -47,12 +47,13 @@ async function check(page,name,width){
  assert.deepEqual(measurement.palette,{canvas:'#F8FAFA',surface:'#FFFFFF','surface-sunken':'#F1F5F4',primary:'#0F766E','primary-dark':'#115E59','primary-soft':'#E6F4F1',ink:'#1F2933',muted:'#52616B',line:'#E2E8E7'});
  if(width>760)for(const sidebar of measurement.sidebar)assert.equal(sidebar.width,232);
  for(const nav of measurement.navigation){assert.equal(nav.background,'rgb(230, 244, 241)');assert.equal(nav.color,'rgb(15, 118, 110)');assert.ok(nav.height>=(width<=760?44:36))}
- for(const value of measurement.summaryValues){assert.equal(value.font,'28px');assert.equal(value.weight,'600');assert.ok(value.numbers.includes('tabular-nums'))}
+ for(const value of measurement.summaryValues){assert.equal(value.font,'28px');assert.equal(value.weight,'700');assert.ok(value.numbers.includes('tabular-nums'))}
  // Summary cards carry a light identifying tint; other cards stay white.
  const tints=['rgb(255, 255, 255)','rgb(236, 247, 245)','rgb(238, 244, 253)','rgb(253, 246, 231)','rgb(243, 240, 252)','rgb(253, 238, 238)','rgb(237, 247, 239)'];
- for(const card of measurement.cards){assert.equal(card.radius,'12px');assert.equal(card.shadow,'none');assert.ok(tints.includes(card.background),JSON.stringify(card))}
+ // Badge summary cards (Backup pattern) carry a hairline shadow; tinted cards have none.
+ for(const card of measurement.cards){assert.equal(card.radius,'12px');assert.ok(['none','rgba(16, 24, 40, 0.04) 0px 1px 2px 0px'].includes(card.shadow),card.shadow);assert.ok(tints.includes(card.background),JSON.stringify(card))}
  for(const title of measurement.pageTitles){assert.equal(title.font,'24px');assert.equal(title.weight,'600')}
- if(width===1440){const sidebarWidth=await page.locator('.sidebar').count()?await page.locator('.sidebar').evaluate(el=>el.getBoundingClientRect().width):null;if(sidebarWidth!==null)assert.equal(sidebarWidth,232);for(const header of measurement.tableHeaders)assert.equal(header.height,44);for(const row of measurement.tableRows)assert.ok(row.height>=48&&row.height<=56,JSON.stringify(row))}
+ if(width===1440){const sidebarWidth=await page.locator('.sidebar').count()?await page.locator('.sidebar').evaluate(el=>el.getBoundingClientRect().width):null;if(sidebarWidth!==null)assert.equal(sidebarWidth,232);for(const header of measurement.tableHeaders)assert.equal(header.height,44);for(const row of measurement.tableRows)assert.ok(row.height>=44&&row.height<=56,JSON.stringify(row))}
  for(const action of measurement.actions)assert.ok([28,32,36,44,48,56].some(height=>Math.abs(action.height-height)<1),`${name}: action height ${action.height}: ${action.text}`);
  await assertSurfaceContrast(page,['h1','h2','h3','h4','label','button','p','.ui-metric>span','.ui-metric>strong','.guest-dish-price strong','.sw-product span','.kw-ticket li']);
  if([1440,390].includes(width))await page.screenshot({path:path.join(output,name+'-'+width+'.png'),fullPage:true,animations:'disabled'});

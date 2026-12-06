@@ -16,7 +16,9 @@ try{
  const measure=()=>page.evaluate(()=>{
   const css=selector=>{const el=document.querySelector(selector),s=getComputedStyle(el);return Object.fromEntries(['backgroundColor','color','borderColor','borderRadius','borderWidth','boxShadow','padding','fontSize','fontWeight','lineHeight','letterSpacing','minHeight'].map(key=>[key,s[key]]));};
   const metric=document.querySelector('.ui-metric')?'.ui-metric':'.metric',table=document.querySelector('.ui-table')?'.ui-table':'table';
-  return {card:css(metric),label:css(metric+'>span'),value:css(metric+'>strong'),description:css(metric+'>small'),icon:css(metric+'>i'),header:css(table+' th'),cell:css(table+' td'),frame:css('.ui-table-frame,.table-scroll')};
+  // Overview cards use the badge layout (icon badge + label in .ui-metric-head).
+  const badge=!!document.querySelector(metric+' .ui-metric-label');
+  return {card:css(metric),label:css(badge?metric+' .ui-metric-label':metric+'>span'),value:css(metric+'>strong'),description:css(metric+'>small'),icon:css(badge?metric+' .ui-metric-icon':metric+'>i'),header:css(table+' th'),cell:css(table+' td'),frame:css('.ui-table-frame,.table-scroll')};
  });
  const results=[];
  for(const width of [1440,768,390]){
