@@ -1,3 +1,7 @@
+import './operational-notices.css';
+import {forecastCanPlan,forecastQualityNotice,forecastNextStepMarkup} from './forecast-quality.js';
+import {mountForecastTraining} from './forecast-training.js';
+import {readDispatchStatus} from './kitchen-dispatch.js';
 import {metricCard,metricGrid,dataTable,statusBadge} from './ui/admin-components.js';
 import {bindCatalog} from './catalog-manager.js';
 import './catalog-manager.css';
@@ -319,7 +323,7 @@ function kitchen() {
 }
 function updateKitchenLive() {
   const root=document.querySelector('#kds-live');if(!root)return;
-  renderKitchenPanel(root,{batches:state.data.batches||[],status:state.kitchenStatus,station:state.kitchenStation,updated:state.kitchenLastUpdated,schedule:state.data.kitchenSchedule,error:state.kitchenError});
+  renderKitchenPanel(root,{batches:state.data.batches||[],status:state.kitchenStatus,station:state.kitchenStation,updated:state.kitchenLastUpdated,schedule:state.data.kitchenSchedule,dispatch:state.data.kitchenDispatch,error:state.kitchenError});
 }
 function inventory() {
   const number=value=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3}).format(Number(value)||0);
@@ -400,19 +404,22 @@ function captureAiInputs() {
 }
 function forecast() {
   if(state.aiAnalysis?.branchId!==state.branch)state.aiAnalysis={branchId:state.branch};
-  const results=state.forecastResultBranch===state.branch?state.data.forecast:undefined;
+  const scope=state.forecastScope||'REAL';
+  const results=state.forecastResultBranch===state.branch&&state.forecastResultScope===scope?state.data.forecast:undefined;
   const products=state.data.forecastProducts||[];
   const dishes=results?[...results].sort((a,b)=>b.predictedQuantity-a.predictedQuantity):[];
   const summary=forecastSummary(dishes);
   const dateLabel=state.forecastResultDate?new Intl.DateTimeFormat('vi-VN',{dateStyle:'long'}).format(new Date(`${state.forecastResultDate}T12:00:00+07:00`)):'';
   const content=dishes.length
-    ? `<div class="forecast-result-heading"><div><h2>Nhu cầu dự kiến để lên kế hoạch</h2><p>Dự kiến cho ${e(dateLabel)}</p></div><span>${dishes.length} món</span></div><div class="forecast-results">${dishes.map(r=>{
+    ? `${forecastQualityNotice(dishes)}<div class="forecast-result-heading"><div><h2>${dishes.some(row=>row.preview)?'Kết quả minh họa từ dữ liệu mô phỏng':'Nhu cầu dự kiến để lên kế hoạch'}</h2><p>Dự kiến cho ${e(dateLabel)}</p></div><span>${dishes.length} món</span></div><div class="forecast-results">${dishes.map(r=>{
         const product=r.product||products.find(p=>p.id===r.productId)||{name:`Món ${r.productId}`};
         return `<article class="forecast-dish">${productPhoto(product)}<div class="forecast-dish-name"><strong>${e(product.name)}</strong><span>${r.modelType==='LSTM'?'Theo mô hình đã học':'Theo trung bình lịch sử'}</span></div><div class="forecast-quantity"><b>${number(r.predictedQuantity)}</b><span>suất</span></div>${forecastEvidenceMarkup(r)}</article>`;
-      }).join('')}</div><div class="ai-summary"><span><b>${number(summary.portions)}</b> suất dự kiến / ${summary.dishes} món</span><span>${summary.learned} món dùng mô hình · ${summary.historical} món dùng lịch sử</span></div><div class="ai-decision">${btn('Lập dự trù nguyên liệu','ai-plan')}</div>`
-    : `<div class="forecast-placeholder"><h2>${results?'Chưa đủ dữ liệu bán hàng':'Chưa có dự báo'}</h2><p>${results?'Không có lịch sử bán hàng phù hợp để tính dự báo cho ngày đã chọn.':''}</p></div>`;
-  render(title('HỖ TRỢ QUẢN LÝ NHÀ HÀNG','Dự báo & combo','')+`<p class="ai-data-notice">Hóa đơn đã thanh toán · Gồm đơn thật và mô phỏng</p>`+
-    `<section id="ai-prepare" class="panel forecast-controls"><header class="ai-section-head"><div><h2>Dự báo nhu cầu</h2></div></header><div class="forecast-toolbar">${field('Ngày cần chuẩn bị',`<input type="date" id="forecast-date" value="${state.date}">`)}${btn('Ước tính nhu cầu món','run-forecast')}</div></section><section class="panel forecast-main" aria-live="polite">${content}</section>`+aiPanels());
+      }).join('')}</div><div class="ai-summary"><span><b>${number(summary.portions)}</b> suất dự kiến / ${summary.dishes} món</span><span>${summary.learned} món dùng mô hình · ${summary.historical} món dùng lịch sử</span></div>${forecastNextStepMarkup(dishes,dateLabel)}`
+    : `<div class="forecast-placeholder"><h2>${results?'Chưa đủ dữ liệu bán hàng':'Chưa có dự báo'}</h2>${results?'<p>Không có lịch sử bán hàng phù hợp cho ngày đã chọn.</p>':''}</div>`;
+  render(title('HỖ TRỢ QUẢN LÝ NHÀ HÀNG','Dự báo & combo','')+
+    `<section id="ai-prepare" class="panel forecast-controls"><header class="ai-section-head"><div><h2>Dự báo nhu cầu</h2></div></header><div class="forecast-toolbar">${field('Nguồn dữ liệu',`<select id="forecast-scope"><option value="REAL" ${scope==='REAL'?'selected':''}>Dữ liệu vận hành · Đơn thật</option><option value="DEMO" ${scope==='DEMO'?'selected':''}>Xem thử · Đơn mô phỏng</option></select>`)}${field('Ngày cần chuẩn bị',`<input type="date" id="forecast-date" value="${state.date}">`)}${btn('Ước tính nhu cầu món','run-forecast')}</div></section><section class="panel forecast-main" aria-live="polite">${content}</section>`+aiPanels()+`${access(['ADMIN'])?'<div id="forecast-training"></div>':''}`);
+  document.querySelector('#forecast-scope').onchange=event=>{state.forecastScope=event.target.value;forecast();};
+  if(access(['ADMIN']))mountForecastTraining(document.querySelector('#forecast-training'),api,state.branch,products);
 }
 
 function analytics() {
@@ -552,6 +559,7 @@ if(action==='receive-stock'||action==='adjust-stock') {
   if(action==='ai-plan') {
     const selected=document.querySelector('#forecast-date').value,day=state.forecastResultDate,branch=state.branch;
     if(!day||selected!==day||state.forecastResultBranch!==branch)return toast('Ngày hoặc chi nhánh đã đổi. Hãy ước tính lại nhu cầu trước khi lập dự trù.',true);
+    if(!forecastCanPlan(state.data.forecast))return toast('Bản xem thử không dùng để lập dự trù. Chọn dữ liệu vận hành rồi ước tính lại.',true);
     const forecastRunId=state.data.forecast?.[0]?.runId;
     if(!forecastRunId||state.data.forecast.some(row=>row.runId!==forecastRunId))return toast('Hãy chạy lại dự báo để lập dự trù từ đúng kết quả đang xem.',true);
     const plan=await perform(()=>api('/api/inventory/plan',{method:'POST',body:{targetDate:day,branchId:branch,forecastRunId}}));
@@ -570,7 +578,7 @@ if(action==='receive-stock'||action==='adjust-stock') {
     ai.basketError='';const result=await perform(async()=>{try{return await api('/api/forecast/baskets',{method:'POST',body:{branchId:branch,from:ai.from,to:ai.to}});}catch(error){ai.basketError=error.message;throw error;}});
     if(result)ai.baskets=result;if(state.page==='forecast'&&state.branch===branch&&state.aiAnalysis===ai)forecast();return;
   }
-  if(action==='run-forecast') {captureAiInputs();const day=document.querySelector('#forecast-date').value,branch=state.branch,token=state.token;if(!day)return toast('Chọn ngày hợp lệ.',true);state.date=day;const result=await perform(()=>api('/api/forecast/daily',{method:'POST',body:{targetDate:day,branchId:branch}}),'Đã ước tính nhu cầu món.');if(result&&state.branch===branch&&state.token===token&&state.page==='forecast'){state.data.forecast=result;state.forecastResultDate=day;state.forecastResultBranch=branch;forecast();}return;}
+  if(action==='run-forecast') {captureAiInputs();const day=document.querySelector('#forecast-date').value,branch=state.branch,token=state.token,scope=document.querySelector('#forecast-scope').value;if(!day)return toast('Chọn ngày hợp lệ.',true);state.date=day;const result=await perform(()=>api('/api/forecast/daily',{method:'POST',body:{targetDate:day,branchId:branch,dataScope:scope}}),scope==='DEMO'?'Đã tạo bản xem thử mô phỏng.':'Đã ước tính nhu cầu từ hóa đơn thật.');if(result&&state.branch===branch&&state.token===token&&state.page==='forecast'&&(state.forecastScope||'REAL')===scope){state.data.forecast=result;state.forecastResultDate=day;state.forecastResultBranch=branch;state.forecastResultScope=scope;forecast();}return;}
   if(action==='login') { const username=document.querySelector('#username').value.trim(), password=document.querySelector('#password').value; if(!username||!password) return toast('Nhập tài khoản và mật khẩu.',true); const result=await perform(()=>authenticatorLogin(api,username,password)); if(result){ state.token=result.token;state.user=result.user; try { const profile=await api('/api/auth/profile'); state.user={...state.user,...profile}; } catch {} state.branch=state.user.branchId || state.branches.find(b=>b.id===state.branch)?.id || state.branches[0]?.id || 1;localStorage.setItem('dusko_branch',state.branch);sessionStorage.setItem('dusko_token',result.token);sessionStorage.setItem('dusko_user',JSON.stringify(state.user)); document.querySelector('.modal-wrap')?.close(); shell(); loadPage();} return; }
   if(action==='mfa-settings')return reconfigureAuthenticator(api,()=>{signOut();toast('Đã đổi Authenticator. Hãy đăng nhập lại.');});
   if(action==='password') return passwordDialog(api,()=>{signOut();toast('Đã đổi mật khẩu. Vui lòng đăng nhập lại.');});
@@ -608,10 +616,10 @@ async function refreshKitchen(strict = false, initialBatches) {
     token === state.token && pageLoad === state.pageLoadSeq && refreshId === kitchenRefreshId;
   try {
     const batches = initialBatches ?? await api(`/api/kds/batches?branchId=${branch}`, { cache: 'no-store' });
-    const schedule = await readKitchenSchedule(api, branch);
+    const [schedule,dispatch] = await Promise.all([readKitchenSchedule(api, branch),readDispatchStatus(api,branch)]);
     if (!current()) return;
     state.data.batches = batches;
-    state.data.kitchenSchedule = schedule;
+    state.data.kitchenSchedule = schedule;state.data.kitchenDispatch=dispatch;
     state.kitchenLastUpdated = new Date();
     state.kitchenError=null;
     updateKitchenLive();

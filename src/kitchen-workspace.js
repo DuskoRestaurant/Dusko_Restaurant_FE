@@ -1,3 +1,5 @@
+import './operational-notices.css';
+import {dispatchNotice,readDispatchStatus} from './kitchen-dispatch.js';
 import {watchChanges} from './live-updates.js';
 import {escapeHtml as e} from './api.js';
 import {kitchenAgeText} from './kitchen-view.js';
@@ -18,8 +20,8 @@ function receivedTime(batch) {
 export function mountKitchen({root,request,branchId,pollMs=15000}) {
   let disposed=false,pending=null,busy=false,again=false,batches=[],finished=[],filter='SCHEDULED',updated=null,live=false,failed=false;
   const controller=new AbortController();
-  let schedule = null;
-  root.innerHTML='<section class="kw-workspace"><div class="kw-heading"><div><h2>Nhà bếp</h2></div><button type="button" data-kw-refresh>Làm mới</button></div><p data-kw-sync role="status"></p><p data-kw-error role="alert" hidden></p><div data-ks-notice></div><div class="kw-tabs" aria-label="Trạng thái mẻ bếp"></div><div class="kw-list"></div></section>';
+  let schedule = null, dispatch = null;
+  root.innerHTML='<section class="kw-workspace"><div class="kw-heading"><div><h2>Nhà bếp</h2></div><button type="button" data-kw-refresh>Làm mới</button></div><p data-kw-sync role="status"></p><p data-kw-error role="alert" hidden></p><div data-kw-dispatch></div><div data-ks-notice></div><div class="kw-tabs" aria-label="Trạng thái mẻ bếp"></div><div class="kw-list"></div></section>';
   const status=root.querySelector('[data-kw-sync]'), error=root.querySelector('[data-kw-error]');
   const sync=()=>{status.textContent=`${failed?'Chưa cập nhật được dữ liệu':updated?'Đã cập nhật':'Đang tải dữ liệu…'}${updated?` · Lần cuối ${updated.toLocaleTimeString('vi-VN')}`:''}`;};
   function render(){
@@ -27,6 +29,7 @@ export function mountKitchen({root,request,branchId,pollMs=15000}) {
     root.querySelector('.kw-tabs').innerHTML=tabs.map(([id,label])=>`<button type="button" data-kw-filter="${id}" aria-pressed="${filter===id}">${label} <b>${id==='COMPLETED'?finished.length:batches.filter(b=>b.status===id).length}</b></button>`).join('');
     const assignments = kitchenAssignments(schedule, batches);
     const selected=filter==='COMPLETED'?finished:sortKitchenBatches(batches.filter(b=>b.status===filter), assignments);
+    root.querySelector('[data-kw-dispatch]').innerHTML=dispatchNotice(dispatch);
     root.querySelector('[data-ks-notice]').innerHTML=kitchenScheduleNotice(schedule, assignments);
     root.querySelector('.kw-list').innerHTML=(filter==='COMPLETED'?'<p class="kw-history-note">Hoàn thành trong phiên này · Tối đa 30 mẻ</p>':'')+(selected.map(batch=>`<article class="kw-ticket"><div class="kw-ticket-heading"><h3>${e(batch.product?.name||'Món ăn')}</h3><strong>${batch.totalQuantity} suất</strong></div><p>Mẻ ${e(batch.batchCode||batch.id)} · ${e({SCHEDULED:'Chờ làm',COOKING:'Đang làm',COMPLETED:'Đã hoàn thành'}[batch.status])}</p>${receivedTime(batch)}${kitchenTiming(assignments.get(batch.id),batch.status==='COOKING')}<ul>${(batch.orderItems||[]).map(item=>`<li><strong>${e(item.order?.table?.tableName||'Mang đi')} · ${item.quantity} suất${item.isGift?' · Quà tặng':''}</strong>${item.note?`<p>${e(item.note)}</p>`:''}</li>`).join('')}</ul>${batch.status!=='COMPLETED'?`<button type="button" data-kw-batch="${batch.id}" data-next="${batch.status==='SCHEDULED'?'COOKING':'COMPLETED'}" ${busy?'disabled':''}>${batch.status==='SCHEDULED'?'Bắt đầu nấu':'Đã làm xong'}</button>`:''}</article>`).join('')||'<p class="kw-empty">Không có mẻ ở trạng thái này.</p>');
     sync();
@@ -38,9 +41,9 @@ export function mountKitchen({root,request,branchId,pollMs=15000}) {
     pending=(async()=>{
       try{
         const data=await request(`/api/kds/batches?branchId=${branchId}`,{signal:controller.signal});
-        const latestSchedule = await readKitchenSchedule(request, branchId, controller.signal);
+        const [latestSchedule,latestDispatch] = await Promise.all([readKitchenSchedule(request, branchId, controller.signal),readDispatchStatus(request,branchId)]);
         if(disposed)return;
-        batches=data;schedule=latestSchedule;updated=new Date();if(failed)error.hidden=true;failed=false;render();
+        batches=data;schedule=latestSchedule;dispatch=latestDispatch;updated=new Date();if(failed)error.hidden=true;failed=false;render();
       }catch(err){if(disposed)return;failed=true;schedule=null;error.textContent=`${err.message} Dữ liệu cũ vẫn được giữ lại. Nhấn Làm mới để thử lại.`;error.hidden=false;render();}
       finally{pending=null;if(again&&!disposed&&!busy){again=false;refresh();}}
     })();return pending;

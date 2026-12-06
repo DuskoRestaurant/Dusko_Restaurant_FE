@@ -1,3 +1,5 @@
+import './operational-notices.css';
+import {dispatchNotice, tableDispatchStatus} from './kitchen-dispatch.js';
 import {openReceipt} from './receipt.js';
 import { showVnpayPayment } from './vnpay-payment.js';
 import { watchChanges } from './live-updates.js';
@@ -13,7 +15,7 @@ const money = value => new Intl.NumberFormat('vi-VN', {style:'currency', currenc
 const time = value => new Date(value).toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
 const elapsedMinutes=value=>{const timestamp=Date.parse(value||'');return Number.isFinite(timestamp)?Math.max(0,Math.floor((Date.now()-timestamp)/60000)):null;};
 const shortCode = order => String(order.orderCode || order.id).replace(/^HD-/, '').slice(0, 8).toUpperCase();
-const statusText = item => item.servedAt ? 'Đã mang ra bàn' : item.kdsStatus === 'DONE' ? 'Sẵn sàng mang ra' : item.kdsStatus === 'COOKING' ? 'Đang chế biến' : 'Đang chờ chế biến';
+const statusText = item => item.servedAt ? 'Đã mang ra bàn' : item.kdsStatus === 'DONE' ? 'Sẵn sàng mang ra' : item.kdsStatus === 'COOKING' ? 'Đang chế biến' : item.kdsStatus === 'WAITING' ? 'Đang chuyển tới bếp' : 'Đã vào hàng chờ chế biến';
 
 /** Shared table workflow for the cashier desktop and the staff phone app. */
 export function createServiceWorkspace({root, request, branchId, role, userId, imageBase = '', initialData}) {
@@ -95,7 +97,7 @@ export function createServiceWorkspace({root, request, branchId, role, userId, i
   const mayCloseEmpty = () => Boolean(state.session) && !(state.session.orders||[]).some(order=>['AWAITING_CONFIRMATION','PENDING'].includes(order.status));
   function tableView() {
     const table = state.table;
-    return `<div class="sw-heading sw-table-heading"><div>${button('← Danh sách bàn','back')}<h2>${e(table.tableName)}</h2><p>${state.session?'Đang phục vụ':table.status==='RESERVED'?'Đã đặt trước':'Bàn chưa mở phục vụ'}</p></div><div class="sw-actions">${button('Xem QR','view-qr')}<span data-sw-empty-close>${mayCloseEmpty()?button('Đóng bàn','close','title="Đóng bàn chưa gọi món"'):''}</span>${button('Làm mới','refresh')}</div></div>${state.session?`<div data-sw-customer>${customerSummary()}</div><div data-sw-calls>${serviceCalls()}</div><div class="sw-table-summary" data-sw-summary>${summary()}</div><div class="sw-tabs" role="tablist" aria-label="Công việc tại bàn">${tabs()}</div><div class="sw-content" data-sw-panel id="sw-panel" role="tabpanel" tabindex="0" aria-labelledby="sw-tab-${state.tab}">${panel()}</div>`:`<div class="sw-empty"><h3>${table.pendingOrderCount?'Bàn còn đơn cũ chưa thanh toán':'Bàn trống'}</h3><p>${table.pendingOrderCount?'Thu ngân cần xử lý đơn cũ trong mục Mang đi và đơn cũ trước khi mở bàn.':''}</p>${table.status==='RESERVED'||table.pendingOrderCount?'':`<label class="sw-party-size">Số khách thực tế <input data-sw-input="party-size" type="number" min="1" max="${table.seatingCapacity||1}" value="${Math.min(2,table.seatingCapacity||1)}"></label>`}${button('Mở bàn phục vụ','open',table.status==='RESERVED'||table.pendingOrderCount?'data-locked="true"':'',true)}</div>`}`;
+    return `<div class="sw-heading sw-table-heading"><div>${button('← Danh sách bàn','back')}<h2>${e(table.tableName)}</h2><p>${state.session?'Đang phục vụ':table.status==='RESERVED'?'Đã đặt trước':'Bàn chưa mở phục vụ'}</p></div><div class="sw-actions">${button('Xem QR','view-qr')}<span data-sw-empty-close>${mayCloseEmpty()?button('Đóng bàn','close','title="Đóng bàn chưa gọi món"'):''}</span>${button('Làm mới','refresh')}</div></div>${state.session?`<div data-sw-customer>${customerSummary()}</div><div data-sw-calls>${serviceCalls()}</div><div data-sw-dispatch>${dispatchNotice(tableDispatchStatus(state.session.orders||[]))}</div><div class="sw-table-summary" data-sw-summary>${summary()}</div><div class="sw-tabs" role="tablist" aria-label="Công việc tại bàn">${tabs()}</div><div class="sw-content" data-sw-panel id="sw-panel" role="tabpanel" tabindex="0" aria-labelledby="sw-tab-${state.tab}">${panel()}</div>`:`<div class="sw-empty"><h3>${table.pendingOrderCount?'Bàn còn đơn cũ chưa thanh toán':'Bàn trống'}</h3><p>${table.pendingOrderCount?'Thu ngân cần xử lý đơn cũ trong mục Mang đi và đơn cũ trước khi mở bàn.':''}</p>${table.status==='RESERVED'||table.pendingOrderCount?'':`<label class="sw-party-size">Số khách thực tế <input data-sw-input="party-size" type="number" min="1" max="${table.seatingCapacity||1}" value="${Math.min(2,table.seatingCapacity||1)}"></label>`}${button('Mở bàn phục vụ','open',table.status==='RESERVED'||table.pendingOrderCount?'data-locked="true"':'',true)}</div>`}`;
   }
   function updateSync(){const label=root.querySelector('[data-sw-sync]');if(label)label.textContent=`${syncError?'Chưa cập nhật được dữ liệu':lastUpdated?'Đã cập nhật':'Đang tải dữ liệu…'}${lastUpdated?` · Lần cuối ${lastUpdated.toLocaleTimeString('vi-VN')}`:''}`;}
   function customerSummary(){
@@ -220,7 +222,7 @@ export function createServiceWorkspace({root, request, branchId, role, userId, i
   }
   function patchTable() {
     if(!state.session || !root.querySelector('[data-sw-panel]')) { render(); return; }
-    root.querySelector('[data-sw-summary]').innerHTML = summary();root.querySelector('[data-sw-customer]').innerHTML=customerSummary();root.querySelector('[data-sw-calls]').innerHTML=serviceCalls();
+    root.querySelector('[data-sw-summary]').innerHTML = summary();root.querySelector('[data-sw-customer]').innerHTML=customerSummary();root.querySelector('[data-sw-calls]').innerHTML=serviceCalls();root.querySelector('[data-sw-dispatch]').innerHTML=dispatchNotice(tableDispatchStatus(state.session.orders||[]));
     const closeAction = root.querySelector('[data-sw-empty-close]');
     if(closeAction) closeAction.innerHTML = mayCloseEmpty() ? button('Đóng bàn','close','title="Đóng bàn chưa gọi món"') : '';
     const tabList = root.querySelector('.sw-tabs');
@@ -297,7 +299,7 @@ export function createServiceWorkspace({root, request, branchId, role, userId, i
   async function mutation(work, message) {
     if(state.busy) return;
     setBusy(true);showMessage('Đang xử lý…');
-    try { const result=await work(); if(disposed) return; showMessage(result?.kitchenPending?'Đã nhận yêu cầu nhưng kết nối bếp đang gián đoạn. Báo bếp kiểm tra.':message,Boolean(result?.kitchenPending)); await refresh(true); }
+    try { const result=await work(); if(disposed) return; showMessage(result?.kitchenPending?'Đã lưu món, đang chờ chuyển tới bếp. Hệ thống tự thử lại; không gửi lại món.':message,Boolean(result?.kitchenPending)); await refresh(true); }
     catch(error) {
       showMessage(error.message, true);
       toast.error('Chưa hoàn tất thao tác', error.message);
@@ -352,13 +354,13 @@ export function createServiceWorkspace({root, request, branchId, role, userId, i
       if(action==='resolve-call')return mutation(()=>post(`/api/staff/tables/${state.table.id}/service-requests/${target.dataset.id}/resolve`),'Đã ghi nhận hỗ trợ khách.');
       if(action==='refresh') {setBusy(true);target.textContent='Đang cập nhật…';try{await refresh(true);showMessage('Đã cập nhật.');}finally{target.textContent='Làm mới';setBusy(false);}return;}
       if(action==='view-qr') {setBusy(true);try{showQrPreview(await request(`/api/catalog/branches/${branchId}/tables/${state.table.id}/qr`));}finally{setBusy(false);}return;}
-      if(action==='open') return mutation(async()=>{await post(`/api/staff/tables/${state.table.id}/open`);state.tab='menu';},'Đã mở bàn. Khách có thể quét QR để gọi món.');
+      if(action==='open') {const partyInput=root.querySelector('[data-sw-input="party-size"]');const partySize=Number(partyInput?.value||1);if(!Number.isInteger(partySize)||partySize<1||partySize>(state.table.seatingCapacity||partySize))throw Error(`Nhập số khách từ 1 đến ${state.table.seatingCapacity||1}.`);return mutation(async()=>{await post(`/api/staff/tables/${state.table.id}/open`,{partySize});state.tab='menu';},`Đã mở bàn cho ${partySize} khách.`);}
       if(action==='show-reject') {root.querySelector(`[data-reject="${CSS.escape(target.dataset.id)}"]`).hidden=false;return;}
       if(action==='confirm') return mutation(async()=>{return post(`/api/staff/orders/${target.dataset.id}/confirm`);},'Đã nhận yêu cầu. Món được chuyển đúng khu vực phục vụ.');
       if(action==='reject') {const reason=root.querySelector(`[data-reason="${CSS.escape(target.dataset.id)}"]`).value.trim();if(!reason)throw Error('Nhập lý do để khách biết vì sao yêu cầu bị từ chối.');return mutation(()=>post(`/api/staff/orders/${target.dataset.id}/reject`,{reason}),'Đã từ chối yêu cầu và thông báo lý do cho khách.');}
       if(action==='serve') return mutation(()=>post(`/api/staff/tables/${state.table.id}/serve`,{itemIds:[Number(target.dataset.item)]}),'Đã ghi nhận món được mang ra bàn.');
       if(action==='add'||action==='minus') {const id=Number(target.dataset.product);const product=state.products.find(p=>p.id===id);if(state.draft||!product||action==='add'&&(!product.isActive||product.canOrder===false))return;const q=Math.max(0,Math.min(action==='add'?Math.min(1000,product.maxOrderQuantity??1000):1000,(state.cart.get(id)||0)+(action==='add'?1:-1)));if(q)state.cart.set(id,q);else {state.cart.delete(id);state.notes.delete(id);}updateCart();return;}
-      if(action==='send') {const items=[...state.cart].filter(([,q])=>q>0).map(([id,quantity])=>({productId:id,quantity,price:state.products.find(p=>p.id===id).sellingPrice,...(state.notes.get(id)?.trim()?{note:state.notes.get(id).trim()}:{} )}));if(!items.length||state.draft)return;const draft={id:crypto.randomUUID(),sessionId:state.session.id,items};localStorage.setItem(draftKey(state.table.id),JSON.stringify(draft));state.draft=draft;return mutation(async()=>{try{return await submitDraft(draft);}catch(error){if(error.status>=400&&error.status<500){clearDraft(state.table.id);state.draft=null;}render();throw error;}},'Đã nhận món. Bếp nhận món cần chế biến tự động.');}
+      if(action==='send') {const items=[...state.cart].filter(([,q])=>q>0).map(([id,quantity])=>({productId:id,quantity,price:state.products.find(p=>p.id===id).sellingPrice,...(state.notes.get(id)?.trim()?{note:state.notes.get(id).trim()}:{} )}));if(!items.length||state.draft)return;const draft={id:crypto.randomUUID(),sessionId:state.session.id,items};localStorage.setItem(draftKey(state.table.id),JSON.stringify(draft));state.draft=draft;return mutation(async()=>{try{return await submitDraft(draft);}catch(error){if(error.status>=400&&error.status<500&&!error.retryable){clearDraft(state.table.id);state.draft=null;}render();throw error;}},'Đã nhận món. Bếp nhận món cần chế biến tự động.');}
       if(action==='retry') return mutation(()=>submitDraft(state.draft),'Đã nhận lượt gọi món, không tạo trùng.');
       if(action==='discard') {clearDraft(state.table.id);state.draft=null;render();return;}
       if(action==='close') { if(!mayCloseEmpty())throw Error('Bàn còn yêu cầu hoặc món đang phục vụ. Vui lòng xử lý trước khi đóng.'); if(state.draft)throw Error('Còn lượt gọi món chưa rõ đã gửi thành công. Kiểm tra hoặc xóa bản nháp trước khi đóng bàn.'); if(!await confirmDialog({title:'Đóng bàn chưa gọi món?',message:`${state.table.tableName} sẽ trở về trạng thái trống. Món đang chọn trong giỏ sẽ được bỏ.`,confirmLabel:'Đóng bàn'}))return; return mutation(async()=>{await post(`/api/staff/tables/${state.table.id}/close-empty`);clearDraft(state.table.id);state.cart.clear();state.notes.clear();state.table=null;state.session=null;render();},'Đã đóng bàn, không phát sinh thanh toán.'); }

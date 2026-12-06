@@ -19,7 +19,7 @@ export function mountLogin(root, {staff = false, submit, message = ''}) {
     event.preventDefault();if(button.disabled)return;
     button.disabled=true;button.textContent='Đang đăng nhập…';error.textContent='';
     try {await submit(form.elements.username.value.trim(),form.elements.password.value);}
-    catch(err){error.dataset.kind='error';error.textContent=err.message||'Không thể đăng nhập. Vui lòng thử lại.';}
+    catch(err){error.dataset.kind='error';const text=String(err?.message||'');error.textContent=/can.t reach database|database server|prisma/i.test(text)?'Hệ thống đang tạm thời không kết nối được cơ sở dữ liệu. Vui lòng thử lại sau.':(text||'Không thể đăng nhập. Vui lòng thử lại.');}
     finally{button.disabled=false;button.textContent='Đăng nhập';}
   };
 }

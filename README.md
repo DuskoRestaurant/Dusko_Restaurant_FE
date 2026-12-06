@@ -33,7 +33,7 @@ Thực đơn và màn hình tạo đơn hiển thị ảnh món. Quản trị vi
 - **Phục vụ & thu ngân**: chọn bàn, mở phục vụ, xử lý yêu cầu QR, gọi thêm, mang món ra và thanh toán hóa đơn chung của bàn. Cùng giao diện nghiệp vụ với app nhân viên. **Mang đi và đơn cũ** được thu gọn riêng bên dưới.
 - Món cần chế biến tự vào mẻ sau khi được nhận. Bếp bắt đầu nấu và đánh dấu làm xong; nhân viên đánh dấu mang ra bàn trong app. Món phục vụ trực tiếp không vào KDS.
 - Xem/cập nhật tồn kho; lập và duyệt kế hoạch mua hàng.
-- Chạy dự báo, phát hiện bất thường, huấn luyện mô hình (ADMIN). Màn hình cho biết số ngày dữ liệu thực tế đã có theo món/chi nhánh trước khi train. LSTM cần 38 ngày bán liên tiếp đã hoàn tất; mô hình bất thường cần 30 ngày có đơn đã thanh toán. Khi chưa đủ dữ liệu LSTM, BE dùng trung bình số suất bán từ các ngày có đơn đã thanh toán trong 30 ngày trước ngày dự báo. Kiểm tra bất thường lấy chỉ số từ đơn thật của ngày được chọn.
+- Chạy dự báo và huấn luyện LSTM (ADMIN). Màn hình cho biết số ngày dữ liệu thực tế đã có theo món/chi nhánh trước khi train. LSTM cần 78 ngày bán thật liên tiếp đã hoàn tất tới hôm qua để học và kiểm chứng trên các giai đoạn riêng. Chỉ mô hình vượt baseline mới được dùng. Khi chưa đủ dữ liệu LSTM, BE dùng trung bình số suất bán từ các ngày có đơn đã thanh toán trong 30 ngày trước ngày dự báo. Autoencoder/phát hiện bất thường đã được gỡ khỏi hệ thống hiện hành.
 - Phân tích giá vốn và lợi nhuận từng món.
 - Quản lý chi nhánh và bàn; tạo/sửa nhóm món, món, công thức định lượng; ngừng bán hoặc bật bán lại món. Quản trị viên tạo/sửa nguyên liệu, quản lý có thể sửa bàn trong chi nhánh.
 - Đăng nhập trước khi sử dụng; menu hiển thị theo vai trò ADMIN, MANAGER, CASHIER, WAITER và CHEF. Chi nhánh của nhân viên được lấy từ tài khoản.
