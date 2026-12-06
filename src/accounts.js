@@ -1,4 +1,6 @@
-import {dataTable} from './ui/admin-components.js';
+import {dataTable,metricCard,metricGrid,statusBadge} from './ui/admin-components.js';
+import {icon,rowMenu,searchField,paginateTable} from './ui/module-kit.js';
+import {confirmDialog} from './confirm-dialog.js';
 import { escapeHtml as e } from './api.js';
 
 export function passwordDialog(api, signedOut) {
@@ -25,7 +27,7 @@ export async function mountAccounts(root, api, branches, session = {}) {
   let selected;
   // Render the shell and a loading state before awaiting, so the screen is never
   // blank. A failed request used to leave the page empty with no explanation.
-  root.innerHTML = `<div class="page-head"><div><h1>Tài khoản nhân viên</h1><p>Phân quyền, gán chi nhánh và quản lý quyền đăng nhập.</p></div><button class="btn secondary" id="new-account">Thêm tài khoản</button></div><p role="status"></p><div id="accounts-body"><div class="empty"><p role="status">Đang tải danh sách tài khoản…</p></div></div><section id="account-editor" class="panel" hidden></section>`;
+  root.innerHTML = `<div class="page-head"><div><h1>Tài khoản nhân viên</h1><p>Phân quyền, gán chi nhánh và quản lý quyền đăng nhập.</p></div><div class="head-tools"><button class="btn primary" id="new-account"><span class="btn-icon">${icon('plus')}</span>Thêm tài khoản</button></div></div><p role="status"></p><div id="accounts-body"><div class="empty"><p role="status">Đang tải danh sách tài khoản…</p></div></div><section id="account-editor" class="panel" hidden></section>`;
   let users;
   try { users = await api('/api/users'); }
   catch (error) {
@@ -35,7 +37,20 @@ export async function mountAccounts(root, api, branches, session = {}) {
     return;
   }
   if (!root.isConnected) return;
-  root.querySelector('#accounts-body').innerHTML = dataTable({headers:['Tài khoản','Họ tên','Vai trò','Chi nhánh','Trạng thái','Thao tác'],rowsHtml:users.map(user => `<tr><td>${e(user.username)}</td><td>${e(user.fullName)}</td><td>${e(roles[user.role])}</td><td>${e(branches.find(b => b.id === user.branchId)?.name || 'Toàn hệ thống')}</td><td>${user.isActive ? 'Hoạt động' : 'Đã khóa'}</td><td><button class="btn secondary" data-edit="${user.id}">Chỉnh sửa</button> <button class="btn secondary" data-revoke="${user.id}">Thu hồi phiên</button></td></tr>`).join('')});
+  const branchName = user => branches.find(b => b.id === user.branchId)?.name || 'Toàn hệ thống';
+  const roleTone = { ADMIN: 'danger', MANAGER: 'warning', CASHIER: 'info', WAITER: 'neutral', CHEF: 'neutral' };
+  const activeCount = users.filter(user => user.isActive).length;
+  root.querySelector('#accounts-body').innerHTML = metricGrid([
+    metricCard({label:'Tổng tài khoản',value:users.length,description:'Tất cả vai trò',iconHtml:icon('users'),layout:'badge',tint:'teal'}),
+    metricCard({label:'Đang hoạt động',value:activeCount,description:'Có thể đăng nhập',iconHtml:icon('userCheck'),layout:'badge',tint:'green'}),
+    metricCard({label:'Đã khóa',value:users.length-activeCount,description:'Không thể đăng nhập',iconHtml:icon('ban'),layout:'badge',tint:'rose'}),
+    metricCard({label:'Quản trị & quản lý',value:users.filter(user=>['ADMIN','MANAGER'].includes(user.role)).length,description:'Dùng trang quản lý',iconHtml:icon('shield'),layout:'badge',tint:'violet'}),
+  ]) + `<div class="mod-filters">${searchField({id:'account-search',placeholder:'Tìm tên đăng nhập hoặc họ tên'})}<select id="account-role" aria-label="Lọc theo vai trò"><option value="">Tất cả vai trò</option>${Object.entries(roles).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select><select id="account-active" aria-label="Lọc theo trạng thái"><option value="">Tất cả trạng thái</option><option value="true">Hoạt động</option><option value="false">Đã khóa</option></select><button type="button" class="mod-clear" id="account-clear" disabled>Xóa bộ lọc</button></div>` + dataTable({headers:['Tài khoản','Họ tên','Vai trò','Chi nhánh','Trạng thái',''],className:'mod-paged',tableClassName:'mod-compact',rowsHtml:users.map(user => `<tr data-search="${e(`${user.username} ${user.fullName}`.toLocaleLowerCase('vi'))}" data-role="${e(user.role)}" data-active="${user.isActive}"><td><button type="button" class="mod-code" data-edit="${user.id}">${e(user.username)}</button><span class="mod-mobile-only">${e(user.fullName)} · ${e(roles[user.role])} · ${e(branchName(user))}</span></td><td class="mod-desktop-only">${e(user.fullName)}</td><td class="mod-desktop-only">${statusBadge(roles[user.role]||user.role,{tone:roleTone[user.role]||'neutral'})}</td><td class="mod-desktop-only">${e(branchName(user))}</td><td>${statusBadge(user.isActive ? 'Hoạt động' : 'Đã khóa',{tone:user.isActive?'success':'neutral'})}</td><td class="mod-actions-cell">${rowMenu([{action:'account-edit',label:'Chỉnh sửa',icon:'edit',attrs:`data-edit="${user.id}"`},{action:'account-revoke',label:'Thu hồi phiên đăng nhập',icon:'logout',danger:true,attrs:`data-revoke="${user.id}"`}],{label:`Thao tác cho ${user.username}`})}</td></tr>`).join('')});
+  const frame = root.querySelector('#accounts-body .ui-table-frame'); paginateTable(frame);
+  const search = root.querySelector('#account-search'), roleFilter = root.querySelector('#account-role'), activeFilter = root.querySelector('#account-active'), clear = root.querySelector('#account-clear');
+  const applyFilter = () => { const q = search.value.trim().toLocaleLowerCase('vi'); frame.querySelectorAll('tbody tr').forEach(tr => { tr.dataset.filtered = tr.dataset.search.includes(q) && (!roleFilter.value || tr.dataset.role === roleFilter.value) && (!activeFilter.value || tr.dataset.active === activeFilter.value) ? '' : '1'; }); frame.pager.refresh(); clear.disabled = !q && !roleFilter.value && !activeFilter.value; };
+  search.oninput = applyFilter; roleFilter.onchange = applyFilter; activeFilter.onchange = applyFilter;
+  clear.onclick = () => { search.value = ''; roleFilter.value = ''; activeFilter.value = ''; applyFilter(); };
   const editor = root.querySelector('#account-editor');
   function edit(user) {
     selected = user; editor.hidden = false;
@@ -56,6 +71,8 @@ export async function mountAccounts(root, api, branches, session = {}) {
   root.querySelector('#new-account').onclick = () => edit();
   root.querySelectorAll('[data-edit]').forEach(button => { button.onclick = () => edit(users.find(user => user.id === Number(button.dataset.edit))); });
   root.querySelectorAll('[data-revoke]').forEach(button => { button.onclick = async () => {
+    const user = users.find(item => item.id === Number(button.dataset.revoke));
+    if (!await confirmDialog({ title: 'Thu hồi phiên đăng nhập?', message: 'Tài khoản sẽ bị đăng xuất khỏi mọi thiết bị và phải đăng nhập lại.', details: [['Tài khoản', user?.username || ''], ['Họ tên', user?.fullName || ''], ['Vai trò', roles[user?.role] || user?.role || '']], confirmLabel: 'Thu hồi phiên', tone: 'warning' })) return;
     button.disabled = true;
     try { await api(`/api/users/${button.dataset.revoke}/revoke-sessions`, { method: 'POST' }); if(Number(button.dataset.revoke) === session.userId) { session.signedOut?.(); return; } root.querySelector('[role=status]').textContent = 'Đã thu hồi phiên đăng nhập của tài khoản.'; }
     catch (error) { root.querySelector('[role=status]').textContent = error.message; }
