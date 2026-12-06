@@ -27,10 +27,10 @@ export function backupAuditHtml(jobs,view={}){
 
 export function backupOverviewHtml({data,backups,latest,relative,percent,diskTone,frequency,schedule,sum,issues,icons,size}){
  const cards=[
-  metricCard({label:'Bản sao lưu',value:`${data.truncated?'≥ ':''}${backups.length}`,description:`Tổng dung lượng ${size(sum)}${data.truncated?' · số liệu đã tải':''}`,iconHtml:icons.backup,tint:'teal'}),
-  metricCard({label:'Sao lưu gần nhất',value:latest?relative||dateTime(latest.createdAt):'Chưa có',description:latest?dateTime(latest.createdAt):'Chưa ghi nhận bản sao hoàn tất',iconHtml:icons.clock,tone:'warning',tint:'blue'}),
-  metricCard({label:'Lịch tự động',value:frequency,description:schedule.nextRunAt?dateTime(schedule.nextRunAt):'',iconHtml:icons.schedule,tone:'accent',tint:'amber',detailHtml:schedule.frequency==='OFF'?`<button class="bk-schedule-shortcut" data-backup="schedule" ${data.activeJob||!data.capability?.canManageArchives?'disabled':''}>Thiết lập lịch</button>`:''}),
-  metricCard({label:'Dung lượng máy chủ',value:percent===null?'—':Math.round(percent)+'%',description:data.storage?'Còn '+size(data.storage.freeBytes):'chưa đọc được dung lượng',iconHtml:icons.disk,tone:'danger',tint:'violet',className:`bk-storage bk-storage--${diskTone}`,detailHtml:percent===null?'':`<progress class="bk-meter" max="100" value="${percent}" aria-label="Dung lượng toàn máy chủ">${percent}%</progress>`})
+  metricCard({label:'Bản sao lưu',value:`${data.truncated?'≥ ':''}${backups.length}`,description:`Tổng dung lượng ${size(sum)}${data.truncated?' · số liệu đã tải':''}`,iconHtml:icons.backup,tint:'teal',layout:'badge'}),
+  metricCard({label:'Sao lưu gần nhất',value:latest?relative||dateTime(latest.createdAt):'Chưa có',description:latest?dateTime(latest.createdAt):'Chưa ghi nhận bản sao hoàn tất',iconHtml:icons.clock,tone:'warning',tint:'blue',layout:'badge'}),
+  metricCard({label:'Lịch tự động',value:frequency,description:schedule.nextRunAt?dateTime(schedule.nextRunAt):'',iconHtml:icons.schedule,tone:'accent',tint:'amber',layout:'badge',detailHtml:schedule.frequency==='OFF'?`<button class="bk-schedule-shortcut" data-backup="schedule" ${data.activeJob||!data.capability?.canManageArchives?'disabled':''}>Thiết lập lịch</button>`:''}),
+  metricCard({label:'Dung lượng máy chủ',value:percent===null?'—':Math.round(percent)+'%',description:data.storage?'Còn '+size(data.storage.freeBytes):'chưa đọc được dung lượng',iconHtml:icons.disk,tone:'danger',tint:'violet',layout:'badge',className:`bk-storage bk-storage--${diskTone}`,detailHtml:percent===null?'':`<progress class="bk-meter" max="100" value="${percent}" aria-label="Dung lượng toàn máy chủ">${percent}%</progress>`})
  ];
  return `<section class="bk-overview" aria-label="Tình trạng bảo vệ dữ liệu">${metricGrid(cards,{className:'bk-metric-grid'})}</section>`;
 }

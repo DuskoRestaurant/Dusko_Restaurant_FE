@@ -107,6 +107,7 @@ export function mountBackupAdmin({root,request,canCreate=true,pollMs=4000,onAuth
   button.closest('.bk-row-menu')?.removeAttribute('open');
   if(kind==='refresh')void refresh();
   else if(['tab-archives','tab-activity','tab-settings'].includes(kind)){view.tab=kind.slice(4);renderInventory();}
+  else if(kind==='open-settings'){view.tab='settings';renderInventory();root.querySelector('[data-backup="tab-settings"]')?.focus({preventScroll:true});}
   else if(kind==='audit-details'){view.auditDetailId=button.dataset.jobId;renderInventory();root.querySelector('.bk-audit-detail h3')?.focus({preventScroll:true});root.querySelector('.bk-audit-detail')?.scrollIntoView({block:'nearest'});}
   else if(kind==='close-audit-detail'){view.auditDetailId=null;renderInventory();}
   else if(kind==='clear-audit'){Object.assign(view,{auditQuery:'',auditOperation:'',auditState:'',auditPage:1});renderInventory();}
