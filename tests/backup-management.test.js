@@ -34,7 +34,7 @@ test('all tabs retain one overview with four metrics; unsupported settings never
  }
  const settings=backupStatusHtml(data,{tab:'settings'});
  assert.ok(settings.includes('Chưa có tự động xóa bản cũ'));assert.ok(settings.includes('chưa tích hợp gửi backup'));
- assert.ok(!settings.includes('role="switch"'));assert.ok(!settings.includes('value="30"'));
+ assert.equal((settings.match(/role="switch"/g)||[]).length,1,'only the real schedule toggle is a switch');assert.ok(settings.includes('role="switch" data-backup-filter="scheduleEnabled"'));assert.ok(!settings.includes('value="30"'));
 });
 test('audit details render only public fields and safely escape server messages',()=>{
  const job={...jobs[0],id:'<job>',requestedByName:'<actor>',message:'<script>bad</script>',monitorToken:'SECRET_TOKEN'};

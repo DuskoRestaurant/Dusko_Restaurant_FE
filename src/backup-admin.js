@@ -1,4 +1,4 @@
-import {backupAuditCsv} from './backup-management.js';
+import {backupAuditCsv,scheduleDraft} from './backup-management.js';
 import { backupStatusHtml, backupSize, backupStates } from './backup-console.js';
 import { escapeHtml as e, dateTime } from './api.js';
 import { sharedToast } from './toast.js';
@@ -8,7 +8,8 @@ export function readBackupMonitor(){try{const item=JSON.parse(sessionStorage.get
 export function clearBackupMonitor(){sessionStorage.removeItem(monitorKey);}
 export function mountBackupAdmin({root,request,canCreate=true,pollMs=4000,onAuthError=()=>{}}){
  let disposed=false,timer,loading=false,working=false,dialog,failed=false,data=null,monitor=readBackupMonitor();
- const view={query:'',type:'',from:'',to:'',page:1,pageSize:10,tab:'archives',detailId:null,auditQuery:'',auditOperation:'',auditState:'',auditPage:1,auditPageSize:10,auditDetailId:null};
+ const view={query:'',type:'',from:'',to:'',page:1,pageSize:10,tab:'archives',detailId:null,auditQuery:'',auditOperation:'',auditState:'',auditPage:1,auditPageSize:10,auditDetailId:null,scheduleFrequency:null,scheduleWeekday:null,scheduleHour:null,scheduleMinute:null,scheduleEnabled:null};
+ const resetScheduleDraft=()=>Object.assign(view,{scheduleFrequency:null,scheduleWeekday:null,scheduleHour:null,scheduleMinute:null});
  function renderInventory(){
   const focused=root.contains(document.activeElement)?document.activeElement:null;
   const filter=focused?.dataset?.backupFilter,action=focused?.dataset?.backup,archiveId=focused?.dataset?.archiveId,jobId=focused?.dataset?.jobId;
@@ -61,7 +62,7 @@ export function mountBackupAdmin({root,request,canCreate=true,pollMs=4000,onAuth
   const titles={create:'Tạo bản sao lưu?',restore:'Khôi phục bản sao lưu?',delete:'Xóa bản sao lưu?',download:'Tải bản sao lưu về máy',schedule:'Cấu hình lịch sao lưu'};
   const labels={create:'Xác nhận sao lưu',restore:'Xác nhận khôi phục',delete:'Xóa bản sao lưu',download:'Tải file ZIP',schedule:'Lưu lịch trình'};
   const notices={create:'Sao lưu PostgreSQL, MongoDB và ảnh local vào kho riêng của máy chủ.',restore:'Dữ liệu hiện tại của toàn hệ thống (tất cả chi nhánh) sẽ bị ghi đè. Hệ thống tạo một bản an toàn trước khi khôi phục và tạm dừng nghiệp vụ. Tài khoản và Authenticator cũng trở về thời điểm của bản sao; ảnh cloud không được khôi phục.',delete:'Bản sao lưu này sẽ bị xóa khỏi máy chủ và không thể hoàn tác.',download:'File ZIP chứa dữ liệu của nhà hàng. Chỉ lưu ở nơi bạn kiểm soát.'};
-  const selected=data?.schedule||{frequency:'OFF',hour:2,minute:0,weekday:1};
+  const selected=kind==='schedule'?scheduleDraft(data?.schedule||{},view):{frequency:'OFF',hour:2,minute:0,weekday:1};
   const settings=kind==='schedule'?`<div class="bk-modal-fields"><label class="field"><span>Tần suất</span><select name="frequency">${[['OFF','Tắt tự động'],['HOURLY','Hằng giờ'],['DAILY','Hằng ngày'],['WEEKLY','Hằng tuần']].map(([value,label])=>`<option value="${value}" ${selected.frequency===value?'selected':''}>${label}</option>`).join('')}</select></label><label class="field" data-day-field><span>Ngày trong tuần</span><select name="weekday">${['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'].map((label,i)=>`<option value="${i}" ${selected.weekday===i?'selected':''}>${label}</option>`).join('')}</select></label><label class="field" data-hour-field><span>Giờ (UTC+7)</span><input name="hour" type="number" min="0" max="23" value="${selected.hour??2}" required></label><label class="field" data-minute-field><span>Phút</span><input name="minute" type="number" min="0" max="59" value="${selected.minute??0}" required></label></div><p class="form-help">Theo giờ Việt Nam (UTC+7). Khi máy chủ ngừng hoạt động, lịch quá hạn được chạy một lần khi dịch vụ trở lại.</p>`:'';
   dialog=document.createElement('dialog');const currentDialog=dialog;dialog.className='app-confirm backup-confirm';dialog.setAttribute('aria-labelledby','backup-confirm-title');
   dialog.innerHTML=`<form class="app-confirm__body"><h2 id="backup-confirm-title" class="${destructive?'bk-danger-heading':''}">${titles[kind]}</h2>${notices[kind]?`<p class="${destructive?'bk-modal-notice':''}">${notices[kind]}</p>`:''}${archive?`<p><strong>${e(dateTime(archive.createdAt))}</strong> · ${e(backupSize(archive.bytes))}</p>`:''}${kind==='create'?'<p class="form-help">Không gồm ảnh cloud hoặc source code. SQL/Mongo được lấy tuần tự.</p>':''}${settings}${kind==='restore'?'<label class="field bk-ack"><span><input name="credentialsConfirmed" type="checkbox" required> Tôi có tài khoản ADMIN và Authenticator còn hiệu lực trong bản sao này.</span></label>':''}${destructive?'<label class="field"><span>Nhập CONFIRM để xác nhận</span><input name="confirmation" autocomplete="off" pattern="CONFIRM" required placeholder="CONFIRM"></label>':''}<label class="field"><span>Mã Authenticator mới</span><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6 chữ số"></label><p class="form-help">Không dùng lại mã vừa đăng nhập hoặc xác nhận thao tác trước.</p><p class="backup-create-error" role="alert" hidden></p><div class="app-confirm__actions"><button class="app-confirm__button" type="button" data-cancel>Hủy</button><button class="app-confirm__button app-confirm__button--${destructive?'danger':'primary'}" type="submit" disabled>${labels[kind]}</button></div></form>`;
@@ -91,11 +92,12 @@ export function mountBackupAdmin({root,request,canCreate=true,pollMs=4000,onAuth
      renderInventory();
     }
     if(kind==='download'){const url=URL.createObjectURL(result),link=document.createElement('a');link.href=url;link.download=`${id}.zip`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+    if(kind==='schedule')resetScheduleDraft();
     working=false;currentDialog.close();
     if(['create','restore'].includes(kind))toast.info('Đã tiếp nhận yêu cầu',kind==='restore'?'Tác vụ khôi phục đang chạy nền.':'Tác vụ sao lưu đang chạy nền.');
-    else toast.success(kind==='delete'?'Đã xóa bản sao lưu':kind==='schedule'?'Đã cập nhật lịch sao lưu':'Đã tải bản sao lưu',kind==='delete'?'Bản sao lưu đã được gỡ khỏi máy chủ.':kind==='schedule'?'Lịch tự động mới đã được áp dụng.':'Tệp sao lưu đã được tải về máy.');
+    else toast.success(kind==='delete'?'Đã xóa bản sao lưu':kind==='schedule'?'Đã lưu cấu hình sao lưu':'Đã tải bản sao lưu',kind==='delete'?'Bản sao lưu đã được gỡ khỏi máy chủ.':kind==='schedule'?'Lịch tự động mới đã được áp dụng.':'Tệp sao lưu đã được tải về máy.');
     await refresh();
-   }catch(error){if(disposed)return;errorBox.textContent=error.message;errorBox.hidden=false;form.elements.code.value='';}
+   }catch(error){if(disposed)return;if(kind==='schedule')toast.error('Không lưu được cấu hình',error.message);errorBox.textContent=error.message;errorBox.hidden=false;form.elements.code.value='';}
    finally{working=false;if(dialog===currentDialog){form.elements.code.disabled=false;submit.textContent=labels[kind];validate();form.elements.code.focus();}}
   };
   document.body.append(dialog);dialog.showModal();(destructive?form.elements.confirmation:form.elements.code).focus();
@@ -111,6 +113,8 @@ export function mountBackupAdmin({root,request,canCreate=true,pollMs=4000,onAuth
   else if(kind==='audit-details'){view.auditDetailId=button.dataset.jobId;renderInventory();root.querySelector('.bk-audit-detail h3')?.focus({preventScroll:true});root.querySelector('.bk-audit-detail')?.scrollIntoView({block:'nearest'});}
   else if(kind==='close-audit-detail'){view.auditDetailId=null;renderInventory();}
   else if(kind==='clear-audit'){Object.assign(view,{auditQuery:'',auditOperation:'',auditState:'',auditPage:1});renderInventory();}
+  else if(kind==='schedule-reset'){resetScheduleDraft();renderInventory();}
+  else if(kind==='audit-goto'){const page=Number(button.dataset.page);if(Number.isInteger(page)&&page>=1){view.auditPage=page;renderInventory();root.querySelector('.bk-page-number[aria-current]')?.focus({preventScroll:true});}}
   else if(kind==='audit-previous'||kind==='audit-next'){view.auditPage+=kind==='audit-next'?1:-1;renderInventory();root.querySelector(`[data-backup="${kind}"]`)?.focus({preventScroll:true});}
   else if(kind==='export-audit'){const url=URL.createObjectURL(new Blob([backupAuditCsv(data.jobs||[],view)],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=`backup-activity-${new Date().toISOString().slice(0,10)}.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
   else if(kind==='details'){view.detailId=button.dataset.archiveId;renderInventory();root.querySelector('.bk-archive-detail h3')?.focus({preventScroll:true});root.querySelector('.bk-archive-detail')?.scrollIntoView({block:'nearest'});}
@@ -126,6 +130,8 @@ export function mountBackupAdmin({root,request,canCreate=true,pollMs=4000,onAuth
   const field=event.target.dataset.backupFilter;if(!field||!data)return;
   // Search reacts as the user types; native date/select controls commit on change.
   if(!Object.hasOwn(view,field))return;
+  if(field==='scheduleEnabled'){if(event.type!=='change')return;const current=scheduleDraft(data.schedule||{},view).frequency;view.scheduleFrequency=event.target.checked?(current==='OFF'?(data.schedule?.frequency&&data.schedule.frequency!=='OFF'?data.schedule.frequency:'DAILY'):current):'OFF';renderInventory();return;}
+  if(field.startsWith('schedule')){view[field]=event.target.value;if(event.type==='change')renderInventory();return;}
   if(['query','auditQuery'].includes(field)!==(event.type==='input'))return;
   view[field]=event.target.value;if(field.startsWith('audit'))view.auditPage=1;else view.page=1;renderInventory();
  };
