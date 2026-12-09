@@ -3,12 +3,12 @@ import {forecastCanPlan,forecastQualityNotice,forecastNextStepMarkup} from './fo
 import {mountForecastTraining} from './forecast-training.js';
 import {readDispatchStatus} from '@dusko/features/kitchen/kitchen-dispatch.js';
 import {metricCard,metricGrid,dataTable,statusBadge} from '@dusko/ui/components/admin-components.js';
-import {bindCatalog} from './catalog-manager.js';
 import './catalog-manager.css';
 import {businessExcelDate} from '@dusko/core/business-time.js';
 import {forecastEvidenceMarkup,ruleEvidenceMarkup} from './ai-explanations.js';
 import {effectiveRoles,hasRole,canAdminister} from '@dusko/core/permissions.js';
-import {mountReceiptManager} from '@dusko/features/receipt/receipt-manager.js';
+// Receipt manager stylesheet (the React receipts page), imported here to keep the cascade order.
+import '@dusko/features/receipt/ReceiptManager.jsx';
 import '@dusko/ui/styles/tokens.css';
 import {authenticatorLogin,reconfigureAuthenticator,clearTrustedDevice} from '@dusko/features/auth/mfa-login.js';
 import {forecastSummary,showAiActionResult,ingredientPlanMarkup} from './ai-workflow.js';
@@ -31,7 +31,7 @@ import './management.css';
 import './management-workflows.css';
 import { request, uploadProductImage, ApiError, money, number, dateTime, tomorrow, escapeHtml as e } from '@dusko/core/api.js';
 import { readQueue, saveQueue, pendingFor, applySyncResults } from './offline.js';
-import { locationsHtml, bindLocations, catalogHtml, numberField, recipeEntries } from './management.js';
+import { numberField, recipeEntries } from './management.js';
 import { productPhoto } from '@dusko/features/service/product-photo.js';
 // Stylesheets of the React service and kitchen pages, imported here to keep the cascade order.
 import '@dusko/features/service/service-styles.js';
@@ -259,7 +259,7 @@ async function loadPage() {
       if(requestedPage==='locations')state.branches=data.branches;
       ({overview,orders:ordersPage,inventory,locations,catalog})[requestedPage]();
     }
-    if(requestedPage==='receipts') { serviceWorkspace=mountReceiptManager({root:document.querySelector('#page'),request:api,branchId:requestedBranch}); }
+    if(requestedPage==='receipts') showPage('receipts');
     if(requestedPage==='kitchen') {
       const batches = await api(`/api/kds/batches?branchId=${requestedBranch}`, {cache:'no-store'});
       if (!stillCurrent()) return;
@@ -463,8 +463,8 @@ async function exportRevenue() {
   toast(`Đã xuất ${report.real.orderCount} đơn thật và ${report.synthetic.orderCount} đơn giả lập.`,false,'Xuất báo cáo thành công');
 }
 
-function locations() { render(title('THIẾT LẬP','Chi nhánh, bàn và QR','Quản lý chi nhánh, bàn và mã QR gọi món tại bàn.',btn('Làm mới','reload','secondary')) + locationsHtml({branches:access(['ADMIN'])?state.data.branches:state.data.branches.filter(b=>b.id===state.branch),tables:state.data.tables,qr:state.data.qr||[],branchId:state.branch,admin:access(['ADMIN']),canManageQr:access(['ADMIN','MANAGER'])})); bindLocations(document.querySelector('#locations-manager')); }
-function catalog() { const data={categories:state.data.categories,products:state.data.products,admin:access(['ADMIN']),chef:access(['ADMIN','MANAGER','CHEF'])}; render(title('THỰC ĐƠN','Món & nhóm món','Thêm, sửa món và nhóm món; bật/tắt bán và định lượng nguyên liệu.',btn('Làm mới','reload','secondary')) + catalogHtml(data)); bindCatalog(document.querySelector('#menu-admin'),{...data,viewState:catalogView()}); requestAnimationFrame(()=>window.scrollTo({top:catalogView().scrollY||0})); }
+function locations() { showPage('locations'); }
+function catalog() { showPage('catalog'); requestAnimationFrame(()=>window.scrollTo({top:catalogView().scrollY||0})); }
 
 function formModal(heading, fields, submit, {description='',submitLabel='Lưu'}={}) {
   document.querySelector('.modal-wrap')?.remove();
@@ -681,5 +681,5 @@ async function start() {
   }
 }
 return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user), access, goTo, prefetchPage, changeBranch, login, start, signOut: () => signOut(),
-  api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem };
+  api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem, catalogView };
 }
