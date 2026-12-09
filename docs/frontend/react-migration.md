@@ -133,5 +133,4 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   nhận `sizeProps` và `as` để giữ đúng markup cũ (`#catalog-page-size`, `<footer id="catalog-pager">`).
   - Thêm/sửa/xóa nhóm món, món, công thức, bật/tắt bán, chi nhánh, bàn, QR vẫn là thao tác của engine qua `data-action`.
   - Bộ lọc thực đơn vẫn nhớ theo người dùng + chi nhánh (`engine.catalogView()`), kể cả vị trí cuộn.
-  - Trang admin còn dùng `LegacyPage`: Kho hiện tại, Dự báo, Pipeline, Phân tích, Khách hàng, Tài khoản, Sao lưu,
-    Cài đặt và các trang chỉ ADMIN khác.
+  - Trang admin còn dùng `LegacyPage`: Kho hiện tại, Dự báo AI, Duyệt combo, Luồng FP-Growth, Phân tích món, Tài khoản, Khách hàng, Hạng thành viên, Khuyến mãi, Sao lưu dữ liệu.
