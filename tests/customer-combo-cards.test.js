@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {customerCartGroups,customerCartLines} from '../apps/customer/src/customer-cart-lines.js';
+import {customerCartGroups} from '../apps/customer/src/customer-cart-lines.js';
 import {customerDishImages} from '../apps/customer/src/customer-dish-details.js';
 import {customerBasketPricing,newestCustomerBasket} from '../apps/customer/src/customer-basket-pricing.js';
 
@@ -17,12 +17,6 @@ test('overlapping or incomplete bundles never double count component quantities'
   const grouped=customerCartGroups(items,[{key:'1-2',price:80000,quantity:2},{key:'2-1',price:70000,quantity:1}]);
   assert.equal(grouped.combos.length,1);
   assert.equal(customerCartGroups(items,[{key:'1-2',price:80000,quantity:3}]).combos.length,0);
-});
-test('bundle cards show discounted price and a bundle control instead of component steppers',()=>{
-  const html=customerCartLines(items.map(i=>({...i,quantity:2})),{combos:[{key:'1-2',price:80000,quantity:2}],productById:()=>({imageUrl:'/dish.jpg'})});
-  assert.match(html,/Combo Gỏi \+ Cơm/);assert.match(html,/160\.000/);
-  assert.match(html,/data-combo-plus="1-2"/);assert.match(html,/guest-cart-photo/);
-  assert.doesNotMatch(html,/data-cart-plus=/);
 });
 test('photo gallery uses provided images once and leaves a single-photo dish as one photo',()=>{
   assert.deepEqual(customerDishImages({imageUrl:'/one.jpg'}),['/one.jpg']);

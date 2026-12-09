@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
-    include: ['apps/**/*.test.jsx', 'packages/**/*.test.jsx'],
+    include: ['apps/**/*.test.{js,jsx}', 'packages/**/*.test.{js,jsx}'],
     setupFiles: ['./tests/vitest.setup.js'],
     css: false,
   },

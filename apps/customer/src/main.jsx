@@ -1,12 +1,17 @@
-import { StrictMode } from 'react';
+import './styles.js';
+import { StrictMode, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
-import { LegacyBoot } from '@dusko/ui/react/LegacyBoot.jsx';
-import { bootLegacy } from './legacy-main.js';
+import { createToast } from '@dusko/ui/components/toast.js';
+import { API_BASE, request, tableToken } from './api.js';
+import { createTableStore } from './table-store.js';
+import { EntryPage, TablePage } from './App.jsx';
 
-// The vanilla app still renders into #app, so React mounts on a detached node
-// and only starts it. Screens move into this tree as they are rewritten.
-createRoot(document.createElement('div')).render(
-  <StrictMode>
-    <LegacyBoot start={bootLegacy} />
-  </StrictMode>,
-);
+const token = tableToken();
+const toast = createToast();
+
+function App() {
+  const store = useMemo(() => (token ? createTableStore({ token, request, toast }) : null), []);
+  return store ? <TablePage store={store} token={token} request={request} api={API_BASE} /> : <EntryPage />;
+}
+
+createRoot(document.querySelector('#app')).render(<StrictMode><App /></StrictMode>);
