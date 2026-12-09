@@ -3,15 +3,16 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {createServer} from 'vite';
+import {reactServer,preamble} from './react-harness.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const baseline=process.env.TEST_BASELINE;
-const server=await createServer({configFile:false,plugins:baseline?[{name:'baseline',enforce:'pre',load(id){if(id.endsWith('/packages/features/service/service-workspace.js'))return execFileSync('git',['show',`${baseline}:src/service-workspace.js`],{encoding:'utf8'});}}]:[],server:{host:'127.0.0.1',port:0}});
+const server=await createServer({configFile:false,...reactServer(baseline?[{name:'baseline',enforce:'pre',load(id){if(id.endsWith('/packages/features/service/service-workspace.js'))return execFileSync('git',['show',`${baseline}:src/service-workspace.js`],{encoding:'utf8'});}}]:[]),server:{host:'127.0.0.1',port:0}});
 await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try {
  const page=await browser.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/payment-test',r=>r.fulfill({contentType:'text/html',body:'<main id="root"></main>'}));
+ await page.route('**/payment-test',r=>r.fulfill({contentType:'text/html',body:preamble+'<main id="root"></main>'}));
  await page.goto(server.resolvedUrls.local[0]+'payment-test');
  await page.evaluate(async()=>{
    const {createServiceWorkspace}=await import('/packages/features/service/service-workspace.js');

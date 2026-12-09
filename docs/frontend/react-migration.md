@@ -99,3 +99,13 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   - Kiểm chứng: so DOM từng component với hàm render chuỗi cũ trước khi xóa (10/10 giống hệt); ảnh 9 màn
     khách khớp mốc (1 điểm ảnh ở 390); `tests/browser/customer-react-flow.mjs` chạy luồng khách thật trên
     `tools/customer-cart-preview.html` (API giả trong bộ nhớ) ở 1440 và 390.
+- Bước 5: app nhân viên viết lại hoàn toàn bằng React (`apps/staff/src/StaffApp.jsx`: đăng nhập, chọn khu vực,
+  thanh đầu trang, chi nhánh, tab Thu ngân). `legacy-main.js` của staff đã xóa.
+  - `@dusko/features`: `ServiceWorkspace.jsx` + `service-store.js` (external store, giữ nguyên poll 12 giây,
+    nháp gửi món trong localStorage, khuyến mãi, VNPay), `KitchenWorkspace.jsx`, `ReceiptManager.jsx`,
+    `CustomerLookup.jsx`, `LoginPage.jsx`, `AuthDialogs.jsx` (đổi mật khẩu, Authenticator, mã cấp quyền).
+  - Admin vẫn gọi API cũ (`createServiceWorkspace`, `mountKitchen`, `mountReceiptManager`, `mountLogin`,
+    `passwordDialog`, `authenticatorLogin`…): các hàm này giờ chỉ gắn component React qua
+    `@dusko/ui/react/mount.js` / `dialog.jsx`. `mountReact` chịu được trang cũ đã ghi đè `innerHTML`.
+  - CSS staff và admin sau build trùng từng byte với main (`apps/staff/src/styles.js` giữ thứ tự nạp cũ).
+  - Ảnh design-system (đăng nhập, bàn, gọi món, bếp ở 1440/390) chỉ khác giờ "Lần cuối hh:mm:ss".

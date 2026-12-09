@@ -682,8 +682,7 @@ function signOut(message='') { clearBackupMonitor(); startSeq++; closeVnpayPayme
 function loginPanel() { document.querySelector('.avatar')?.remove(); if(state.user) document.querySelector('.top-actions')?.insertAdjacentHTML('beforeend',`<details class="account-menu user-chip"><summary aria-label="Tài khoản"><span class="avatar" aria-hidden="true">${e(initials(state.user.fullName))}</span><span class="user-chip-text"><strong>${e(state.user.fullName)}</strong><small>${e(ROLE_LABELS[state.user.role]||state.user.role)}</small></span></summary><div><strong>${e(state.user.fullName)}</strong><small>${e(ROLE_LABELS[state.user.role]||state.user.role)}</small>${canAdminister(state.user)?btn('Authenticator','mfa-settings','text'):''}${btn('Đổi mật khẩu','password','text')}${btn('Đăng xuất','logout','text')}</div></details>`); }
 function showEntry(message='') {
   serviceWorkspace?.destroy();serviceWorkspace=null;
-  mountLogin(app,{message,submit:async(username,password)=>{
-    const progress=text=>{const status=app.querySelector('.entry-error');if(status){status.dataset.kind='progress';status.textContent=text;}};
+  mountLogin(app,{message,submit:async(username,password,progress)=>{
     let result=await authenticatorLogin(api,username,password,progress);
     const accept=async session=>{if(!session?.token||!session.user)throw Error('Máy chủ chưa trả về phiên đăng nhập hợp lệ. Vui lòng thử lại.');state.token=session.token;state.user=session.user;await api('/api/auth/profile');};
     try{await accept(result);}catch(error){

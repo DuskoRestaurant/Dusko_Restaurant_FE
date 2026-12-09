@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mkdir} from 'node:fs/promises';
 import {createServer} from 'vite';
+import {reactServer,preamble} from './react-harness.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0}});
+const server=await createServer({configFile:false,...reactServer(),server:{host:'127.0.0.1',port:0}});
 await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try {
  const page=await browser.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/payment-test',r=>r.fulfill({contentType:'text/html',body:'<main id="root"></main>'}));
+ await page.route('**/payment-test',r=>r.fulfill({contentType:'text/html',body:preamble+'<main id="root"></main>'}));
  await page.goto(server.resolvedUrls.local[0]+'payment-test');
  await page.evaluate(async()=>{
    await import('/packages/ui/styles/tokens.css');await import('/apps/staff/src/style.css');await import('/packages/ui/styles/readability.css');await import('/packages/ui/styles/font.css');await import('/apps/admin/src/pos-theme.css');const {createServiceWorkspace}=await import('/packages/features/service/service-workspace.js');
