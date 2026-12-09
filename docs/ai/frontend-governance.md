@@ -100,8 +100,12 @@ Approved visual foundation:
 - Semantic success, warning and danger colors are for actual state and feedback.
 - Spacing: 4, 8, 12, 16, 24, 32, 48px. Desktop padding 24–32px; mobile 16px.
 - Control radius: 8px; card radius: 12px. Cards have no default shadow.
-- Desktop sidebar: 240px; sidebar targets: 44px; active state uses primary soft.
-- No decorative gradients, colored KPI accents, invented content or unused widgets.
+- Admin shell canvas: `--app-canvas` `#F5F7F9` in `style.css`, a step below the white surface so cards read apart.
+- Desktop sidebar: 232px (`--sidebar-width`); nav items 40px on desktop, 44px at ≤760px; active state uses primary soft. Overview is a single item at the top with no group label; group labels are sentence case (no uppercase, no tracking). The page list scrolls inside the sidebar and Logout stays pinned at its bottom.
+- Phone navigation is a drawer with an overlay; Escape or a tap on the overlay closes it and returns focus to the menu button.
+- Keyboard focus in the admin shell: 2px `--focus-ring` outline, 2px outside the control (inset inside the sidebar list).
+- Summary (KPI) cards: white card with a small tinted icon badge by data type, as listed in `docs/frontend/ui-scale.md` (teal money, amber waiting, blue operations/kitchen, violet stock/capacity, rose risk). Related rows use the same tone as their card. Tints mark data type only; never a gradient, glow or a colored card per decoration.
+- No decorative gradients, invented content or unused widgets.
 - Thermal receipt typography and millimeter geometry are constrained by the printer and remain isolated in `receipt-format.js`.
 
 AI MUST NOT rewrite unrelated CSS merely to enforce a preferred implementation style.
@@ -168,7 +172,7 @@ Approved typography scale:
 - Card title: `16px / 1.4 / 600`
 - Section title: `18px / 1.4 / 600`
 - Page title: `24px / 1.3 / 600`
-- KPI value: `28px / 1.25 / 600`; use tabular numbers for amounts and operations.
+- KPI value: `28px / 1.25 / 700`; use tabular numbers for amounts and operations.
 
 ## 11. Color Rules
 

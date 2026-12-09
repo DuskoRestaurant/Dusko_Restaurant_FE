@@ -46,3 +46,6 @@
 .app-confirm__button.is-loading::after{content:"";position:absolute;inset:0;margin:auto;width:16px;height:16px;border:2px solid rgba(255,255,255,.6);border-top-color:#fff;border-radius:50%;animation:app-confirm-spin .7s linear infinite}
 @keyframes app-confirm-spin{to{transform:rotate(360deg)}}
 @media(max-width:480px){.app-confirm__body{padding:var(--space-5) var(--space-4) var(--space-4)}.app-confirm__title{font-size:var(--fs-h2)}.app-confirm__button{min-height:44px;height:44px}}
+
+/* Touch screens (staff tablets) keep 44px targets at any width. */
+@media (pointer: coarse){.app-confirm__button{min-height:44px;height:44px}}

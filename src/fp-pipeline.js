@@ -101,7 +101,7 @@ export async function mountFpPipeline(root, api, branchId, retained = {}, option
     const minCount = result?.minCount ?? 0;
     const transactions = result?.transactions ?? dataset?.pagination?.totalRows ?? 0;
 
-    root.innerHTML = `<div class="fp-pipeline"><header><h1>Phân tích mua kèm</h1></header>
+    root.innerHTML = `<div class="fp-pipeline"><header class="page-head"><div><h1>Phân tích mua kèm</h1><p>Tạo bộ dữ liệu hóa đơn, chọn ngưỡng và tìm nhóm món thường được mua cùng (FP-Growth).</p></div></header>
       <section class="panel"><form id="fp-form"><label>Từ ngày<input type="date" name="from" required value="${e(from)}" ${busy ? 'disabled' : ''}></label><label>Đến ngày<input type="date" name="to" required value="${e(to)}" ${busy ? 'disabled' : ''}></label><button class="btn primary" ${busy ? 'disabled' : ''}>Tạo bộ dữ liệu</button><button type="button" class="btn secondary" id="fp-mine" ${busy || !dataset ? 'disabled' : ''}>Phân tích</button></form><p role="status" aria-live="polite">${e(message)}</p></section>
       ${dataset ? `<div class="fp-summary"><strong>${number(totalRows)} hóa đơn</strong><strong>${number(dataset.columns.length)} cột món</strong>${minCount ? `<strong>Ngưỡng thực tế: ít nhất ${number(minCount)} giỏ</strong>` : ''}</div><p>Bộ dữ liệu: <code>${e(dataset._id)}</code> · Ngày bán ${e(dataset.from)} → ${e(dataset.to)} · Bỏ ${number(dataset.emptyOrders)} hóa đơn rỗng</p>` : ''}
 
