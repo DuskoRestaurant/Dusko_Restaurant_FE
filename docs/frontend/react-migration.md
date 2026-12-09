@@ -74,3 +74,13 @@ Browser test trên mốc: 16 test đạt. Ba test đã lỗi sẵn trước khi 
 
 So ảnh: `node tests/browser/visual-baseline.mjs capture <nhãn>` chụp 3 app ở 1440/1024/390 với API
 giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm ảnh khác nhau.
+
+## Tiến độ
+
+- Bước 0 (PR #32), Bước 1 (PR #33): xong. Ảnh 3 app khớp mốc 0 điểm ảnh khác.
+- Bước 2: Vite 8 + `@vitejs/plugin-react`, React 19, React Router 8, TanStack Query 5, Vitest 5 +
+  Testing Library + jsdom. Mỗi app có `src/main.jsx` render `<LegacyBoot start={bootLegacy}/>`;
+  code vanilla nằm trong `src/legacy-main.js` (hàm `bootLegacy`, chạy đúng một lần). `npm test`
+  chạy `node --test` rồi `vitest run`. Vite 8 rút gọn CSS bằng Lightning CSS: CSS nhỏ hơn ~1%,
+  ảnh bản build khác tối đa 30 điểm ảnh khử răng cưa ở một ảnh (không thấy bằng mắt).
+  JS tăng vì có React: admin 314→526 kB (gzip 101→165), staff 100→316 kB, customer 57→273 kB.

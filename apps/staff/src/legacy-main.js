@@ -12,8 +12,13 @@ import './style.css';
 import {createServiceWorkspace} from '@dusko/features/service/service-workspace.js';
 import {staffShellsFor, shellLabels, shellDescriptions} from './role-picker.js';
 import '@dusko/ui/styles/font.css';
+import '@dusko/ui/styles/foundation.css';
 
-
+// Vanilla app, started once by the React entry (main.jsx) until it is rewritten in React.
+let booted = false;
+export function bootLegacy() {
+if (booted) return;
+booted = true;
 const api = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const app = document.querySelector('#app');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
@@ -96,5 +101,4 @@ async function startWorkspace(selectedShell=null) {
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 if(auth)startWorkspace().catch(error=>renderLogin(error.message));else renderLogin();
-
-import '@dusko/ui/styles/foundation.css';
+}

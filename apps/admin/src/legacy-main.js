@@ -43,7 +43,16 @@ import { mountKitchenPolicy, readKitchenSchedule } from '@dusko/features/kitchen
 import { navIcon } from '@dusko/ui/components/ui-icons.js';
 import { createReadCache } from '@dusko/core/read-cache.js';
 import { actionIcon, icon, enhanceTables, bindModuleMenus, rowMenu, searchField } from '@dusko/ui/components/module-kit.js';
+import '@dusko/ui/styles/foundation.css';
+import './backup-status.css';
+import '@dusko/ui/components/admin-components.css';
+import '@dusko/ui/components/module-polish.css';
 
+// Vanilla app, started once by the React entry (main.jsx) until it is rewritten in React.
+let booted = false;
+export function bootLegacy() {
+if (booted) return;
+booted = true;
 const app = document.querySelector('#app');
 bindModuleMenus();
 let serviceWorkspace;
@@ -771,9 +780,4 @@ async function start() {
   }
 }
 start();
-
-
-import '@dusko/ui/styles/foundation.css';
-import './backup-status.css';
-import '@dusko/ui/components/admin-components.css';
-import '@dusko/ui/components/module-polish.css';
+}
