@@ -1,0 +1,1 @@
+{"name":"@dusko/features","version":"0.0.0","private":true,"type":"module","exports":{"./*":"./*"},"dependencies":{"@dusko/core":"*","@dusko/ui":"*"}}

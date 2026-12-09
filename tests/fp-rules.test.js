@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_THRESHOLDS, parseThresholdForm, relaxOptions, withRelaxedThresholds, sortRules, barWidth, toFormValues } from '../src/fp-rules.js';
+import { DEFAULT_THRESHOLDS, parseThresholdForm, relaxOptions, withRelaxedThresholds, sortRules, barWidth, toFormValues } from '../apps/admin/src/fp-rules.js';
 
 test('threshold form converts percentages into engine units', () => {
   assert.deepEqual(parseThresholdForm({ support: '5', confidence: '30', lift: '1.2', maxLength: '3' }),

@@ -1,15 +1,19 @@
 # Dusko Restaurant FE
 
-## Hai ứng dụng gọi món mới
+## Cấu trúc (npm workspaces)
 
-- `customer-web/`: website khách mở từ QR của từng bàn, chạy local bằng `cd customer-web; npm ci; npm run dev` ở `http://localhost:5174`.
-- `staff-app/`: PWA phục vụ độc lập, chạy bằng `cd staff-app; npm ci; npm run dev` ở `http://localhost:5175`.
+- `apps/admin/`: trang quản trị (admin.dusko.io.vn), `npm run dev` ở `http://localhost:5173`.
+- `apps/customer/`: website khách mở từ QR của từng bàn, `npm run dev:customer` ở `http://localhost:5174`.
+- `apps/staff/`: PWA phục vụ độc lập, `npm run dev:staff` ở `http://localhost:5175`.
+- `packages/ui` (`@dusko/ui`): tokens, CSS nền và component dùng chung; `packages/core` (`@dusko/core`): API, live events, lưu trữ, quyền; `packages/features` (`@dusko/features`): phục vụ, bếp, giỏ, hóa đơn, đăng nhập dùng chung admin + staff.
+
+Chỉ chạy `npm ci` một lần ở thư mục gốc. Build vẫn ra `dist`, `staff-app/dist`, `customer-web/dist` để giữ cấu hình Vercel. Kế hoạch chuyển sang React: `docs/frontend/react-migration.md`.
 
 Hai app gọi BE ở `http://localhost:8080` theo mặc định. Khi triển khai, đặt `VITE_API_BASE_URL` ở từng app và `CUSTOMER_WEB_URL` ở BE trước khi in QR. Không in QR chứa `localhost` cho bàn thật. `POST /api/catalog/branches/:branchId/tables/:id/qr` luôn trả QR cố định của bàn để in lại khi cần; `/qr/reissue` chỉ dùng khi phải thu hồi mã cũ. Món khách gửi chỉ chuyển xuống bếp sau khi nhân viên tới bàn và bấm xác nhận trong Staff PWA.
 
 Customer Web lọc món theo nhóm, theo dõi các lượt đã gọi trong phiên và cập nhật trạng thái định kỳ. Staff PWA làm mới danh sách bàn/phiên định kỳ; khi mất mạng lúc gửi món, bản nháp được giữ trên thiết bị với UUID cũ để nhân viên chủ động thử gửi lại. Giao diện ghi rõ bản nháp chưa tới máy chủ và bếp chưa nhận món. Đây là lưu nháp cục bộ, chưa phải hàng đợi đồng bộ chạy nền.
 
-Màn hình bếp tự tải lại mỗi 15 giây, có chế độ toàn màn hình, lọc trạm, số suất, bàn, mã lượt, ghi chú từng món và nhóm riêng cho mẻ chờ trên 60 phút để nhân viên xác minh. Quản lý QR tại mục **Chi nhánh & bàn** cho phép tạo/tải lại, khóa và cấp mã mới. Ảnh trong `public/dishes/` và `Dusko_Restaurant_BE/assets/dishes/` là ảnh minh họa tạo cho dữ liệu mẫu; thay bằng ảnh chụp món thật của cửa hàng trước khi vận hành chính thức.
+Màn hình bếp tự tải lại mỗi 15 giây, có chế độ toàn màn hình, lọc trạm, số suất, bàn, mã lượt, ghi chú từng món và nhóm riêng cho mẻ chờ trên 60 phút để nhân viên xác minh. Quản lý QR tại mục **Chi nhánh & bàn** cho phép tạo/tải lại, khóa và cấp mã mới. Ảnh trong `apps/*/public/dishes/` và `Dusko_Restaurant_BE/assets/dishes/` là ảnh minh họa tạo cho dữ liệu mẫu; thay bằng ảnh chụp món thật của cửa hàng trước khi vận hành chính thức.
 
 Dashboard tiếng Việt cho backend Express trong thư mục `Dusko_Restaurant_BE`.
 

@@ -6,7 +6,7 @@ import {createServer} from 'vite';
 import {assertUiScale} from './ui-scale-contract.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const reference=JSON.parse(await readFile('docs/ui/backup-menu-sizing.json','utf8'));
-const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0}});await server.listen();
+const server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try{
  const page=await browser.newPage({viewport:{width:1440,height:1050}}),errors=[];page.on('pageerror',error=>errors.push(error.message));

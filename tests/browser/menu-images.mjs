@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {createServer} from 'vite';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const manifest=JSON.parse(await readFile('docs/menu-images/manifest.json','utf8'));
-const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0}});await server.listen();
+const server=await createServer({configFile:false,publicDir:'apps/customer/public',server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 await mkdir('docs/ui/menu-images',{recursive:true});
 try{
@@ -14,9 +14,9 @@ try{
  await page.goto(server.resolvedUrls.local[0]+'menu-image-test');
  const products=manifest.map((r,i)=>({...r,imageUrl:new URL(r.imageUrl).pathname,sellingPrice:49000,canOrder:true,category:{name:i<12?'Món ăn':'Thức uống'},requiresPreparation:true}));
  await page.evaluate(async products=>{
-   await import('/customer-web/src/customer-menu.css');
+   await import('/apps/customer/src/customer-menu.css');
    document.body.style.cssText='margin:24px;--ink:#173747;--muted:#526d79;--line:#d8e1e5;--brand:#183c4c;--surface:#fff;font-family:system-ui';
-   const {createCustomerMenu}=await import('/customer-web/src/customer-menu.js');
+   const {createCustomerMenu}=await import('/apps/customer/src/customer-menu.js');
    window.menu=createCustomerMenu({root:document.querySelector('#root'),products,quantityOf:()=>0,changeQuantity:()=>{},sessionOpen:true,getLine:()=>({quantity:0}),addCombo:()=>window.added=true});
    menu.setCombos([{id:'95-96',items:products.slice(0,2),price:80000,originalTotal:98000,discountAmount:18000}]);
  },products);

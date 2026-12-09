@@ -3,10 +3,11 @@ import {createRequire} from 'node:module';
 import {createServer} from 'vite';
 import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
+const fsRoot='/@fs/'+path.resolve('.').replace(/\\/g,'/').replace(/^\//,'');
 import {assertSurfaceContrast} from './theme-contrast.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const output=path.resolve('../output/operational-trust');await mkdir(output,{recursive:true});
-const server=await createServer({server:{host:'127.0.0.1',port:0}});await server.listen();
+const server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 const errors=[],mutations=[];
 let enough=false;
@@ -72,13 +73,13 @@ try {
  await page.getByText(/Sai số thấp hơn là tốt hơn/).waitFor();
  assert.ok(!mutations.some(r=>r.path==='/api/inventory/plan'));
  await page.screenshot({path:path.join(output,'training-rejected.png'),fullPage:true});
- await page.evaluate(async()=>{
-  const {mountKitchen}=await import('/src/kitchen-workspace.js');
+ await page.evaluate(async fsRoot=>{
+  const {mountKitchen}=await import(fsRoot+'/packages/features/kitchen/kitchen-workspace.js');
   const root=document.querySelector('#page');
   window.qualityKitchen=mountKitchen({root,branchId:1,pollMs:60000,request:async route=>{
    const response=await fetch(route);const body=await response.json();if(!response.ok)throw Error(body.error);return body.data;
   }});
- });
+ },fsRoot);
  await page.getByText('2 lượt gọi món đang chuyển tới bếp · Chậm hơn bình thường',{exact:true}).waitFor();
  for(const colorScheme of ['light','dark'])for(const width of [390,1440]){
   await page.emulateMedia({colorScheme});await page.setViewportSize({width,height:1000});
@@ -87,11 +88,11 @@ try {
   await page.screenshot({path:path.join(output,'kitchen-dispatch-'+colorScheme+'-'+width+'.png'),fullPage:true});
  }
  await page.evaluate(()=>window.qualityKitchen.destroy());
- await page.evaluate(async()=>{
-  const {createServiceWorkspace}=await import('/src/service-workspace.js');
-  const {request}=await import('/src/api.js');
+ await page.evaluate(async fsRoot=>{
+  const {createServiceWorkspace}=await import(fsRoot+'/packages/features/service/service-workspace.js');
+  const {request}=await import(fsRoot+'/packages/core/api.js');
   window.qualityService=createServiceWorkspace({root:document.querySelector('#page'),request,branchId:1,role:'WAITER',userId:1});
- });
+ },fsRoot);
  await page.locator('[data-sw=table][data-id="1"]').click();
  await page.getByText('1 lượt gọi món đang chuyển tới bếp · Chậm hơn bình thường',{exact:true}).waitFor();
  await page.locator('[data-sw=tab][data-tab=menu]').click();

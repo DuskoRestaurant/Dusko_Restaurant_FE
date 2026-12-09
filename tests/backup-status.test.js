@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {backupStatusHtml} from '../src/backup-status.js';
-import {backupArchiveView,backupAgeLabel} from '../src/backup-console.js';
+import {backupStatusHtml} from '../apps/admin/src/backup-status.js';
+import {backupArchiveView,backupAgeLabel} from '../apps/admin/src/backup-console.js';
 const base={availability:'AVAILABLE',checkedAt:'2026-10-31T00:00:00Z',backups:[],jobs:[]};
 test('backup age shows explicit minutes/hours/days instead of ambiguous zero-hour wording',()=>{
  const createdAt='2026-11-01T05:20:00Z',start=Date.parse(createdAt);

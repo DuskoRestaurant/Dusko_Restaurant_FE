@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {customerServiceActions} from '../customer-web/src/customer-service-actions.js';
+import {customerServiceActions} from '../apps/customer/src/customer-service-actions.js';
 
 test('pending assistance disables only its action and retains short labels',()=>{
   const html=customerServiceActions({sessionOpen:true,requests:[{kind:'ASSISTANCE'}]});

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {customerCartGroups,customerCartLines} from '../customer-web/src/customer-cart-lines.js';
-import {customerDishImages} from '../customer-web/src/customer-dish-details.js';
-import {customerBasketPricing,newestCustomerBasket} from '../customer-web/src/customer-basket-pricing.js';
+import {customerCartGroups,customerCartLines} from '../apps/customer/src/customer-cart-lines.js';
+import {customerDishImages} from '../apps/customer/src/customer-dish-details.js';
+import {customerBasketPricing,newestCustomerBasket} from '../apps/customer/src/customer-basket-pricing.js';
 
 const items=[{productId:1,name:'Gỏi',sellingPrice:60000,quantity:3,canOrder:true,note:'Ít cay'}, {productId:2,name:'Cơm',sellingPrice:40000,quantity:2,canOrder:true}];
 test('whole bundles consume only allocated units, preserve extra dishes and match the basket total',()=>{

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
-import { buildInventoryTemplate, parseInventoryWorkbook } from '../src/inventory-excel.js';
+import { buildInventoryTemplate, parseInventoryWorkbook } from '../apps/admin/src/inventory-excel.js';
 const ingredients = [{ id: 1, code: 'NL-001', name: 'Gạo', unit: 'kg' }];
 test('inventory Excel export/import preserves quantities and rejects formula input', async () => {
   const workbook = new ExcelJS.Workbook();

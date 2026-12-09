@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {serviceMenuPage} from '../src/service-menu.js';
+import {serviceMenuPage} from '@dusko/features/service/service-menu.js';
 
 const products = Array.from({length:120},(_,i)=>({id:i+1,name:`Món ${i+1}`,isActive:true,category:{name:i%2?'Nước':'Món chính'}}));
 

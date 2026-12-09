@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { canAccessManagement } from '../src/management-access.js';
+import { canAccessManagement } from '@dusko/core/management-access.js';
 
 describe('management lock: ADMIN/MANAGER only', () => {
   it('ADMIN and MANAGER pass', () => {

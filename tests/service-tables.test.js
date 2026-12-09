@@ -1,7 +1,7 @@
-import {groupServiceTables} from '../src/service-tables.js';
+import {groupServiceTables} from '@dusko/features/service/service-tables.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {filterServiceTables,serviceTableFilters} from '../src/service-tables.js';
+import {filterServiceTables,serviceTableFilters} from '@dusko/features/service/service-tables.js';
 const tables=[
   {id:10,tableName:'Bàn 10',status:'EMPTY'},
   {id:2,tableName:'Bàn 2',status:'EMPTY'},

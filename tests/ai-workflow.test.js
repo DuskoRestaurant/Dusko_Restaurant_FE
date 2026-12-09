@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {forecastSummary,ingredientPlanMarkup} from '../src/ai-workflow.js';
-import {forecastEvidenceMarkup,ruleEvidenceMarkup} from '../src/ai-explanations.js';
+import {forecastSummary,ingredientPlanMarkup} from '../apps/admin/src/ai-workflow.js';
+import {forecastEvidenceMarkup,ruleEvidenceMarkup} from '../apps/admin/src/ai-explanations.js';
 test('forecast summary separates learned predictions from historical fallback',()=>{
  assert.deepEqual(forecastSummary([{modelType:'LSTM',predictedQuantity:12},{modelType:'BASELINE_MA',predictedQuantity:8.5}]),{dishes:2,portions:20.5,learned:1,historical:1});
 });

@@ -71,9 +71,9 @@
   </section>
 </main>
 <script type="module">
-  import '../src/tokens.css';
-  import '../src/font.css';
-  import '../src/ui-foundation.css';
+  import '@dusko/ui/styles/tokens.css';
+  import '@dusko/ui/styles/font.css';
+  import '@dusko/ui/styles/foundation.css';
   const sizes=[4,8,12,16,24,32,48];
   document.querySelector('#spacing').innerHTML=sizes.map((size,index)=>'<div><small>'+size+'px</small><div class="reference-swatch" style="width:var(--space-'+(index+1)+')"></div></div>').join('');
 </script>

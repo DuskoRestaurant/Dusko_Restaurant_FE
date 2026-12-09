@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {customerMenuGroups} from '../customer-web/src/customer-menu-data.js';
-import {customerBasketPricing} from '../customer-web/src/customer-basket-pricing.js';
-import {customerDishBadges,nextDishQuantity} from '../customer-web/src/customer-dish-details.js';
-import {categoryScrollTarget} from '../customer-web/src/customer-category-scroll.js';
+import {customerMenuGroups} from '../apps/customer/src/customer-menu-data.js';
+import {customerBasketPricing} from '../apps/customer/src/customer-basket-pricing.js';
+import {customerDishBadges,nextDishQuantity} from '../apps/customer/src/customer-dish-details.js';
+import {categoryScrollTarget} from '../apps/customer/src/customer-category-scroll.js';
 
 test('combos appear first without changing dish order or filtered search results',()=>{
   const products=[{id:1,name:'Cơm',category:{name:'Cơm'}},{id:2,name:'Trà',category:{name:'Nước'}},{id:'c1',name:'Combo cơm trà',category:{name:'Combo'},combo:{id:'1-2'}},{id:'c2',name:'Combo gia đình',category:{name:'Combo'},combo:{id:'3-4'}}];

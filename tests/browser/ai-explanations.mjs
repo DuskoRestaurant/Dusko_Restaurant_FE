@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {assertSurfaceContrast} from './theme-contrast.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const server=await createServer({server:{host:'127.0.0.1',port:0}});await server.listen();
+const server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 const output=path.join(tmpdir(),'dusko-ai-evidence');await mkdir(output,{recursive:true});
 const source={from:'2026-09-28',to:'2026-10-27',orderCount:3,realOrders:3,syntheticOrders:0,totalQuantity:60,observedDays:2,baselineQuantity:30,daily:[{date:'2026-10-26',quantity:30},{date:'2026-10-27',quantity:30}],historicalHours:[{hour:12,quantity:60}]};

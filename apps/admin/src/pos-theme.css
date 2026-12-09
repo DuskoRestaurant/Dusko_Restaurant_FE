@@ -1,0 +1,3 @@
+/* Compatibility entry for older previews. Feature layouts live with their components. */
+@import '@dusko/ui/styles/tokens.css';
+@import '@dusko/ui/styles/foundation.css';

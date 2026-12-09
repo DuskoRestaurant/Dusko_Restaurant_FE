@@ -35,6 +35,10 @@ The root vercel.json provides Vite, npm ci and SPA rewrites (including /t/:token
 | Customer | npm test && npm run build:customer | customer-web/dist | order.dusko.io.vn |
 
 Override the build command/output directory in each project's Build settings.
+Since the 2026-12-09 restructure the sources live in `apps/admin`, `apps/staff` and
+`apps/customer`, but each Vite config writes to the old output paths above, so these
+settings did not change. Optionally switch the Output Directory to `apps/<app>/dist`
+later, together with removing `build.outDir` from that app's `vite.config.js`.
 Set Production Branch to main. Git pushes trigger Vercel deployments; build
 commands run frontend tests before publishing. GitHub Actions additionally
 audits, tests, and builds all three apps. The old Azure deploy job was removed.

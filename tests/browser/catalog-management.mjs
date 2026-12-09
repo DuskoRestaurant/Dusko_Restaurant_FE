@@ -3,7 +3,7 @@ import {createRequire} from 'node:module';
 import {createServer} from 'vite';
 import {mkdir} from 'node:fs/promises';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const server=await createServer({configFile:'vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();
+const server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 const output=process.env.DUSKO_UI_OUTPUT||'docs/ui';await mkdir(output,{recursive:true});
 let checks=0;

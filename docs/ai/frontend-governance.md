@@ -60,7 +60,7 @@ AI MUST inspect:
 - Relevant helper functions.
 - Relevant CSS selectors.
 - Nearby components/templates.
-- `src/tokens.css`.
+- `packages/ui/styles/tokens.css`.
 - Relevant application-specific styles.
 
 AI SHOULD use source search before writing code.
@@ -81,7 +81,7 @@ Examples:
 
 ## 7. Visual Token Rules
 
-When introducing NEW visual values, AI MUST inspect `src/tokens.css` first.
+When introducing NEW visual values, AI MUST inspect `packages/ui/styles/tokens.css` first.
 
 If an appropriate existing token/value exists, AI MUST prefer it.
 
@@ -90,11 +90,11 @@ If no appropriate value exists, AI MAY introduce a new value only when justified
 Broad token migration requires an explicit design-system request.
 
 Runtime theme rules:
-- `src/tokens.css` owns all shared colors, typography, spacing and radii.
-- `src/font.css` bundles Inter locally, including Vietnamese.
-- `src/ui-foundation.css` owns shared controls, interaction states and accessibility.
-- `src/style.css` owns the management shell; `src/management-workflows.css` owns its workflow layouts.
-- `src/service-workspace.css` owns the shared management/staff service component.
+- `packages/ui/styles/tokens.css` owns all shared colors, typography, spacing and radii.
+- `packages/ui/styles/font.css` bundles Inter locally, including Vietnamese.
+- `packages/ui/styles/foundation.css` owns shared controls, interaction states and accessibility.
+- `apps/admin/src/style.css` owns the management shell; `apps/admin/src/management-workflows.css` owns its workflow layouts.
+- `packages/features/service/service-workspace.css` owns the shared management/staff service component.
 - Customer and staff shell layouts remain in their own application stylesheets.
 - `pos-theme.css`, `readability.css` and `theme.css` are compatibility imports for older previews, not runtime override layers.
 - Check changes to shared styles in all three applications.
@@ -163,7 +163,7 @@ AI MUST NOT normalize or migrate all existing spacing during unrelated feature w
 
 ## 10. Typography Rules
 
-AI MUST inspect `src/font.css` and `src/tokens.css` before introducing new typography direction.
+AI MUST inspect `packages/ui/styles/font.css` and `packages/ui/styles/tokens.css` before introducing new typography direction.
 
 AI MUST use the approved Inter-based direction for new root/shared/customer/staff work after the design-foundation implementation phase.
 
@@ -225,8 +225,8 @@ If `confirmDialog()` cannot satisfy the requirement, AI MUST state why before cr
 AI MUST inspect:
 
 ```text
-src/confirm-dialog.js
-src/confirm-dialog.css
+packages/ui/components/confirm-dialog.js
+packages/ui/components/confirm-dialog.css
 ```
 
 before implementing confirmation UI.
@@ -260,11 +260,11 @@ AI MUST inspect all relevant consumers before modifying shared service-workspace
 AI MUST inspect:
 
 ```text
-src/service-workspace.js
-src/service-workspace.css
-src/tokens.css
-staff-app/src/main.js
-src/main.js
+packages/features/service/service-workspace.js
+packages/features/service/service-workspace.css
+packages/ui/styles/tokens.css
+apps/staff/src/main.js
+apps/admin/src/main.js
 ```
 
 AI MUST NOT treat `.sw-*` as root-only.
@@ -368,11 +368,11 @@ Could the change alter another application's behavior?
 
 A shared-looking UI element is NOT automatically shared code.
 
-AI MUST consider staff impact when changing `src/service-workspace.js` or `.sw-*`.
+AI MUST consider staff impact when changing `packages/features/service/service-workspace.js` or `.sw-*`.
 
-AI MUST consider customer impact when changing `src/confirm-dialog.js`.
+AI MUST consider customer impact when changing `packages/ui/components/confirm-dialog.js`.
 
-AI MUST consider root/service impact when changing `src/product-photo.js`.
+AI MUST consider root/service impact when changing `packages/features/service/product-photo.js`.
 
 ## 21. When Creating a New Pattern Is Allowed
 

@@ -1,14 +1,14 @@
-import {dispatchNotice,tableDispatchStatus} from '../src/kitchen-dispatch.js';
+import {dispatchNotice,tableDispatchStatus} from '@dusko/features/kitchen/kitchen-dispatch.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {serviceMenuPage} from '../src/service-menu.js';
-import {filterServiceTables,serviceTableFilters,groupServiceTables} from '../src/service-tables.js';
+import {serviceMenuPage} from '@dusko/features/service/service-menu.js';
+import {filterServiceTables,serviceTableFilters,groupServiceTables} from '@dusko/features/service/service-tables.js';
 
 // Exercise the actual workspace controller in Node without loading CSS or the
 // browser-only socket/toast adapters. This covers startup and opening a session,
 // which pure menu/filter tests cannot catch after a merge.
-const source=readFileSync(new URL('../src/service-workspace.js',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'').replace('export function createServiceWorkspace','function createServiceWorkspace');
+const source=readFileSync(new URL('../packages/features/service/service-workspace.js',import.meta.url),'utf8').replace(/^import .*;\r?\n/gm,'').replace('export function createServiceWorkspace','function createServiceWorkspace');
 const factory=new Function('deps','document','localStorage','setInterval','clearInterval',`const {serviceMenuPage,filterServiceTables,serviceTableFilters,groupServiceTables,dispatchNotice,tableDispatchStatus,watchChanges,sharedToast}=deps;${source}\nreturn createServiceWorkspace;`);
 for(const role of ['ADMIN','CASHIER','WAITER'])test(`${role} workspace starts, reports sync and opens customer summary without runtime errors`,async()=>{
   const listeners=new Map(),sync={textContent:''},message={textContent:'',classList:{toggle(){}}};

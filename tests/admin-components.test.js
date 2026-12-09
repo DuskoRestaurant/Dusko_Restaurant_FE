@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {metricCard,metricGrid,dataTable,statusBadge} from '../src/ui/admin-components.js';
+import {metricCard,metricGrid,dataTable,statusBadge} from '@dusko/ui/components/admin-components.js';
 
 test('shared metric accepts module content while escaping text and restricting presentation options',()=>{
  const html=metricCard({label:'<script>',value:'<value>',description:'"data"',icon:'<img>',tone:'" onclick=bad',className:'backup-metric "onclick=bad',detailHtml:'<progress value="20" max="100"></progress>'});

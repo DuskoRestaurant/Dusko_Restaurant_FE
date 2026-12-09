@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readStoredJson, storeJson, tryStoreJson, preparePendingOrder } from '../src/browser-storage.js';
+import { readStoredJson, storeJson, tryStoreJson, preparePendingOrder } from '@dusko/core/browser-storage.js';
 test('corrupt or inaccessible storage cannot crash customer startup', () => {
   for (const storage of [{getItem:()=>'{broken'}, {getItem:()=>'{"unexpected":true}'}, {getItem:()=>{throw Error('denied');}}]) {
     assert.deepEqual(readStoredJson(storage,'history',[],Array.isArray),[]);
