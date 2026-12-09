@@ -1,5 +1,5 @@
 // Visual regression for the React migration: screenshots of the 3 apps with API fixtures only.
-// Capture:  node tests/browser/visual-baseline.mjs capture <label>
+// Capture:  node tests/browser/visual-baseline.mjs capture <label>   (DUSKO_VISUAL_BUILT=1 for the built apps)
 // Compare:  node tests/browser/visual-baseline.mjs compare <labelA> <labelB>
 // Output goes to ../output/visual/<label>/ (outside the repo). Requires Playwright + Edge.
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import {createRequire} from 'node:module';
 import {existsSync} from 'node:fs';
 import {mkdir,readdir,readFile,writeFile} from 'node:fs/promises';
 import path from 'node:path';
-import {createServer} from 'vite';
+import {createServer,preview} from 'vite';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const [mode='capture',labelA='baseline',labelB]=process.argv.slice(2);
 const outRoot=path.resolve(process.env.DUSKO_VISUAL_OUTPUT||'../output/visual');
@@ -57,7 +57,12 @@ function apiData(app,page,url,method){
  return undefined;
 }
 
-async function serve(root,configFile){const server=await createServer({root,configFile,logLevel:'error',server:{host:'127.0.0.1',port:0}});await server.listen();return server;}
+// DUSKO_VISUAL_BUILT=1 screenshots the production build (run build:all first) instead of the dev server.
+const built=process.env.DUSKO_VISUAL_BUILT==='1';
+async function serve(root,configFile){
+ if(built){const server=await preview({root,configFile,logLevel:'error',preview:{host:'127.0.0.1',port:0}});return{resolvedUrls:server.resolvedUrls,close:()=>server.close()};}
+ const server=await createServer({root,configFile,logLevel:'error',server:{host:'127.0.0.1',port:0}});await server.listen();return server;
+}
 
 async function shoot(browser,app,url,name,{page:pageName='overview',session=false,ready,before}={}){
  const errors=[];

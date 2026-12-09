@@ -17,7 +17,13 @@ import './customer-menu.css';
 import {customerServiceActions} from './customer-service-actions.js';
 import {createCustomerViews} from './customer-views.js';
 import { readStoredJson, preparePendingOrder, tryStoreJson } from '@dusko/core/browser-storage.js';
+import '@dusko/ui/styles/foundation.css';
 
+// Vanilla app, started once by the React entry (main.jsx) until it is rewritten in React.
+let booted = false;
+export function bootLegacy() {
+if (booted) return;
+booted = true;
 const api = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const token = location.pathname.match(/^\/t\/([a-f0-9]{64})$/)?.[1];
 const app = document.querySelector('#app');
@@ -462,5 +468,4 @@ app.addEventListener('click', event => {
 });
 
 load();
-
-import '@dusko/ui/styles/foundation.css';
+}
