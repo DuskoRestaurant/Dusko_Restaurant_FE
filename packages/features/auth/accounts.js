@@ -1,26 +1,14 @@
 import {dataTable,metricCard,metricGrid,statusBadge} from '@dusko/ui/components/admin-components.js';
 import {icon,rowMenu,searchField,paginateTable,detailList} from '@dusko/ui/components/module-kit.js';
 import {reconfigureAuthenticator} from './mfa-login.js';
+import { createElement } from 'react';
+import { openDialog } from '@dusko/ui/react/dialog.jsx';
+import { PasswordDialog } from './AuthDialogs.jsx';
 import {confirmDialog} from '@dusko/ui/components/confirm-dialog.js';
 import { escapeHtml as e } from '@dusko/core/api.js';
 
 export function passwordDialog(api, signedOut) {
-  const dialog = document.createElement('dialog');
-  dialog.className = 'account-dialog';
-  dialog.innerHTML = `<form><h2>Đổi mật khẩu</h2><p>Sau khi đổi, bạn cần đăng nhập lại trên các thiết bị.</p><label>Mật khẩu hiện tại<input type="password" name="currentPassword" autocomplete="current-password" required></label><label>Mật khẩu mới<input type="password" name="newPassword" autocomplete="new-password" minlength="10" required></label><small>Ít nhất 10 ký tự, có chữ và số.</small><label>Nhập lại mật khẩu mới<input type="password" name="repeatPassword" autocomplete="new-password" required></label><p role="status"></p><div class="account-actions"><button class="btn secondary close" type="button">Đóng</button><button class="btn primary" type="submit">Đổi mật khẩu</button></div></form>`;
-  document.body.append(dialog); dialog.showModal();
-  dialog.addEventListener('close', () => dialog.remove());
-  dialog.querySelector('.close').onclick = () => dialog.close();
-  dialog.querySelector('form').onsubmit = async event => {
-    event.preventDefault();
-    const data = Object.fromEntries(new FormData(event.currentTarget));
-    const status = dialog.querySelector('[role=status]');
-    if (data.newPassword !== data.repeatPassword) { status.textContent = 'Hai mật khẩu mới chưa khớp.'; return; }
-    const button = dialog.querySelector('[type=submit]'); button.disabled = true;
-    try { await api('/api/auth/password', { method: 'POST', body: { currentPassword: data.currentPassword, newPassword: data.newPassword } }); dialog.close(); signedOut(); }
-    catch (error) { status.textContent = error.message; }
-    finally { button.disabled = false; }
-  };
+  openDialog(dispose => createElement(PasswordDialog, { api, signedOut, onClose: dispose }));
 }
 
 const ROLES = { ADMIN: 'Quản trị viên', MANAGER: 'Quản lý', CASHIER: 'Thu ngân', WAITER: 'Phục vụ', CHEF: 'Bếp' };

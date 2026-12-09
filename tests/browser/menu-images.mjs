@@ -2,16 +2,16 @@ import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {createServer} from 'vite';
-import react from '@vitejs/plugin-react';
+import {reactServer,preamble} from './react-harness.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const manifest=JSON.parse(await readFile('docs/menu-images/manifest.json','utf8'));
-const server=await createServer({configFile:false,plugins:[react()],optimizeDeps:{include:['react','react-dom/client','react/jsx-dev-runtime']},publicDir:'apps/customer/public',server:{host:'127.0.0.1',port:0}});await server.listen();
+const server=await createServer({configFile:false,...reactServer(),publicDir:'apps/customer/public',server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 await mkdir('docs/ui/menu-images',{recursive:true});
 try{
  const page=await browser.newPage({viewport:{width:1200,height:1550}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/menu-image-test',r=>r.fulfill({contentType:'text/html',body:'<script type="module">import RefreshRuntime from "/@react-refresh";RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;window.__vite_plugin_react_preamble_installed__=true;</script><main id="root"></main>'}));
+ await page.route('**/menu-image-test',r=>r.fulfill({contentType:'text/html',body:preamble+'<main id="root"></main>'}));
  await page.goto(server.resolvedUrls.local[0]+'menu-image-test');
  const products=manifest.map((r,i)=>({...r,imageUrl:new URL(r.imageUrl).pathname,sellingPrice:49000,canOrder:true,category:{name:i<12?'Món ăn':'Thức uống'},requiresPreparation:true}));
  await page.evaluate(async products=>{

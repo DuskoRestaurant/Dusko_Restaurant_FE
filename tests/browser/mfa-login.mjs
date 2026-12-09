@@ -1,8 +1,9 @@
 import {createRequire} from 'node:module';
 import {createServer} from 'vite';
+import {reactServer,preamble} from './react-harness.mjs';
 import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0},plugins:[{name:'mfa-test-page',configureServer(s){s.middlewares.use('/mfa-test',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<html><body></body></html>');});}}]});
+const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0},...reactServer([{name:'mfa-test-page',configureServer(s){s.middlewares.use('/mfa-test',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<html><head>'+preamble+'</head><body></body></html>');});}}])});
 let browser;
 try{
  await server.listen();browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{})});

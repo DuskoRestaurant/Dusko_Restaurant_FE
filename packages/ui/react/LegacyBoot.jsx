@@ -7,6 +7,7 @@ import { useEffect } from 'react';
  * React owns the entry point. Renders nothing.
  */
 export function LegacyBoot({ start }) {
-  useEffect(() => { start(); }, [start]);
+  // A microtask, so the vanilla code (which may mount React islands with flushSync) runs outside this commit.
+  useEffect(() => { queueMicrotask(start); }, [start]);
   return null;
 }

@@ -10,7 +10,8 @@ export const kitchenStations = {
 };
 
 const time = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
-const clock = value => time.format(new Date(value));
+export const kitchenClock = value => time.format(new Date(value));
+const clock = kitchenClock;
 
 export async function readKitchenSchedule(request, branchId, signal) {
   try {
