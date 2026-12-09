@@ -127,3 +127,10 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
     trong component `Age` (bỏ vòng lặp `setInterval` toàn trang của engine).
   - CSS admin vẫn trùng từng byte; 54 ảnh (service-layout, operations-layout/workflows, visual-baseline) giống bản cũ
     trừ giờ hiển thị.
+- Bước 6c: trang Thực đơn (`pages/CatalogPage.jsx`), Hóa đơn (`pages/ReceiptsPage.jsx`, dùng thẳng `ReceiptManager`) và
+  Chi nhánh, bàn & QR (`pages/LocationsPage.jsx`) bằng React. Bỏ `menuCatalogHtml`/`bindCatalog`/`locationsHtml`/
+  `bindLocations`; `selectCatalog` giữ nguyên (có test node). `RowMenu` nhận `props` cho từng mục (vd `data-id`), `Pager`
+  nhận `sizeProps` và `as` để giữ đúng markup cũ (`#catalog-page-size`, `<footer id="catalog-pager">`).
+  - Thêm/sửa/xóa nhóm món, món, công thức, bật/tắt bán, chi nhánh, bàn, QR vẫn là thao tác của engine qua `data-action`.
+  - Bộ lọc thực đơn vẫn nhớ theo người dùng + chi nhánh (`engine.catalogView()`), kể cả vị trí cuộn.
+  - Trang admin còn dùng `LegacyPage`: Kho hiện tại, Dự báo AI, Duyệt combo, Luồng FP-Growth, Phân tích món, Tài khoản, Khách hàng, Hạng thành viên, Khuyến mãi, Sao lưu dữ liệu.

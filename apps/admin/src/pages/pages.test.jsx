@@ -3,6 +3,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { BusyButton } from './kit.jsx';
 import { OverviewPage } from './OverviewPage.jsx';
 import { KitchenPage } from './KitchenPage.jsx';
+import { MenuCatalog } from './CatalogPage.jsx';
+import { LocationsManager } from './LocationsPage.jsx';
 
 afterEach(cleanup);
 const now = new Date().toISOString();
@@ -45,4 +47,46 @@ test('kitchen groups stale, waiting and cooking batches and filters by station',
   state.kitchenStation = 'WOK_STATION';
   rerender(<KitchenPage engine={engine} />);
   expect(container.querySelector('.kitchen-statusline').textContent).toMatch(/1 mẻ chờ nấu.*1 mẻ đang nấu.*2 mẻ đang hiển thị/);
+});
+
+const catalogProducts = Array.from({ length: 28 }, (_, i) => ({ id: i + 1, code: `P${i + 1}`, name: i === 0 ? 'Bò lúc lắc' : `Món ${i + 1}`, categoryId: i < 14 ? 1 : 2, isActive: i !== 1, canOrder: i !== 2, _count: { recipes: i === 3 ? 0 : 1 }, sellingPrice: 59000 }));
+
+test('category deletion is admin-only and untrusted catalog labels are escaped', () => {
+  const input = { categories: [{ id: 1, name: '<script>bad</script>' }], products: catalogProducts, admin: false, chef: false };
+  const viewer = render(<MenuCatalog {...input} />);
+  expect(viewer.container.querySelector('[data-action="delete-category"]')).toBeNull();
+  expect(viewer.container.innerHTML).not.toContain('<script>bad');
+  viewer.unmount();
+  const admin = render(<MenuCatalog {...input} admin />);
+  expect(admin.container.querySelector('[data-action="delete-category"]').dataset.id).toBe('1');
+});
+
+test('catalog filters by category and pages, keeping the view for the next visit', () => {
+  const viewState = {};
+  const { container } = render(<MenuCatalog categories={[{ id: 1, name: 'Món chính' }, { id: 2, name: 'Đồ uống' }]} products={catalogProducts} admin chef viewState={viewState} />);
+  expect(container.querySelector('#catalog-pager [data-pager-total]').textContent).toBe('Tổng: 28 dòng');
+  fireEvent.click(container.querySelector('[data-menu-category="2"]'));
+  expect(container.querySelector('#catalog-heading').textContent).toBe('Đồ uống');
+  expect(container.querySelector('[data-menu-category="2"]').getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(container.querySelector('[data-menu-category="all"]'));
+  fireEvent.click(container.querySelector('#catalog-pager [aria-label="Trang sau"]'));
+  expect(container.querySelector('#catalog-pager [aria-current=page]').textContent).toBe('2');
+  expect(viewState).toMatchObject({ category: 'all', page: 2 });
+  fireEvent.change(container.querySelector('#catalog-search'), { target: { value: 'bo luc lac' } });
+  expect(container.querySelectorAll('.ma-product')).toHaveLength(1);
+});
+
+test('locations search tables by name without accents and pages the rest', () => {
+  const tables = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, tableName: `Bàn ${String(i + 1).padStart(2, '0')}`, status: i === 1 ? 'SERVING' : 'EMPTY', seatingCapacity: 4 }));
+  const { container } = render(<LocationsManager branches={[{ id: 1, name: 'Chi nhánh 1', code: 'CN01' }]} tables={tables} qr={[{ id: 1, qrToken: { isActive: true } }]} branchId={1} admin canManageQr />);
+  const visible = () => container.querySelectorAll('.location-table:not([hidden])').length;
+  expect(visible()).toBe(10);
+  expect(container.querySelector('[data-location-count]').textContent).toBe('12 / 12 bàn');
+  expect(container.querySelector('[data-location-table] [data-action="qr-view"]').dataset.id).toBe('1');
+  fireEvent.change(container.querySelector('[data-location-search]'), { target: { value: 'ban 02' } });
+  expect(visible()).toBe(1);
+  fireEvent.change(container.querySelector('[data-location-search]'), { target: { value: '' } });
+  fireEvent.change(container.querySelector('[data-location-status]'), { target: { value: 'RESERVED' } });
+  expect(container.querySelector('[data-location-empty]').hidden).toBe(false);
+  expect(container.querySelector('[data-location-pager]').hidden).toBe(true);
 });

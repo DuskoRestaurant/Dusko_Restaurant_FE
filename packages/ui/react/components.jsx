@@ -120,7 +120,7 @@ export function SearchField({ id, placeholder = 'Tìm kiếm', label = placehold
 
 const DOTS = <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" /></svg>;
 
-/** ⋮ row menu. items: [{action, label, icon, danger, onSelect}]. Closes on choice, outside click or Escape. */
+/** ⋮ row menu. items: [{action, label, icon, danger, onSelect, props}]. Closes on choice, outside click or Escape. */
 export function RowMenu({ items, label = 'Thao tác' }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -137,7 +137,7 @@ export function RowMenu({ items, label = 'Thao tác' }) {
       <summary aria-label={label} title={label}>{DOTS}</summary>
       <div className="mod-menu-items" role="menu" data-row-menu-panel="">
         {items.filter(Boolean).map(item => (
-          <button key={item.action} type="button" role="menuitem" data-action={item.action} className={item.danger ? 'mod-menu-danger' : ''}
+          <button key={item.action} type="button" role="menuitem" data-action={item.action} className={item.danger ? 'mod-menu-danger' : ''} {...item.props}
             onClick={() => { ref.current.open = false; item.onSelect?.(item.action); }}>
             <Icon name={item.icon} /><span>{item.label}</span>
           </button>
@@ -153,12 +153,12 @@ export const DetailList = ({ pairs }) => (
 );
 
 /** Footer of a paged list: rows per page, total and numbered pages (same markup as pagerMarkup()). */
-export function Pager({ page, pages, total, size, onPage, onSize, sizes = PAGE_SIZE_OPTIONS, unit = 'dòng', className = 'mod-pager', pageAttr = 'data-pager-page', disabled = false, ...rest }) {
+export function Pager({ page, pages, total, size, onPage, onSize, sizes = PAGE_SIZE_OPTIONS, unit = 'dòng', className = 'mod-pager', pageAttr = 'data-pager-page', sizeProps = { 'data-pager-size': '' }, as: Frame = 'div', disabled = false, ...rest }) {
   const at = n => ({ [pageAttr]: n });
   return (
-    <div className={className} {...rest}>
+    <Frame className={className} {...rest}>
       <div className="mod-pager-meta">
-        {sizes ? <label>Số dòng mỗi trang <select data-pager-size="" aria-label="Số dòng mỗi trang" value={size} onChange={event => onSize?.(Number(event.target.value))}>{sizes.map(n => <option key={n} value={n}>{n}</option>)}</select></label> : null}
+        {sizes ? <label>Số dòng mỗi trang <select {...sizeProps} aria-label="Số dòng mỗi trang" value={size} onChange={event => onSize?.(Number(event.target.value))}>{sizes.map(n => <option key={n} value={n}>{n}</option>)}</select></label> : null}
         <span data-pager-total="">{`Tổng: ${total} ${unit}`}</span>
       </div>
       <nav aria-label="Phân trang">
@@ -168,6 +168,6 @@ export function Pager({ page, pages, total, size, onPage, onSize, sizes = PAGE_S
           : <button key={n} type="button" {...at(n)} aria-label={`Trang ${n}`} aria-current={n === page ? 'page' : undefined} disabled={disabled || undefined} onClick={() => n !== page && onPage?.(n)}>{n}</button>)}
         <button type="button" {...at(page + 1)} aria-label="Trang sau" disabled={disabled || page >= pages} onClick={() => onPage?.(page + 1)}><Icon name="next" /></button>
       </nav>
-    </div>
+    </Frame>
   );
 }

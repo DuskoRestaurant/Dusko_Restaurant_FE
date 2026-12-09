@@ -10,6 +10,9 @@ import { BusyButton } from './pages/kit.jsx';
 import { OverviewPage } from './pages/OverviewPage.jsx';
 import { OrdersPage } from './pages/OrdersPage.jsx';
 import { KitchenPage } from './pages/KitchenPage.jsx';
+import { ReceiptsPage } from './pages/ReceiptsPage.jsx';
+import { CatalogPage } from './pages/CatalogPage.jsx';
+import { LocationsPage } from './pages/LocationsPage.jsx';
 
 const ROLE_LABELS = { ADMIN: 'Quản trị viên', MANAGER: 'Quản lý', CASHIER: 'Thu ngân', WAITER: 'Phục vụ', CHEF: 'Bếp' };
 // First and last word, e.g. "Nguyễn Văn Tòng" -> "NT".
@@ -46,7 +49,7 @@ export function LegacyPage() {
   return <div id="page" />;
 }
 
-const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage };
+const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage, receipts: ReceiptsPage, catalog: CatalogPage, locations: LocationsPage };
 /** #page with a React page, or the engine-owned LegacyPage. */
 function Page({ engine, view }) {
   const Current = view.page && PAGES[view.page];
