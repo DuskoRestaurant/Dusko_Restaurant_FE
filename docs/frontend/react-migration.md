@@ -1,0 +1,76 @@
+# Chuyển FE sang React — kế hoạch và quy tắc
+
+Tong duyệt ngày 2026-12-09: chuyển cả 3 app (admin, staff, customer) sang React và sắp xếp lại
+thư mục. Tài liệu này là nguồn quy tắc cho mọi thay đổi trong lúc chuyển; nó thay thế các điều
+cấm React trong `docs/ai/frontend-governance.md`, `architecture.md` và `FE_REFACTOR_PLAN.md`.
+
+## Công nghệ
+
+- React 19 + JSX (không TypeScript), React Router, TanStack Query 5.
+- Vite 8 + `@vitejs/plugin-react`.
+- Test: `node --test` cho hàm thuần (giữ nguyên), Vitest + Testing Library + jsdom cho component.
+- Giao diện giữ nguyên: `tokens.css`, `font.css` (Inter), `ui-foundation.css`, các file CSS hiện
+  có; component sinh đúng class và `data-*` mà CSS và browser test đang dùng.
+- Cấm: Tailwind, CSS-in-JS, `style={{}}` cho cỡ chữ/màu, thiết kế lại giao diện trong lúc chuyển.
+
+## Cấu trúc thư mục đích (npm workspaces, một repo)
+
+```
+apps/admin/      admin.dusko.io.vn   (thay src/ gốc + index.html gốc)
+apps/staff/      staff.dusko.io.vn   (thay staff-app/)
+apps/customer/   order.dusko.io.vn   (thay customer-web/)
+packages/ui/       @dusko/ui        tokens, foundation CSS, component dùng chung
+packages/core/     @dusko/core      api, live-events, storage, permissions, thời gian, định dạng
+packages/features/ @dusko/features  nghiệp vụ dùng chung admin + staff (phục vụ, bếp, giỏ, hóa đơn, MFA…)
+tests/           node --test + browser test (tests/browser)
+```
+
+Phụ thuộc một chiều: `apps/*` → `features` → `ui` + `core`. `ui` không import `core`/`features`;
+app không import chéo app khác.
+
+Đầu ra build giữ đường dẫn cũ (`dist`, `staff-app/dist`, `customer-web/dist`) qua `build.outDir`
+để không phải đổi cấu hình Vercel. Có thể đổi Output Directory trên Vercel sau và bỏ ánh xạ này.
+
+## Các bước
+
+Mỗi bước: nhánh `work/react-<n>-<mô-tả>` từ main mới nhất, một PR vào main. Chỉ merge khi
+`npm test`, `npm run check:ui-scale`, `npm run build:all`, `npm audit --audit-level=high`, browser
+test liên quan và CI đều đạt; sau merge Vercel phải báo Production success cho 3 project và 3 domain
+trả HTTP 200.
+
+| Bước | Nội dung |
+| --- | --- |
+| 0 | Mốc `pre-react-baseline`, đo bundle, sửa tài liệu cho phép React |
+| 1 | Dời thư mục sang `apps/` + `packages/` (chưa có React) |
+| 2 | Nền React: Vite 8, React 19, Router, Query, Vitest; app khởi động code cũ qua `LegacyBoot` |
+| 3 | `@dusko/ui` bằng React (sinh đúng class hiện có) |
+| 4 | customer chuyển hẳn sang React |
+| 5 | `@dusko/features` + staff chuyển hẳn sang React |
+| 6a | Shell admin React + adapter `LegacyPage` cho trang chưa chuyển |
+| 6b | Tổng quan, Phục vụ, Bếp |
+| 6c | Thực đơn, Hóa đơn, Chi nhánh & bàn |
+| 6d–6f | Các trang admin còn lại (nếu còn thời gian) |
+| 7 | Dọn code vanilla, bỏ `LegacyPage` |
+
+## Rollback
+
+- Mỗi bước là một merge riêng: lỗi thì `git revert` merge đó, production dùng Vercel Instant Rollback.
+- Tag `pre-react-baseline` là điểm quay về toàn bộ.
+- Trong Bước 6, trang React lỗi có thể trỏ route về `LegacyPage` ngay.
+
+## Số đo mốc (Bước 0, commit `01ec7ec`)
+
+| App | JS | CSS |
+| --- | --- | --- |
+| admin | 314.40 kB (gzip 100.82) + exceljs 940.37 kB tải lười | 224.63 kB (gzip 32.53) |
+| staff | 99.77 kB (gzip 33.05) | 89.42 kB (gzip 14.31) |
+| customer | 56.89 kB (gzip 19.14) | 66.10 kB (gzip 11.44) |
+
+Kiểm thử mốc: `npm test` 117/117, `check:ui-scale` 33 stylesheet, `build:all` đạt.
+
+Browser test trên mốc: 16 test đạt. Ba test đã lỗi sẵn trước khi chuyển (không do React):
+`operational-trust` (không thấy chữ "Chỉ dùng hóa đơn thật đã thanh toán"), `operations-workflows`
+(lỗi trang trong fixture) và `service-flow` (cần fixture backend `DUSKO_TEST_FIXTURE`).
+
+So ảnh: `node tests/browser/visual-baseline.mjs capture <nhãn>` chụp 3 app ở 1440/1024/390 với API
+giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm ảnh khác nhau.

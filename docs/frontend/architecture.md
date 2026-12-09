@@ -1,5 +1,16 @@
 # Frontend Architecture
 
+> **2026-12-09 — React migration approved.** Tong explicitly approved moving all three
+> apps (admin, staff, customer) to React 19 + JSX with React Router, TanStack Query and
+> Vitest, inside an npm-workspaces layout (`apps/*`, `packages/*`). The step plan and rules
+> live in `react-migration.md`. Still forbidden: Tailwind, CSS-in-JS,
+> TypeScript (until separately approved) and any visual redesign during the migration.
+> Tokens, Inter and the existing class/`data-*` contract stay the source of truth.
+
+Sections below describe the vanilla JavaScript codebase that the migration replaces step by
+step. Where they say the project has no framework components or forbid React, the note above
+supersedes them.
+
 ## Current UI source of truth — 2026-12-03
 
 The current visual system uses Neutral + Deep Teal and Inter. Shared values live in src/tokens.css, common controls in src/ui-foundation.css, and the dimension contract in docs/frontend/ui-scale.md. Feature styles consume semantic tokens. Earlier sections describing Warm Modern, Nunito or pos-theme.css as the runtime authority are historical and do not override this rule.
@@ -129,7 +140,7 @@ Confirmed Decision:
 ## 6. Component / Helper Architecture
 
 Current State:
-- The project does not use framework components.
+- The project does not use framework components. (Superseded 2026-12-09: React migration in progress, see `react-migration.md`.)
 - Component-like behavior is implemented by helper functions and template-string renderers.
 
 Important helpers:
@@ -216,7 +227,7 @@ Initial enforcement should be lightweight. Do not introduce aggressive token lin
 
 ## 11. Known Constraints
 
-- Do not introduce React, Vue, TypeScript, Tailwind, or a new UI framework as part of normal frontend work.
+- Do not introduce Vue, TypeScript, Tailwind, or another UI framework as part of normal frontend work. React is approved only through the migration plan in `react-migration.md`.
 - Do not change application boundaries.
 - Do not broadly refactor global CSS during unrelated feature work.
 - Do not create universal UI abstractions without explicit architectural approval.

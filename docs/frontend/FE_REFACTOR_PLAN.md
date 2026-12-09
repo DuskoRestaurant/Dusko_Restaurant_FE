@@ -1,5 +1,8 @@
 # FE Refactor Plan
 
+> **SUPERSEDED 2026-12-09.** Tong approved moving the frontend to React. This document is kept
+> for history only; follow `docs/frontend/react-migration.md`.
+
 > **Status:** PLAN — Not yet approved for implementation.
 > **Created:** 2026-10-07
 > **Source:** Evidence-based analysis of repository + three governance documents.

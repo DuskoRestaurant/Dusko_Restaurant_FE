@@ -1,5 +1,8 @@
 # FE REFACTOR RESULT
 
+> **SUPERSEDED 2026-12-09.** Tong approved moving the frontend to React. This document is kept
+> for history only; follow `docs/frontend/react-migration.md`.
+
 ## Execution Metadata
 
 - Plan version: 2026-10-08

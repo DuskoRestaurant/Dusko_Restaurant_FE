@@ -1,5 +1,12 @@
 # AI Frontend Governance
 
+> **2026-12-09 — React migration approved.** Tong explicitly approved moving all three
+> apps (admin, staff, customer) to React 19 + JSX with React Router, TanStack Query and
+> Vitest, inside an npm-workspaces layout (`apps/*`, `packages/*`). The step plan and rules
+> live in `docs/frontend/react-migration.md`. Still forbidden: Tailwind, CSS-in-JS,
+> TypeScript (until separately approved) and any visual redesign during the migration.
+> Tokens, Inter and the existing class/`data-*` contract stay the source of truth.
+
 ## 1. Purpose
 
 This document defines operational rules for AI agents modifying the Dusko Restaurant frontend.
@@ -14,7 +21,7 @@ Applies to frontend work in:
 - Staff app: `staff-app/`
 - Shared frontend modules in `src/`
 
-This document does not authorize source refactors, framework migrations, broad CSS cleanup, or new design-system implementation.
+This document does not by itself authorize source refactors, broad CSS cleanup, or new design-system implementation. The React migration is authorized separately (see the note at the top and `docs/frontend/react-migration.md`).
 
 ## 3. Non-Negotiable Principles
 
@@ -401,7 +408,7 @@ AI MUST NOT:
 - Change known-good behavior merely for consistency.
 - Treat best practice as a requirement.
 - Assume visual similarity means shared architecture.
-- Introduce React, Vue, TypeScript, Tailwind, or another frontend stack without explicit approval.
+- Introduce Vue, TypeScript, Tailwind, CSS-in-JS, or another frontend stack without explicit approval. (React + JSX is approved since 2026-12-09; follow `docs/frontend/react-migration.md`.)
 
 ## 23. Self-Review Checklist
 
@@ -463,6 +470,6 @@ AI MUST ask for clarification before:
 - Changing application boundaries.
 - Replacing application-specific UI with shared UI.
 - Introducing new enforcement tooling.
-- Introducing a new styling framework or frontend stack.
+- Introducing a new styling framework or a frontend stack other than the approved React migration.
 
 If architectural ambiguity is significant, AI SHOULD ask rather than invent.
