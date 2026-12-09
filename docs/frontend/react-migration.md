@@ -84,3 +84,18 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   chạy `node --test` rồi `vitest run`. Vite 8 rút gọn CSS bằng Lightning CSS: CSS nhỏ hơn ~1%,
   ảnh bản build khác tối đa 30 điểm ảnh khử răng cưa ở một ảnh (không thấy bằng mắt).
   JS tăng vì có React: admin 314→526 kB (gzip 101→165), staff 100→316 kB, customer 57→273 kB.
+- Bước 3 (PR #35): `packages/ui/react` có các component React cùng markup với helper vanilla
+  (Icon, MetricCard/Grid, StatusBadge, Alert, Table/TableFrame/DataTable, PageSizeSelect, SearchField,
+  RowMenu, DetailList, Pager) và `useToast`/`confirmDialog`. Test so DOM với helper cũ.
+- Bước 4: app khách viết lại hoàn toàn bằng React, không còn code vanilla.
+  - `table-store.js`: trạng thái bàn (menu, giỏ chung, lượt gọi, kết nối live) là external store đọc bằng
+    `useSyncExternalStore`; giữ nguyên hàng đợi thay đổi số lượng, mã idempotency khi gửi, poll 15 giây khi
+    mất kết nối live, và cách xử lý từng sự kiện live.
+  - Component: `App.jsx` (TablePage, EntryPage, lịch sử theo `#history`), `Menu.jsx` (tìm, lọc, scroll spy),
+    `DishDialog.jsx`, `CartPanel.jsx`, `CartOverlay.jsx` (dock, dialog giỏ ≤1050px, thông báo đã thêm),
+    `ServiceActions.jsx`, `OrderHistory.jsx`, `Help.jsx`, `Recognition.jsx`. CSS nạp qua `styles.js` đúng thứ tự cũ.
+  - Khác biệt nhỏ có chủ ý: bộ đếm combo khi chưa chọn luôn hiện "Tiết kiệm …" (bản cũ đổi thành
+    "Giá ưu đãi theo gói" sau lần cập nhật giỏ đầu tiên).
+  - Kiểm chứng: so DOM từng component với hàm render chuỗi cũ trước khi xóa (10/10 giống hệt); ảnh 9 màn
+    khách khớp mốc (1 điểm ảnh ở 390); `tests/browser/customer-react-flow.mjs` chạy luồng khách thật trên
+    `tools/customer-cart-preview.html` (API giả trong bộ nhớ) ở 1440 và 390.
