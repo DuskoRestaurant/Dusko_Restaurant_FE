@@ -22,7 +22,7 @@ export function pageSizeSelect({value,attributes=''}={}){
  return `<select class="ui-page-size" ${attributes} aria-label="Số dòng mỗi trang">${PAGE_SIZE_OPTIONS.map(n=>`<option value="${n}" ${n===current?'selected':''}>${n}</option>`).join('')}</select>`;
 }
 export const metricGrid=(cards,{className=''}={})=>`<div class="ui-metric-grid ${classes(className)}">${cards.join('')}</div>`;
-const numericHeader=label=>/^(?:giá(?:\s|$)|thành tiền|tổng(?: tiền| cộng|$)|tạm tính|doanh thu|lợi nhuận|tỷ lệ|tồn|định mức|đã bán|còn lại|dung lượng|số lượng|số đơn|số suất|số ngày|suất|sl\b)/iu.test(label);
+export const numericHeader=label=>/^(?:giá(?:\s|$)|thành tiền|tổng(?: tiền| cộng|$)|tạm tính|doanh thu|lợi nhuận|tỷ lệ|tồn|định mức|đã bán|còn lại|dung lượng|số lượng|số đơn|số suất|số ngày|suất|sl\b)/iu.test(label);
 export function tableMarkup({headers,rowsHtml='',className='',caption='',responsive=false}){
  const numeric=headers.map(numericHeader);
  const labeledRows=rowsHtml.replace(/<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi,(_,attributes,cells)=>{

@@ -6,7 +6,7 @@ import { escapeHtml as e } from './escape-html.js';
 import { PAGE_SIZE_OPTIONS, normalizePageSize } from './admin-components.js';
 import { bindRowMenus } from './row-menu.js';
 
-const PATHS = {
+export const ICON_PATHS = {
   refresh: '<path d="M20 11a8 8 0 0 0-14.9-3.9M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M20 19v-4h-4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
@@ -39,7 +39,7 @@ const PATHS = {
   play: '<path d="M7 4l13 8-13 8z"/>',
 };
 export function icon(name) {
-  const path = PATHS[name];
+  const path = ICON_PATHS[name];
   return path ? `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${path}</svg>` : '';
 }
 

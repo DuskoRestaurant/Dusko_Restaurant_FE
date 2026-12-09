@@ -54,3 +54,12 @@ Verification: `tests/browser/admin-components.mjs` compares computed styles at
 commit `aa6564b` in `docs/ui/admin-components-baseline.json`, then checks backup
 against the same component. `tests/browser/backup-admin.mjs` covers the backup
 workflows and responsive layout. Screenshots use mocked APIs only.
+
+## React components (`@dusko/ui/react`, 2026-12-09)
+
+Màn hình viết bằng React dùng các component trong `packages/ui/react/` thay cho hàm sinh chuỗi HTML:
+`MetricCard`, `MetricGrid`, `StatusBadge`, `Alert`, `Table`/`DataTable`/`TableFrame`, `PageSizeSelect`,
+`SearchField`, `RowMenu`, `DetailList`, `Pager`, `Icon`. Mỗi component sinh **đúng** class và `data-*`
+của hàm cũ tương ứng (`metricCard`, `statusBadge`, `alertMarkup`, `dataTable`, `rowMenu`, `pagerMarkup`…);
+`packages/ui/react/components.test.jsx` so sánh DOM của hai bản để giữ điều đó. Toast và popup xác nhận
+vẫn dùng chung instance cũ qua `useToast()` và `confirmDialog()`.
