@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {forecastCanPlan,forecastQualityNotice,modelQualityMarkup} from '../src/forecast-quality.js';
-import {dispatchNotice,tableDispatchStatus} from '../src/kitchen-dispatch.js';
-import {customerItemStatus} from '../customer-web/src/customer-order-history.js';
-import {businessTomorrow} from '../src/business-time.js';
+import {forecastCanPlan,forecastQualityNotice,modelQualityMarkup} from '../apps/admin/src/forecast-quality.js';
+import {dispatchNotice,tableDispatchStatus} from '@dusko/features/kitchen/kitchen-dispatch.js';
+import {customerItemStatus} from '../apps/customer/src/customer-order-history.js';
+import {businessTomorrow} from '@dusko/core/business-time.js';
 
 test('simulation and results without a saved run cannot create purchasing decisions',()=>{
   assert.equal(forecastCanPlan([{runId:'saved',dataScope:'REAL',sourceScope:'REAL',explanation:{source:{syntheticOrders:0}}}]),true);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {backupStatusHtml} from '../src/backup-console.js';
-import {backupAuditView,backupAuditCsv} from '../src/backup-management.js';
+import {backupStatusHtml} from '../apps/admin/src/backup-console.js';
+import {backupAuditView,backupAuditCsv} from '../apps/admin/src/backup-management.js';
 
 const jobs=Array.from({length:10},(_,i)=>({id:`job-${i}`,backupId:`archive-${i}`,operation:i%2?'SCHEDULE':'BACKUP',requestedByName:i%2?'Quản trị':'Vận hành',requestedAt:`2026-10-${20+i}T12:00:00Z`,state:i%3?'COMPLETED':'FAILED'}));
 test('audit filters combine operation, actor and result before pagination and sort newest first',()=>{

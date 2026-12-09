@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cartComboPricing} from '../src/combo-cart.js';
-import {preparePendingOrder} from '../src/browser-storage.js';
+import {cartComboPricing} from '@dusko/features/cart/combo-cart.js';
+import {preparePendingOrder} from '@dusko/core/browser-storage.js';
 const products=[{id:1,sellingPrice:60000},{id:2,sellingPrice:40000}],combo={key:'1-2',productIds:[1,2],quantity:2,price:80000};
 test('cart combines discounted bundles with additional retail items',()=>{
  const result=cartComboPricing(new Map([[1,3],[2,2]]),products,[combo]);

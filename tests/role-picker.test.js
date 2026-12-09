@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {staffShellsFor} from '../staff-app/src/role-picker.js';
-import {canTakePayment,canManage,effectiveRoles} from '../src/permissions.js';
-import {jsonRequest} from '../src/json-request.js';
+import {staffShellsFor} from '../apps/staff/src/role-picker.js';
+import {canTakePayment,canManage,effectiveRoles} from '@dusko/core/permissions.js';
+import {jsonRequest} from '@dusko/core/json-request.js';
 test('all employees can choose all three workspaces without receiving management access',()=>{
  for(const role of ['WAITER','CASHIER','CHEF','MANAGER','ADMIN']){
   assert.deepEqual(staffShellsFor({role}),['kitchen','cashier','service']);

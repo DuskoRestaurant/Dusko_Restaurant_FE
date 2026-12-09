@@ -12,9 +12,9 @@ await mkdir(output,{recursive:true});
 const servers=[];
 async function serve(root,configFile){const server=await createServer({root,configFile,server:{host:'127.0.0.1',port:0}});await server.listen();servers.push(server);return server.resolvedUrls.local[0]}
 const deployed=process.env.DUSKO_UI_DEPLOYED==='1';
-const managementUrl=deployed?'https://admin.dusko.io.vn/':await serve('.','vite.config.js');
-const staffUrl=deployed?'https://staff.dusko.io.vn/':await serve('staff-app','staff-app/vite.config.js');
-const customerUrl=deployed?'https://order.dusko.io.vn/':await serve('customer-web','customer-web/vite.config.js');
+const managementUrl=deployed?'https://admin.dusko.io.vn/':await serve('apps/admin','apps/admin/vite.config.js');
+const staffUrl=deployed?'https://staff.dusko.io.vn/':await serve('apps/staff','apps/staff/vite.config.js');
+const customerUrl=deployed?'https://order.dusko.io.vn/':await serve('apps/customer','apps/customer/vite.config.js');
 const browser=await chromium.launch({channel:'msedge',headless:true});
 const errors=[],results=[];
 const products=[
@@ -61,7 +61,7 @@ async function check(page,name,width){
 }
 try {
  const referenceContext=await browser.newContext({serviceWorkers:'block'}),reference=await pageFor(referenceContext);
- await reference.goto(managementUrl+'tools/ui-reference.html');await reference.locator('.field input').waitFor();
+ await reference.goto((deployed?managementUrl:await serve('.',false))+'tools/ui-reference.html');await reference.locator('.field input').waitFor();
  for(const width of [1440,390,320]) {
   await reference.setViewportSize({width,height:1100});await reference.evaluate(()=>document.fonts.ready);
   const scale=await assertUiScale(reference,'reference');

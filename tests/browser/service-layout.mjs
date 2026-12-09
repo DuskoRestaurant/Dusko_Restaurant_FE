@@ -76,8 +76,8 @@ async function checkFocus(page,selector){
  assert.equal(after.width,before.width,selector);assert.equal(after.height,before.height,selector);assert.notEqual(after.color,before.color,selector);
  await control.evaluate(el=>el.blur());
 }
-let server;let checks=0;const measurements=[];
-(async()=>{await fs.mkdir(out,{recursive:true});server=await createServer({server:{host:'127.0.0.1',port:0}});await server.listen();url=server.resolvedUrls.local[0];browser=await chromium.launch({channel:'msedge',headless:true});try{
+let server,toolServer;let checks=0;const measurements=[];
+(async()=>{await fs.mkdir(out,{recursive:true});server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();url=server.resolvedUrls.local[0];browser=await chromium.launch({channel:'msedge',headless:true});try{
  for(const count of [0,2,12,48]){currentTables=Array.from({length:count},(_,i)=>({id:i+1,tableName:'Bàn '+String(i+1).padStart(2,'0'),status:['SERVING','EMPTY','RESERVED'][i%3],seatingCapacity:4,pendingOrderCount:0,serviceRequestCount:i===0?1:0,unconfirmedOrderCount:i===0?2:0,readyQuantity:i===0?3:0,billRequested:i===0,sessionOpenedAt:i%3===0?new Date(now-65*60000).toISOString():null,partySize:i%3===0?3:null}));
  const obj=await contextFor('orders'),page=obj.page;
  assert.equal(await page.locator('.breadcrumb').count(),0);
@@ -91,7 +91,8 @@ let server;let checks=0;const measurements=[];
  await obj.context.close();}
  for(const app of ['staff','management']){
   const page=await browser.newPage();
-  await page.goto(url+'tools/service-preview.html?app='+app);
+  toolServer??=await createServer({configFile:false,server:{host:'127.0.0.1',port:0}}).then(async s=>{await s.listen();return s;});
+  await page.goto(toolServer.resolvedUrls.local[0]+'tools/service-preview.html?app='+app);
   await page.locator('.sw-table').first().waitFor();
   for(const selector of ['[data-sw-input=table-search]','[data-sw-input=table-filter]']){await checkFocus(page,selector);checks++;}
   if(app==='management')await page.locator('[data-sw-input=table-filter]').selectOption('ALL');
@@ -106,4 +107,4 @@ let server;let checks=0;const measurements=[];
   await page.close();
  }
  assert.deepEqual(reports.pageErrors,[]);assert.deepEqual(reports.apiErrors,[]);await fs.writeFile(path.join(out,'measurements.json'),JSON.stringify(measurements,null,2));console.log(JSON.stringify({checks,errors:reports.pageErrors,output:out}));
- }finally{await browser?.close();await server?.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+ }finally{await browser?.close();await server?.close();await toolServer?.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

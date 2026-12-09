@@ -1,27 +1,27 @@
 // Isolated visual fixture; no fetch, order submission, or restaurant data.
-import '../src/tokens.css';
-import tokens from '../src/tokens.css?raw';
-import '../customer-web/src/style.css';
-import '../customer-web/src/customer-cart.css';
-import '../customer-web/src/customer-help.css';
-import '../src/font.css';
-import '../src/pos-theme.css';
-import '../customer-web/src/customer-cart-overlay.css';
-import {createCustomerCartOverlay} from '../customer-web/src/customer-cart-overlay.js';
+import '@dusko/ui/styles/tokens.css';
+import tokens from '@dusko/ui/styles/tokens.css?raw';
+import '../apps/customer/src/style.css';
+import '../apps/customer/src/customer-cart.css';
+import '../apps/customer/src/customer-help.css';
+import '@dusko/ui/styles/font.css';
+import '../apps/admin/src/pos-theme.css';
+import '../apps/customer/src/customer-cart-overlay.css';
+import {createCustomerCartOverlay} from '../apps/customer/src/customer-cart-overlay.js';
 if (new URLSearchParams(location.search).get('theme') === 'light') {
   const theme = document.createElement('style');
   theme.textContent = tokens.match(/:root\s*\{[^}]*\}/)[0];
   document.head.append(theme);
 }
-import '../customer-web/src/customer-menu.css';
-import {createCustomerMenu} from '../customer-web/src/customer-menu.js';
-import {customerBasketPricing} from '../customer-web/src/customer-basket-pricing.js';
-import {customerCartLines,customerCartGroups} from '../customer-web/src/customer-cart-lines.js';
-import {createCustomerViews} from '../customer-web/src/customer-views.js';
-import {customerServiceActions} from '../customer-web/src/customer-service-actions.js';
-import {createToast} from '../src/toast.js';
-import {customerOrderHistory} from '../customer-web/src/customer-order-history.js';
-import {cartCheckoutable} from '../src/cart-view.js';
+import '../apps/customer/src/customer-menu.css';
+import {createCustomerMenu} from '../apps/customer/src/customer-menu.js';
+import {customerBasketPricing} from '../apps/customer/src/customer-basket-pricing.js';
+import {customerCartLines,customerCartGroups} from '../apps/customer/src/customer-cart-lines.js';
+import {createCustomerViews} from '../apps/customer/src/customer-views.js';
+import {customerServiceActions} from '../apps/customer/src/customer-service-actions.js';
+import {createToast} from '@dusko/ui/components/toast.js';
+import {customerOrderHistory} from '../apps/customer/src/customer-order-history.js';
+import {cartCheckoutable} from '@dusko/features/cart/cart-view.js';
 const app = document.querySelector('#app');
 const money = n => new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND'}).format(n);
 const escape = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -87,4 +87,4 @@ cart.addEventListener('click',event=>{
 createCustomerViews({root:app,beforeNavigate:()=>{overlay.close();menu.closeDetails();}});
 cart.addEventListener('input',event=>{if(event.target.hasAttribute('data-note')) notes.set(Number(event.target.dataset.note),event.target.value);});
 
-import '../src/ui-foundation.css';
+import '@dusko/ui/styles/foundation.css';

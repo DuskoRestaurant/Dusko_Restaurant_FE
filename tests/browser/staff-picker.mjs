@@ -6,7 +6,7 @@ import path from 'node:path';
 import {createServer} from 'vite';
 import {assertSurfaceContrast} from './theme-contrast.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const server=await createServer({root:'staff-app',configFile:'staff-app/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();
+const server=await createServer({root:'apps/staff',configFile:'apps/staff/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 const output=path.join(tmpdir(),'dusko-staff-picker');await mkdir(output,{recursive:true});
 let checks=0;

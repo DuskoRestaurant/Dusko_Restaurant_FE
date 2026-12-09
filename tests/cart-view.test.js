@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   cartLineMap, cartItemsById, cartSubtotal, cartItemCount, cartBlockingItems, cartCheckoutable,
   comboSelectionsFromCart, cartOrderSnapshot, nextQuantity,
-} from '../src/cart-view.js';
+} from '@dusko/features/cart/cart-view.js';
 
 const line = (productId, quantity, extra = {}) => ({
   productId, quantity, sellingPrice: 25000, note: null,

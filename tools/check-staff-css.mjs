@@ -1,7 +1,7 @@
-// Verify whether staff-app/src/style.css's legacy selectors are still produced.
+// Verify whether apps/staff/src/style.css's legacy selectors are still produced.
 import { readFileSync } from 'node:fs';
-const base = 'D:/HK2_Nam4/DoAnTotNghiep/Dusko_Restaurant_FE/';
-const markup = ['staff-app/src/main.js', 'src/service-workspace.js', 'src/app-entry.js', 'src/accounts.js']
+const base = new URL('../', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+const markup = ['apps/staff/src/main.js', 'packages/features/service/service-workspace.js', 'packages/features/auth/app-entry.js', 'packages/features/auth/accounts.js']
   .map(f => readFileSync(base + f, 'utf8')).join('\n');
 
 const legacy = ['tables', 'table', 'product', 'order', 'cartline', 'products', 'login', 'link', 'secondary'];

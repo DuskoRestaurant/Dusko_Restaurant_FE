@@ -1,8 +1,8 @@
 # Kích thước giao diện dùng chung
 
-Nguồn giá trị là src/tokens.css; primitive nằm trong src/ui-foundation.css. Các CSS nghiệp vụ dùng biến này, không thêm lớp ghi đè kích thước cuối trang. Thay đổi bố cục riêng vẫn thuộc component hiện tại.
+Nguồn giá trị là packages/ui/styles/tokens.css; primitive nằm trong packages/ui/styles/foundation.css. Các CSS nghiệp vụ dùng biến này, không thêm lớp ghi đè kích thước cuối trang. Thay đổi bố cục riêng vẫn thuộc component hiện tại.
 
-Khung nội dung và sidebar do src/style.css quản lý. Một module không được tự đổi sidebar, lề trang hoặc thu hẹp khung chung của nó; màn hóa đơn, sao lưu và phân tích dùng cùng khung với tổng quan. Chỉ biểu mẫu, hộp thoại và bố cục chuyên biệt bên trong mới có giới hạn riêng.
+Khung nội dung và sidebar do apps/admin/src/style.css quản lý. Một module không được tự đổi sidebar, lề trang hoặc thu hẹp khung chung của nó; màn hóa đơn, sao lưu và phân tích dùng cùng khung với tổng quan. Chỉ biểu mẫu, hộp thoại và bố cục chuyên biệt bên trong mới có giới hạn riêng.
 
 | Vai trò | Giá trị |
 | --- | --- |
@@ -24,7 +24,7 @@ Khung nội dung và sidebar do src/style.css quản lý. Một module không đ
 | Khoảng cách giữa khu vực | 24px desktop, 16px trên điện thoại |
 | Bo điều khiển / thẻ | 8px / 12px |
 
-Thẻ chỉ số dùng nền nhạt để phân biệt: teal (tiền), amber (chờ xử lý), blue (vận hành/bếp), violet (kho, dung lượng), rose (nguy cơ). Phản hồi: cảnh báo vàng, lỗi đỏ, thành công xanh lá, thông tin teal; mọi thông báo inline (`src/ui/feedback.js`) và toast đều có tiêu đề đậm và nội dung. Lỗi luôn hiện toast đỏ.
+Thẻ chỉ số dùng nền nhạt để phân biệt: teal (tiền), amber (chờ xử lý), blue (vận hành/bếp), violet (kho, dung lượng), rose (nguy cơ). Phản hồi: cảnh báo vàng, lỗi đỏ, thành công xanh lá, thông tin teal; mọi thông báo inline (`packages/ui/components/feedback.js`) và toast đều có tiêu đề đậm và nội dung. Lỗi luôn hiện toast đỏ.
 
 Nút nhiều dòng được phép cao hơn kích thước tối thiểu. Không cố định chiều cao để cắt nội dung. Checkbox/radio, biểu tượng và ảnh không phải ô nhập. Kích thước hóa đơn in nhiệt vẫn do receipt-format.js quản lý, không đổi theo tỷ lệ màn hình.
 

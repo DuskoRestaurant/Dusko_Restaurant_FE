@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createReadCache } from '../src/read-cache.js';
+import { createReadCache } from '@dusko/core/read-cache.js';
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 test('bootstrap resources are reused immediately and cleared on invalidation', async () => {

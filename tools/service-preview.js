@@ -1,24 +1,24 @@
 // Development-only preview: real workspace, synthetic data, no backend writes.
-import { navIcon } from '../src/ui-icons.js';
-import tokens from '../src/tokens.css?raw';
+import { navIcon } from '@dusko/ui/components/ui-icons.js';
+import tokens from '@dusko/ui/styles/tokens.css?raw';
 
 const params = new URLSearchParams(location.search);
 const staff = params.get('app') === 'staff';
-await import('../src/tokens.css');
-await import('../src/accounts.css');
-await import('../src/app-entry.css');
-if (staff) await import('../staff-app/src/style.css');
+await import('@dusko/ui/styles/tokens.css');
+await import('@dusko/features/auth/accounts.css');
+await import('@dusko/features/auth/app-entry.css');
+if (staff) await import('../apps/staff/src/style.css');
 else {
-  await import('../src/style.css');
-  await import('../src/offline.css');
-  await import('../src/management.css');
-  await import('../src/theme.css');
+  await import('../apps/admin/src/style.css');
+  await import('../apps/admin/src/offline.css');
+  await import('../apps/admin/src/management.css');
+  await import('../apps/admin/src/theme.css');
 }
-const { createServiceWorkspace } = await import('../src/service-workspace.js');
-await import('../src/readability.css');
-await import('../src/font.css');
-if (!staff) await import('../src/forecast.css');
-await import('../src/pos-theme.css');
+const { createServiceWorkspace } = await import('@dusko/features/service/service-workspace.js');
+await import('@dusko/ui/styles/readability.css');
+await import('@dusko/ui/styles/font.css');
+if (!staff) await import('../apps/admin/src/forecast.css');
+await import('../apps/admin/src/pos-theme.css');
 // Preview-only media override using actual tokens, without changing app settings.
 if (params.get('theme') === 'light') {
   const theme = document.createElement('style');

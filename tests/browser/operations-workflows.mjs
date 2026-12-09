@@ -61,7 +61,7 @@ async function capture(page,name,width,fullPage=false){
  reports.screens.push({name,width,file:name+'-'+width+'.png',...result});return result;
 }
 let server;let checks=0;
-(async()=>{await fs.mkdir(out,{recursive:true});server=await createServer({server:{host:'127.0.0.1',port:0}});await server.listen();url=server.resolvedUrls.local[0];browser=await chromium.launch({channel:'msedge',headless:true});try{
+(async()=>{await fs.mkdir(out,{recursive:true});server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();url=server.resolvedUrls.local[0];browser=await chromium.launch({channel:'msedge',headless:true});try{
  const bill=await contextFor('receipts');await bill.page.locator('[name=from]').fill('2026-11-21');await bill.page.locator('[name=to]').fill('2026-11-20');await bill.page.locator('.rm-filters [type=submit]').click();assert.equal(await bill.page.locator('#receipt-date-error').isVisible(),true);await bill.page.locator('[data-rm-refresh]').click();await bill.page.locator('.rm-row').first().waitFor();assert.equal(bill.state.historyRequests.at(-1).from,'');assert.equal(await bill.page.locator('.rm-row').count(),20);checks++;
  await bill.page.locator('[data-rm-pager]').getByRole('button',{name:'Trang sau',exact:true}).click();await bill.page.locator('[data-rm-pager] [aria-current=page]').filter({hasText:'2'}).waitFor();assert.equal(bill.state.historyRequests.at(-1).from,'');checks++;await bill.context.close();
  const k=await contextFor('kitchen');await k.page.locator('.kitchen-statusline small').filter({hasText:/Cập nhật \d/}).waitFor();assert.equal(await k.page.locator('.kitchen-group').first().getAttribute('data-kitchen-group'),'stale');checks++;

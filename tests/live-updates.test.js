@@ -1,6 +1,6 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { watchChanges } from '../src/live-updates.js';
+import { watchChanges } from '@dusko/core/live-updates.js';
 
 // --- Minimal environment stubs -------------------------------------------------
 // live-updates.js uses the WebSocket global and location.origin. Node 22 has a

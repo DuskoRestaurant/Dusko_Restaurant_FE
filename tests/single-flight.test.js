@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSingleFlight } from '../src/single-flight.js';
+import { createSingleFlight } from '@dusko/core/single-flight.js';
 
 test('a single call runs the work once and resolves with its result', async () => {
   const run = createSingleFlight();

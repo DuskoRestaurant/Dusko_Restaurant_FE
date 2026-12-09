@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EVENT_TARGETS, eventTarget, targetsFor, isServiceCall } from '../src/live-events.js';
+import { EVENT_TARGETS, eventTarget, targetsFor, isServiceCall } from '@dusko/core/live-events.js';
 
 test('every scoped backend action maps to a screen', () => {
   assert.equal(eventTarget('cart.updated'), 'cart');

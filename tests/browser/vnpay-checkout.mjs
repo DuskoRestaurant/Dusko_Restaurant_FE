@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {createServer} from 'vite';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const baseline=process.env.TEST_BASELINE;
-const server=await createServer({configFile:false,plugins:baseline?[{name:'baseline',enforce:'pre',load(id){if(id.endsWith('/src/service-workspace.js'))return execFileSync('git',['show',`${baseline}:src/service-workspace.js`],{encoding:'utf8'});}}]:[],server:{host:'127.0.0.1',port:0}});
+const server=await createServer({configFile:false,plugins:baseline?[{name:'baseline',enforce:'pre',load(id){if(id.endsWith('/packages/features/service/service-workspace.js'))return execFileSync('git',['show',`${baseline}:src/service-workspace.js`],{encoding:'utf8'});}}]:[],server:{host:'127.0.0.1',port:0}});
 await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try {
@@ -14,7 +14,7 @@ try {
  await page.route('**/payment-test',r=>r.fulfill({contentType:'text/html',body:'<main id="root"></main>'}));
  await page.goto(server.resolvedUrls.local[0]+'payment-test');
  await page.evaluate(async()=>{
-   const {createServiceWorkspace}=await import('/src/service-workspace.js');
+   const {createServiceWorkspace}=await import('/packages/features/service/service-workspace.js');
    const table={id:1,tableName:'Bàn 1',status:'OCCUPIED',checkoutReady:true,pendingOrderCount:1,seatingCapacity:4};
    window.fixture={session:{id:'session-1',status:'OPEN',orders:[{id:'order-1',orderCode:'HD-TEST',status:'PENDING',finalAmount:667000,createdAt:new Date().toISOString(),items:[{id:1,productId:1,quantity:1,price:667000,kdsStatus:'DONE',servedAt:new Date().toISOString(),product:{name:'Món kiểm thử'}}]}]},posts:[],conflict:false};
    const request=async(path,options={})=>{

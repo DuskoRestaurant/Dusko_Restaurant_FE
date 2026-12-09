@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {readFile,writeFile} from 'node:fs/promises';
 import {createServer} from 'vite';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0}});await server.listen();
+const server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
 const user={id:1,role:'ADMIN',fullName:'Component fixture'},rows=Array.from({length:5},(_,i)=>({id:i+1,orderCode:`HD-CN01-2026-${i}`,createdAt:'2026-10-31T12:00:00Z',finalAmount:164050,status:['PENDING','PAID','CANCELLED'][i%3]}));
 const resources={dashboard:{todayRevenue:328100,totalOrdersCount:2,lowStockCount:0,lowStockItems:[]},orders:rows,batches:[]};

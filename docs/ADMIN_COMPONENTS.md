@@ -1,7 +1,7 @@
 # Shared admin cards and tables
 
-The operational overview is the visual reference. `src/ui/admin-components.js`
-owns reusable markup and `src/ui/admin-components.css` owns presentation. The
+The operational overview is the visual reference. `packages/ui/components/admin-components.js`
+owns reusable markup and `packages/ui/components/admin-components.css` owns presentation. The
 management entry imports this stylesheet once, after legacy module styles.
 Other frontend entries can import the same files when adopting these components.
 Classes are opt-in; unrelated customer/staff layouts are not restyled globally.

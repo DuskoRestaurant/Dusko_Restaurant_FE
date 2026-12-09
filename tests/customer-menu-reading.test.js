@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {categoryAtReadingLine} from '../customer-web/src/customer-category-spy.js';
-import {customerOrderHistory} from '../customer-web/src/customer-order-history.js';
+import {categoryAtReadingLine} from '../apps/customer/src/customer-category-spy.js';
+import {customerOrderHistory} from '../apps/customer/src/customer-order-history.js';
 
 test('scrollspy waits until the next section reaches the sticky reading line',()=>{
   assert.equal(categoryAtReadingLine([-500,350,800],120,0),0);

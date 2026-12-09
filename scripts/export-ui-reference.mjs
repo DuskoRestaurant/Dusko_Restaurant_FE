@@ -12,7 +12,7 @@ for(const match of fontFiles){
   const data=await readFile(path.join(fontRoot,match[1]));
   font=font.replaceAll(match[0],'url(data:font/woff2;base64,'+data.toString('base64')+')');
 }
-const styles=await Promise.all(['src/tokens.css','src/ui-foundation.css'].map(file=>readFile(path.join(root,file),'utf8')));
+const styles=await Promise.all(['packages/ui/styles/tokens.css','packages/ui/styles/foundation.css'].map(file=>readFile(path.join(root,file),'utf8')));
 html=html.replace('</head>','<style>'+font+'\n'+styles.join('\n')+'</style></head>');
 html=html.replace(/^\s*import [^;]+;\s*$/gm,'').replace('<script type="module">','<script>');
 await mkdir(path.dirname(output),{recursive:true});

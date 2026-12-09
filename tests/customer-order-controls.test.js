@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {customerItemStatus,customerOrderHistory} from '../customer-web/src/customer-order-history.js';
-import {dishNotePlaceholder} from '../customer-web/src/customer-dish-details.js';
-import {customerCartLines} from '../customer-web/src/customer-cart-lines.js';
+import {customerItemStatus,customerOrderHistory} from '../apps/customer/src/customer-order-history.js';
+import {dishNotePlaceholder} from '../apps/customer/src/customer-dish-details.js';
+import {customerCartLines} from '../apps/customer/src/customer-cart-lines.js';
 
 test('order confirmation and rejection override stale kitchen status; payment does not imply served',()=>{
   assert.deepEqual(customerItemStatus({status:'CANCELLED'},{servedAt:'date'}),['cancelled','Đã từ chối']);

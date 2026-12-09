@@ -1,5 +1,0 @@
-/* Compatibility entry. Shared values and controls have one owner. */
-@import './tokens.css';
-@import './font.css';
-@import './ui-foundation.css';
-@import './management-workflows.css';

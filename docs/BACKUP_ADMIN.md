@@ -58,7 +58,7 @@ Script tests/browser/backup-menu-scale.mjs mở entry staff thật, vào menu b�
 
 Search, backup type and both UTC+7 date filters are always visible above the framed archive table. Clear filters and refresh share the desktop baseline; fields stack on narrow screens. The table keeps its short clickable BK code, full identifier in details, status pill, alternating rows and contextual action menu. Short codes never identify API requests.
 
-Customer order controls in `customer-web/src/customer-menu.css` and `customer-web/src/style.css` provide the reference for subtle `--line` borders, surface, control radius and restrained secondary buttons. Backup fields use 36px desktop / 40px mobile height; secondary toolbar buttons use 36px / 13px text. Focus uses the shared navy `--focus-ring`, 2px outline with 2px offset, without changing borders, dimensions or adding shadows. The main backup action and restore/delete safety flow retain their existing size and confirmation requirements.
+Customer order controls in `apps/customer/src/customer-menu.css` and `apps/customer/src/style.css` provide the reference for subtle `--line` borders, surface, control radius and restrained secondary buttons. Backup fields use 36px desktop / 40px mobile height; secondary toolbar buttons use 36px / 13px text. Focus uses the shared navy `--focus-ring`, 2px outline with 2px offset, without changing borders, dimensions or adding shadows. The main backup action and restore/delete safety flow retain their existing size and confirmation requirements.
 
 Pagination buttons use 28px desktop / 32px mobile targets and 12px text, with a compact rows-per-page selector and unchanged first/previous/numbered/next/last behavior. Filtering still precedes pagination and preserves values across polling; inventory truncation remains visible.
 
@@ -76,7 +76,7 @@ Validation: 108 FE tests and all three builds pass. Mocked Edge checks cover sta
 
 ## Shared operational-overview presentation
 
-The later shared-component change supersedes the pastel KPI styling described above. Backup now uses `metricCard` / `metricGrid`, `tableMarkup` / `tableFrame` and `statusBadge` from `src/ui/admin-components.js`, with the same stylesheet as the operational overview. Both archive and activity tables use its cream header, white rows, typography, padding, dividers and pill statuses. Module CSS retains only operational layout, column sizing, filters, menus and narrow-screen flow. See `docs/ADMIN_COMPONENTS.md` for the reusable API and adoption scope.
+The later shared-component change supersedes the pastel KPI styling described above. Backup now uses `metricCard` / `metricGrid`, `tableMarkup` / `tableFrame` and `statusBadge` from `packages/ui/components/admin-components.js`, with the same stylesheet as the operational overview. Both archive and activity tables use its cream header, white rows, typography, padding, dividers and pill statuses. Module CSS retains only operational layout, column sizing, filters, menus and narrow-screen flow. See `docs/ADMIN_COMPONENTS.md` for the reusable API and adoption scope.
 
 ## Compact archive workspace and visible restore
 

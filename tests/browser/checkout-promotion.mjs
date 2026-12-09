@@ -13,7 +13,7 @@ try {
  await page.route('**/payment-test',r=>r.fulfill({contentType:'text/html',body:'<main id="root"></main>'}));
  await page.goto(server.resolvedUrls.local[0]+'payment-test');
  await page.evaluate(async()=>{
-   await import('/src/tokens.css');await import('/staff-app/src/style.css');await import('/src/readability.css');await import('/src/font.css');await import('/src/pos-theme.css');const {createServiceWorkspace}=await import('/src/service-workspace.js');
+   await import('/packages/ui/styles/tokens.css');await import('/apps/staff/src/style.css');await import('/packages/ui/styles/readability.css');await import('/packages/ui/styles/font.css');await import('/apps/admin/src/pos-theme.css');const {createServiceWorkspace}=await import('/packages/features/service/service-workspace.js');
    const table={id:1,tableName:'Bàn 1',status:'OCCUPIED',checkoutReady:true,pendingOrderCount:1,seatingCapacity:4};
    window.fixture={session:{id:'session-1',status:'OPEN',orders:[{id:'order-1',orderCode:'HD-TEST',status:'PENDING',totalAmount:667000,discountAmount:0,finalAmount:667000,createdAt:new Date().toISOString(),items:[{id:1,productId:1,quantity:1,price:667000,kdsStatus:'DONE',servedAt:new Date().toISOString(),product:{name:'Món kiểm thử'}}]}]},posts:[],conflict:false};
    const request=async(path,options={})=>{

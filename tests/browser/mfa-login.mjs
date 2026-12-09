@@ -2,7 +2,7 @@ import {createRequire} from 'node:module';
 import {createServer} from 'vite';
 import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
-const server=await createServer({server:{host:'127.0.0.1',port:0},plugins:[{name:'mfa-test-page',configureServer(s){s.middlewares.use('/mfa-test',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<html><body></body></html>');});}}]});
+const server=await createServer({configFile:false,server:{host:'127.0.0.1',port:0},plugins:[{name:'mfa-test-page',configureServer(s){s.middlewares.use('/mfa-test',(_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<html><body></body></html>');});}}]});
 let browser;
 try{
  await server.listen();browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL?{channel:process.env.PLAYWRIGHT_CHANNEL}:{})});
@@ -11,7 +11,7 @@ try{
  async function start(mode){
   await page.evaluate(async mode=>{
    localStorage.clear();window.calls=[];window.progress=[];window.result=null;
-   const {authenticatorLogin}=await import('/src/mfa-login.js');
+   const {authenticatorLogin}=await import('/packages/features/auth/mfa-login.js');
    const request=async(path,options)=>{
     window.calls.push({path,body:options.body});
     if(path==='/api/auth/login'){

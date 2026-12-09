@@ -1,6 +1,6 @@
 # Frontend UI Patterns
 
-Current sizing rules: read docs/frontend/ui-scale.md and src/tokens.css first. Shared dimensions belong to tokens; src/ui-foundation.css owns common controls. Use /tools/ui-reference.html to inspect the live reference. Compatibility stylesheets are not a place for new size overrides.
+Current sizing rules: read docs/frontend/ui-scale.md and packages/ui/styles/tokens.css first. Shared dimensions belong to tokens; packages/ui/styles/foundation.css owns common controls. Use /tools/ui-reference.html to inspect the live reference. Compatibility stylesheets are not a place for new size overrides.
 
 ## 1. How to Use This Registry
 
@@ -29,28 +29,28 @@ Pattern: Root/Admin application
 - Purpose: admin, manager, cashier, kitchen, inventory, forecast, analytics, catalog.
 - Owner: root/admin.
 - Application: root.
-- File: `src/main.js`, `src/style.css`, `src/theme.css`, `src/readability.css`.
+- File: `apps/admin/src/main.js`, `apps/admin/src/style.css`, `apps/admin/src/theme.css`, `packages/ui/styles/readability.css`.
 - Reuse boundary: root UI only unless a helper is already shared.
 
 Pattern: Customer application
 - Purpose: public QR ordering.
 - Owner: customer.
 - Application: customer-web.
-- File: `customer-web/src/main.js`, `customer-web/src/style.css`.
+- File: `apps/customer/src/main.js`, `apps/customer/src/style.css`.
 - Reuse boundary: customer UI only.
 
 Pattern: Staff application
 - Purpose: staff PWA shell.
 - Owner: staff.
 - Application: staff-app.
-- File: `staff-app/src/main.js`, `staff-app/src/style.css`.
+- File: `apps/staff/src/main.js`, `apps/staff/src/style.css`.
 - Reuse boundary: staff shell only.
 
 Pattern: Service workspace
 - Purpose: shared table-service workflow.
 - Owner: shared root + staff.
 - Application: root and staff.
-- File: `src/service-workspace.js`, `src/service-workspace.css`, `src/readability.css`.
+- File: `packages/features/service/service-workspace.js`, `packages/features/service/service-workspace.css`, `packages/ui/styles/readability.css`.
 - Reuse boundary: service workspace workflow only.
 
 ## 3. Shared Primitives
@@ -59,7 +59,7 @@ Pattern: `confirmDialog()`
 - Purpose: confirmation dialog.
 - Owner: shared/root.
 - Application: root, customer, service workspace consumers.
-- File: `src/confirm-dialog.js`, `src/confirm-dialog.css`.
+- File: `packages/ui/components/confirm-dialog.js`, `packages/ui/components/confirm-dialog.css`.
 - Selector/helper: `confirmDialog()`, `.app-confirm`, `.app-confirm__button`.
 - Consumers: root actions, customer order submit confirmation, service workspace confirmations.
 - Reuse boundary: cross-application where a simple confirmation dialog satisfies the requirement.
@@ -74,7 +74,7 @@ Pattern: `productPhoto()`
 - Purpose: render product image or safe fallback.
 - Owner: shared/root.
 - Application: root and service workspace.
-- File: `src/product-photo.js`.
+- File: `packages/features/service/product-photo.js`.
 - Selector/helper: `productPhoto(product, className = 'product-photo')`.
 - Consumers: root product/kitchen/catalog flows, service workspace through shared code.
 - Reuse boundary: product image rendering where URL validation and fallback are needed.
@@ -89,7 +89,7 @@ Pattern: `font.css`
 - Purpose: shared font reference.
 - Owner: shared.
 - Application: root, customer, staff.
-- File: `src/font.css`.
+- File: `packages/ui/styles/font.css`.
 - Selector/helper: `--font-ui`.
 - Reuse boundary: typography family reference.
 
@@ -99,7 +99,7 @@ Pattern: Root page shell
 - Purpose: root app frame with sidebar, topbar, and page content.
 - Owner: root.
 - Application: root.
-- File: `src/main.js`, `src/style.css`, `src/readability.css`.
+- File: `apps/admin/src/main.js`, `apps/admin/src/style.css`, `packages/ui/styles/readability.css`.
 - Selector/helper: `.layout`, `.sidebar`, `.main`, `.topbar`, `.content`.
 - Consumers: all root pages.
 - Reuse boundary: root application shell.
@@ -108,7 +108,7 @@ Pattern: Root page heading
 - Purpose: consistent root page title and tools.
 - Owner: root.
 - Application: root.
-- File: `src/main.js`.
+- File: `apps/admin/src/main.js`.
 - Selector/helper: `title()`, `.page-head`, `.head-tools`, `.eyebrow`.
 - Consumers: root pages.
 - Reuse boundary: root page rendering.
@@ -117,7 +117,7 @@ Pattern: Root panels
 - Purpose: main root content surface.
 - Owner: root.
 - Application: root.
-- File: `src/style.css`, `src/theme.css`, `src/readability.css`.
+- File: `apps/admin/src/style.css`, `apps/admin/src/theme.css`, `packages/ui/styles/readability.css`.
 - Selector/helper: `.panel`, `.panel-head`.
 - Consumers: dashboard, inventory, catalog, locations, analytics, forecast.
 - Reuse boundary: root sections.
@@ -126,7 +126,7 @@ Pattern: Root tables
 - Purpose: table wrapper and simple data tables.
 - Owner: root.
 - Application: root.
-- File: `src/main.js`.
+- File: `apps/admin/src/main.js`.
 - Selector/helper: `table()`, `row()`, `.table-scroll`.
 - Consumers: root data views.
 - Reuse boundary: root app only.
@@ -137,7 +137,7 @@ Pattern: Customer product card
 - Purpose: public QR menu item.
 - Owner: customer.
 - Application: customer-web.
-- File: `customer-web/src/main.js`, `customer-web/src/style.css`.
+- File: `apps/customer/src/main.js`, `apps/customer/src/style.css`.
 - Selector/helper: `.dish`, `.photo`, `.dish-body`, `.stepper`.
 - Consumers: customer menu.
 - Reuse boundary: customer QR ordering only.
@@ -153,7 +153,7 @@ Pattern: Customer cart
 - Purpose: selected items, notes, total, submit.
 - Owner: customer.
 - Application: customer-web.
-- File: `customer-web/src/main.js`, `customer-web/src/style.css`.
+- File: `apps/customer/src/main.js`, `apps/customer/src/style.css`.
 - Selector/helper: `cartHtml()`, `.cart`, `.cart-item`, `.total`, `.primary`.
 - Consumers: customer QR ordering flow.
 - Reuse boundary: customer app.
@@ -162,7 +162,7 @@ Pattern: Customer service actions
 - Purpose: call staff or request bill.
 - Owner: customer.
 - Application: customer-web.
-- File: `customer-web/src/main.js`, `customer-web/src/style.css`.
+- File: `apps/customer/src/main.js`, `apps/customer/src/style.css`.
 - Selector/helper: `serviceActions()`, `.service-actions`, `.service-hint`.
 - Consumers: customer page.
 - Reuse boundary: customer app.
@@ -173,7 +173,7 @@ Pattern: Staff login shell
 - Purpose: staff authentication UI.
 - Owner: staff.
 - Application: staff-app.
-- File: `staff-app/src/main.js`, `staff-app/src/style.css`.
+- File: `apps/staff/src/main.js`, `apps/staff/src/style.css`.
 - Selector/helper: `renderLogin()`, `.login`, `.primary`.
 - Consumers: staff app before authentication.
 - Reuse boundary: staff shell.
@@ -182,7 +182,7 @@ Pattern: Staff header
 - Purpose: authenticated staff app frame.
 - Owner: staff.
 - Application: staff-app.
-- File: `staff-app/src/main.js`, `staff-app/src/style.css`.
+- File: `apps/staff/src/main.js`, `apps/staff/src/style.css`.
 - Selector/helper: `.staff-app-header`, `.staff-identity`, `.staff-branch`.
 - Consumers: staff app.
 - Reuse boundary: staff shell.
@@ -193,7 +193,7 @@ Pattern: `createServiceWorkspace()`
 - Purpose: shared table workflow for cashier desktop and staff app.
 - Owner: shared root + staff.
 - Application: root and staff.
-- File: `src/service-workspace.js`, `src/service-workspace.css`, `src/readability.css`.
+- File: `packages/features/service/service-workspace.js`, `packages/features/service/service-workspace.css`, `packages/ui/styles/readability.css`.
 - Selector/helper: `createServiceWorkspace()`, `.service-workspace`, `.sw-*`.
 - Consumers: root orders page, staff app.
 - Reuse boundary: service workflow only.
@@ -208,7 +208,7 @@ Pattern: Service workspace button
 - Purpose: workflow action button.
 - Owner: service workspace.
 - Application: root and staff.
-- File: `src/service-workspace.js`.
+- File: `packages/features/service/service-workspace.js`.
 - Selector/helper: local `button()` helper, `.sw-button`, `.sw-primary`, `data-sw`.
 - Consumers: service workspace.
 - Reuse boundary: service workspace.
@@ -220,7 +220,7 @@ Pattern: Service table card
 - Purpose: table selection and attention state.
 - Owner: service workspace.
 - Application: root and staff.
-- File: `src/service-workspace.js`, CSS.
+- File: `packages/features/service/service-workspace.js`, CSS.
 - Selector/helper: `.sw-table`, `.sw-attention`.
 - Consumers: service workspace table list.
 - Reuse boundary: service workspace.
@@ -239,7 +239,7 @@ Pattern: Customer content/cart layout
 - Purpose: menu beside sticky cart on desktop.
 - Owner: customer.
 - Application: customer-web.
-- File: `customer-web/src/style.css`.
+- File: `apps/customer/src/style.css`.
 - Selector/helper: `.customer-layout`.
 - Reuse boundary: customer app.
 
@@ -257,7 +257,7 @@ Pattern: Root field
 - Purpose: root form label and control wrapper.
 - Owner: root.
 - Application: root.
-- File: `src/main.js`.
+- File: `apps/admin/src/main.js`.
 - Selector/helper: `field()`, `.field`.
 - Reuse boundary: root app.
 
@@ -265,7 +265,7 @@ Pattern: Management form
 - Purpose: modal management forms.
 - Owner: root.
 - Application: root.
-- File: `src/management.css`, `src/main.js`.
+- File: `apps/admin/src/management.css`, `apps/admin/src/main.js`.
 - Selector/helper: `.manage-form`, `.check-field`, `.form-error`.
 - Reuse boundary: root management workflows.
 
@@ -273,7 +273,7 @@ Pattern: Service workspace input
 - Purpose: service search, category filter, notes, payment select.
 - Owner: service workspace.
 - Application: root and staff.
-- File: `src/service-workspace.js`, CSS.
+- File: `packages/features/service/service-workspace.js`, CSS.
 - Selector/helper: `[data-sw-input]`, `.sw-filters`.
 - Reuse boundary: service workspace.
 
@@ -281,7 +281,7 @@ Pattern: Customer input
 - Purpose: search, category select, cart note.
 - Owner: customer.
 - Application: customer-web.
-- File: `customer-web/src/main.js`, CSS.
+- File: `apps/customer/src/main.js`, CSS.
 - Selector/helper: `#search`, `#category`, `[data-note]`.
 - Reuse boundary: customer app.
 
@@ -291,7 +291,7 @@ Pattern: Root `.btn`
 - Purpose: root page actions.
 - Owner: root.
 - Application: root.
-- File: `src/main.js`, root CSS.
+- File: `apps/admin/src/main.js`, root CSS.
 - Selector/helper: `btn()`, `.btn`, `.btn.secondary`, `.btn.small`, `.btn.text`.
 - Reuse boundary: root UI.
 
@@ -305,7 +305,7 @@ Pattern: Service `.sw-button`
 - Purpose: service workspace actions.
 - Owner: service workspace.
 - Application: root and staff.
-- File: `src/service-workspace.js`, CSS.
+- File: `packages/features/service/service-workspace.js`, CSS.
 - Selector/helper: `.sw-button`, `.sw-primary`.
 - Reuse boundary: service workspace.
 
@@ -319,7 +319,7 @@ Pattern: Customer `.primary`
 - Purpose: customer submit button.
 - Owner: customer.
 - Application: customer-web.
-- File: `customer-web/src/style.css`.
+- File: `apps/customer/src/style.css`.
 - Selector/helper: `.primary`.
 - Reuse boundary: customer app.
 
@@ -329,7 +329,7 @@ Pattern: Confirmation dialog
 - Purpose: ask user to confirm an action.
 - Owner: shared.
 - Application: root/customer/service workspace.
-- File: `src/confirm-dialog.js`, `src/confirm-dialog.css`.
+- File: `packages/ui/components/confirm-dialog.js`, `packages/ui/components/confirm-dialog.css`.
 - Selector/helper: `confirmDialog()`.
 - Reuse boundary: simple confirmation flows.
 
@@ -343,7 +343,7 @@ Pattern: Root custom modal/form
 - Purpose: login and management forms.
 - Owner: root.
 - Application: root.
-- File: `src/main.js`, root CSS.
+- File: `apps/admin/src/main.js`, root CSS.
 - Selector/helper: `.modal-wrap`, `.modal`, `.modal-close`.
 - Reuse boundary: root-specific modal/form flows.
 
@@ -353,7 +353,7 @@ Pattern: Product image helper
 - Purpose: render safe product image/fallback.
 - Owner: shared/root.
 - Application: root/service.
-- File: `src/product-photo.js`.
+- File: `packages/features/service/product-photo.js`.
 - Selector/helper: `productPhoto()`, `.product-photo`.
 - Reuse boundary: product images, not full cards.
 
@@ -361,7 +361,7 @@ Pattern: Customer dish
 - Purpose: public product selection card.
 - Owner: customer.
 - Application: customer-web.
-- File: `customer-web/src/main.js`, CSS.
+- File: `apps/customer/src/main.js`, CSS.
 - Selector/helper: `.dish`.
 - Reuse boundary: customer app only.
 
@@ -369,7 +369,7 @@ Pattern: Catalog product row
 - Purpose: admin product management.
 - Owner: root.
 - Application: root.
-- File: `src/management.js`, `src/readability.css`.
+- File: `apps/admin/src/management.js`, `packages/ui/styles/readability.css`.
 - Selector/helper: `.product-row`, `.catalog-product-info`, `.catalog-status`.
 - Reuse boundary: root catalog.
 
@@ -377,7 +377,7 @@ Pattern: Service product row
 - Purpose: staff/cashier add item to table.
 - Owner: service workspace.
 - Application: root and staff.
-- File: `src/service-workspace.js`.
+- File: `packages/features/service/service-workspace.js`.
 - Selector/helper: `.sw-product`, `.sw-photo`.
 - Reuse boundary: service workspace.
 
@@ -387,7 +387,7 @@ Pattern: Root badge
 - Purpose: compact root status display.
 - Owner: root.
 - Application: root.
-- File: `src/main.js`, CSS.
+- File: `apps/admin/src/main.js`, CSS.
 - Selector/helper: `badge()`, `.badge`, `.paid`, `.completed`, `.pending`, `.scheduled`, `.warning`, `.cooking`.
 - Reuse boundary: root UI.
 
@@ -395,7 +395,7 @@ Pattern: Service status text
 - Purpose: table/order item workflow status.
 - Owner: service workspace.
 - Application: root and staff.
-- File: `src/service-workspace.js`.
+- File: `packages/features/service/service-workspace.js`.
 - Selector/helper: `statusText()`.
 - Reuse boundary: service workspace.
 
@@ -403,7 +403,7 @@ Pattern: Customer tracked status
 - Purpose: customer-facing order status.
 - Owner: customer.
 - Application: customer-web.
-- File: `customer-web/src/main.js`.
+- File: `apps/customer/src/main.js`.
 - Selector/helper: `updateStatus()`.
 - Reuse boundary: customer app.
 
@@ -424,7 +424,7 @@ Pattern: Customer breakpoint
 - Purpose: customer mobile menu/card behavior.
 - Owner: customer.
 - Application: customer-web.
-- File: `customer-web/src/style.css`.
+- File: `apps/customer/src/style.css`.
 - Selector/helper: `@media(max-width:540px)`.
 - Reuse boundary: customer app.
 
@@ -432,7 +432,7 @@ Pattern: Staff breakpoints
 - Purpose: staff shell narrow-device behavior.
 - Owner: staff.
 - Application: staff-app.
-- File: `staff-app/src/style.css`.
+- File: `apps/staff/src/style.css`.
 - Selector/helper: `@media(max-width:370px)`, `@media(max-width:500px)`.
 - Reuse boundary: staff app.
 
@@ -516,8 +516,8 @@ The happy path alone is not sufficient evidence that a screen is complete.
 
 ## 20. Runtime Theme Contract
 
-- `src/pos-theme.css` is the final runtime theme layer for Root/Admin, Customer, and Staff.
-- `src/readability.css` is a supporting/reference layer imported before the POS theme in Root and Staff.
+- `apps/admin/src/pos-theme.css` is the final runtime theme layer for Root/Admin, Customer, and Staff.
+- `packages/ui/styles/readability.css` is a supporting/reference layer imported before the POS theme in Root and Staff.
 - Shared visual changes belong in `pos-theme.css` when they must affect all applications.
 - Application-specific differences remain in the owning stylesheet and must not be merged only for visual similarity.
 - The active POS responsive transitions are `760px` and `1100px`; existing application-specific breakpoints remain valid where their behavior is intentional.
