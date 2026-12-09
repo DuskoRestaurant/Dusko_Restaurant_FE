@@ -216,3 +216,11 @@
   .app-shell #page .account-form-grid input, .app-shell #page .account-form-grid select, .app-shell #page .account-security-actions .btn { min-height: 44px; height: 44px; }
   .app-shell #page .account-form-grid .account-actions .btn { flex: 1; }
 }
+/* Overview: full invoice codes (the suffix tells orders apart); phones show
+   revenue and low stock full width with the two counts side by side. */
+.app-shell #page .overview-recent .order-ref { white-space: normal; }
+.app-shell #page .overview-recent .order-ref > span { display: inline-block; white-space: nowrap; }
+@media (max-width: 600px) {
+  .app-shell #page .ui-metric-grid.overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .app-shell #page .overview-metrics > .ui-metric:first-child, .app-shell #page .overview-metrics > .ui-metric:last-child { grid-column: 1 / -1; }
+}

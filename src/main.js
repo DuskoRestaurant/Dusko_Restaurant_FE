@@ -185,11 +185,12 @@ function busy(value) {
 async function perform(work, success) { try { busy(true); const result=await work(); if(success) toast(success); return result; } catch(err) { toast(err.message, true); return null; } finally { busy(false); } }
 
 function navigationMarkup(){
-  const groups=[['Tổng quan',['overview']],['Vận hành',['orders','receipts','kitchen','locations','catalog']],['Kho',['inventory']],['Khách hàng & ưu đãi',['customers','tiers','promotions','combos']],['Phân tích',['forecast','analytics','pipeline']],['Hệ thống',['users','backups']]];
+  const groups=[[null,['overview']],['Vận hành',['orders','receipts','kitchen','locations','catalog']],['Kho',['inventory']],['Khách hàng & ưu đãi',['customers','tiers','promotions','combos']],['Phân tích',['forecast','analytics','pipeline']],['Hệ thống',['users','backups']]];
   // Flat groups with a small section label; every page stays one click away.
+  // Overview is a single page, so it sits on top without a label repeating its name.
   return groups.map(([label,keys])=>{
     const items=nav.filter(([key])=>keys.includes(key)&&allowedPages().includes(key));if(!items.length)return '';
-    return `<div class="nav-group" role="group" aria-label="${label}"><p class="nav-group-label">${label}</p><div>${items.map(([key,title])=>`<button class="nav-item ${state.page===key?'active':''}" data-page="${key}" ${state.page===key?'aria-current="page"':''}><span class="nav-icon">${navIcon(key)}</span>${title}</button>`).join('')}</div></div>`;
+    return `<div class="nav-group" ${label?`role="group" aria-label="${label}"`:''}>${label?`<p class="nav-group-label">${label}</p>`:''}<div>${items.map(([key,title])=>`<button class="nav-item ${state.page===key?'active':''}" data-page="${key}" ${state.page===key?'aria-current="page"':''}><span class="nav-icon">${navIcon(key)}</span>${title}</button>`).join('')}</div></div>`;
   }).join('');
 }
 const ROLE_LABELS={ADMIN:'Quản trị viên',MANAGER:'Quản lý',CASHIER:'Thu ngân',WAITER:'Phục vụ',CHEF:'Bếp'};
@@ -215,17 +216,14 @@ function shell() {
   serviceWorkspace?.destroy(); serviceWorkspace=null;
   if(!allowedPages().includes(state.page)) state.page=defaultPage();
   const branchSelect=id=>canAdminister(state.user) ? `<select ${id?'id="branch" ':''}data-branch-select aria-label="Chi nhánh">${state.branches.map(b=>`<option value="${b.id}" ${b.id===state.branch?'selected':''}>${e(b.name)}</option>`).join('')}</select>` : `<span>${e(state.user?.branchName || state.branches.find(b=>b.id===state.branch)?.name || 'Chi nhánh')}</span>`;
-  app.innerHTML = `<div class="layout app-shell ${state.page==='orders'?'service-layout':''} ${state.user?'':'auth-layout'}"><header class="app-header"><button type="button" class="mobile-nav-toggle" data-navigation-toggle aria-expanded="false" aria-controls="management-sidebar" aria-label="Mở menu">${navIcon('menu')}</button><div class="brand"><span class="brand-logo"><img class="dusko-logo" src="/dusko-logo-v1.png" alt=""></span><div><strong>DUSKO</strong><small>Quản lý nhà hàng</small></div></div><div class="top-actions app-header-actions"><label class="branch-picker"><span class="ui-sr-only">Chi nhánh</span>${branchSelect(true)}</label><span class="date-pill">${new Intl.DateTimeFormat('vi-VN',{dateStyle:'medium'}).format(new Date())}</span><details class="app-notices"><summary class="app-icon-button" data-notice-bell aria-label="Thông báo">${navIcon('bell')}</summary><div class="app-popover"><strong>Thông báo</strong><ul data-notice-list></ul></div></details></div></header><div class="app-body"><aside class="sidebar" id="management-sidebar" data-nav-open="false"><label class="branch-picker sidebar-branch"><span>Chi nhánh</span>${branchSelect(false)}</label><nav id="management-navigation" aria-label="Điều hướng quản lý">${navigationMarkup()}<div class="nav-group"><div><a class="nav-item staff-entry-link" href="${e(staffUrl)}"><span class="nav-icon">${navIcon('staff')}</span>App nhân viên ↗</a></div></div></nav><button type="button" class="nav-item nav-logout" data-action="logout"><span class="nav-icon">${navIcon('logout')}</span>Đăng xuất</button></aside><main class="main"><div class="content"><div id="page"></div><footer class="app-footer">© ${new Date().getFullYear()} Dusko Restaurant</footer></div></main></div></div>`;
+  app.innerHTML = `<div class="layout app-shell ${state.page==='orders'?'service-layout':''} ${state.user?'':'auth-layout'}"><header class="app-header"><button type="button" class="mobile-nav-toggle" data-navigation-toggle aria-expanded="false" aria-controls="management-sidebar" aria-label="Mở menu">${navIcon('menu')}</button><div class="brand"><span class="brand-logo"><img class="dusko-logo" src="/dusko-logo-v1.png" alt=""></span><div><strong>DUSKO</strong><small>Quản lý nhà hàng</small></div></div><div class="top-actions app-header-actions"><label class="branch-picker"><span class="ui-sr-only">Chi nhánh</span>${branchSelect(true)}</label><span class="date-pill">${new Intl.DateTimeFormat('vi-VN',{dateStyle:'medium'}).format(new Date())}</span><details class="app-notices"><summary class="app-icon-button" data-notice-bell aria-label="Thông báo">${navIcon('bell')}</summary><div class="app-popover"><strong>Thông báo</strong><ul data-notice-list></ul></div></details></div></header><div class="app-body"><aside class="sidebar" id="management-sidebar" data-nav-open="false"><label class="branch-picker sidebar-branch"><span>Chi nhánh</span>${branchSelect(false)}</label><nav id="management-navigation" aria-label="Điều hướng quản lý">${navigationMarkup()}<div class="nav-group"><div><a class="nav-item staff-entry-link" href="${e(staffUrl)}"><span class="nav-icon">${navIcon('staff')}</span>App nhân viên ↗</a></div></div></nav><button type="button" class="nav-item nav-logout" data-action="logout"><span class="nav-icon">${navIcon('logout')}</span>Đăng xuất</button></aside><div class="nav-scrim" data-nav-scrim hidden></div><main class="main"><div class="content"><div id="page"></div><footer class="app-footer">© ${new Date().getFullYear()} Dusko Restaurant</footer></div></main></div></div>`;
   renderNoticeList();
   app.querySelector('[data-notice-bell]')?.addEventListener('click',event=>{delete event.currentTarget.dataset.unread;});
   document.querySelectorAll('[data-branch-select]').forEach(select=>select.addEventListener('change', ev=>{ state.branch=Number(ev.target.value); state.cart=[]; state.tableId=''; localStorage.setItem('dusko_branch',state.branch); document.querySelectorAll('[data-branch-select]').forEach(other=>{other.value=ev.target.value;}); loadPage(); }));
   document.querySelectorAll('.sidebar [data-page]').forEach(el=>{el.addEventListener('click',()=>{goTo(el.dataset.page);});['pointerenter','focus','touchstart'].forEach(type=>el.addEventListener(type,()=>prefetchPage(el.dataset.page),{passive:true}));});
   const navigationToggle = app.querySelector("[data-navigation-toggle]");
-  if (navigationToggle) navigationToggle.onclick = () => {
-    const open = navigationToggle.getAttribute("aria-expanded") !== "true";
-    navigationToggle.setAttribute("aria-expanded", String(open));
-    app.querySelector(".sidebar").dataset.navOpen = String(open);
-  };
+  if (navigationToggle) navigationToggle.onclick = () => setNavigation(navigationToggle.getAttribute("aria-expanded") !== "true");
+  app.querySelector('[data-nav-scrim]')?.addEventListener('click',()=>setNavigation(false,{returnFocus:true}));
   loginPanel();
 }
 // Client-side navigation: keep the shell mounted, update the active item,
@@ -236,9 +234,20 @@ function syncShell(){
   const layout=app.querySelector('.app-shell');if(!layout)return false;
   layout.classList.toggle('service-layout',state.page==='orders');
   layout.querySelectorAll('.sidebar [data-page]').forEach(item=>{const active=item.dataset.page===state.page;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
-  const toggle=layout.querySelector('[data-navigation-toggle]');if(toggle?.getAttribute('aria-expanded')==='true'){toggle.setAttribute('aria-expanded','false');layout.querySelector('.sidebar').dataset.navOpen='false';}
+  setNavigation(false);
   return true;
 }
+// Phone drawer: the scrim, Escape and a tap outside close it; focus returns to the menu button.
+function setNavigation(open,{returnFocus=false}={}){
+  const toggle=document.querySelector('[data-navigation-toggle]'),sidebar=document.querySelector('.app-shell .sidebar'),scrim=document.querySelector('[data-nav-scrim]');
+  if(!toggle||!sidebar)return;
+  const wasOpen=toggle.getAttribute('aria-expanded')==='true';
+  toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Đóng menu':'Mở menu');
+  sidebar.dataset.navOpen=String(open);if(scrim)scrim.hidden=!open;
+  if(open&&!wasOpen)(sidebar.querySelector('.nav-item.active')||sidebar.querySelector('.nav-item'))?.focus({preventScroll:true});
+  if(!open&&wasOpen&&returnFocus)toggle.focus();
+}
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.querySelector('[data-navigation-toggle][aria-expanded="true"]'))setNavigation(false,{returnFocus:true});});
 function goTo(page,{push=true,backupId=null,detailId=null}={}){
   if(!state.user||!allowedPages().includes(page))page=defaultPage();
   if(page===state.page&&page==='backups'&&serviceWorkspace?.showDetail){state.backupId=backupId;if(push)history.pushState({page,backupId},'',pageUrl());serviceWorkspace.showDetail(backupId);window.scrollTo({top:0});return Promise.resolve();}
@@ -321,16 +330,18 @@ async function workspaceRead(path,page,branch) {
   };
   return Object.fromEntries(await Promise.all(Object.entries(legacy[page]).map(async([key,url])=>[key,await api(url)])));
 }
+// "HD-CN01-20261209-0007" may wrap before the date, never inside the date or the number.
+const orderCodeParts=code=>{const text=String(code??''),match=text.match(/^(.*-)(\d{8}-\d+)$/);return match?`<span>${e(match[1])}</span><span>${e(match[2])}</span>`:e(text);};
 function overview() {
   const {dashboard:d,orders,batches}=state.data;
-  render(title('TRUNG TÂM ĐIỀU HÀNH','Tổng quan vận hành','Doanh thu, đơn hàng, bếp và kho của chi nhánh trong ngày.',btn('Làm mới','reload','secondary')+(canAdminister(state.user)?btn('Sao lưu dữ liệu','goto-backups','secondary'):''))+
+  render(title('TRUNG TÂM ĐIỀU HÀNH','Tổng quan vận hành','Doanh thu, đơn hàng, bếp và kho của chi nhánh trong ngày.',btn('Làm mới','reload','secondary'))+
   metricGrid([
     metricCard({label:'Doanh thu đơn tạo hôm nay',value:money(d.todayRevenue),description:`${number(d.totalOrdersCount)} đơn đã thanh toán · ngày tạo đơn UTC+7`,iconHtml:icon('wallet'),layout:'badge',tint:'teal'}),
     metricCard({label:'Đơn chờ thanh toán',value:orders.filter(o=>o.status==='PENDING').length,description:'Cần thu ngân xử lý',iconHtml:icon('receipt'),layout:'badge',tone:'warning'}),
     metricCard({label:'Mẻ bếp đang hoạt động',value:batches.length,description:`${batches.filter(b=>b.status==='SCHEDULED').length} chờ nấu · ${batches.filter(b=>b.status==='COOKING').length} đang nấu`,iconHtml:icon('chef'),layout:'badge',tone:'accent'}),
     metricCard({label:'Nguyên liệu sắp hết',value:d.lowStockCount,description:'Dưới mức nhắc bổ sung',iconHtml:icon('alert'),layout:'badge',tone:'danger'})
-  ])+
-  `<div class="two-col"><section class="panel"><div class="panel-head"><div><h2>Đơn hàng gần đây</h2></div>${btn('Xem tất cả →','goto-orders','text')}</div>${orders.length?table(['Mã đơn','Thời gian','Giá trị','Trạng thái'],orders.slice(0,5).map(o=>`<tr><td><span class="order-ref mod-code" title="${e(o.orderCode)}">${e(String(o.orderCode).length>18?String(o.orderCode).slice(0,12)+"…":o.orderCode)}</span><span class="mod-mobile-only">${dateTime(o.createdAt)} · ${money(o.finalAmount)}</span></td><td class="mod-desktop-only">${dateTime(o.createdAt)}</td><td class="mod-desktop-only">${money(o.finalAmount)}</td><td>${badge(o.status)}</td></tr>`),{compact:true}):empty('Chưa có đơn hàng','Đơn mới sẽ xuất hiện tại đây.')}</section><section class="panel"><div class="panel-head"><div><h2>Nguyên liệu cần bổ sung</h2></div></div>${d.lowStockItems?.length?d.lowStockItems.slice(0,5).map(i=>`<div class="notice"><span class="notice-icon">!</span><div><strong>${e(i.name)}</strong><small>Còn ${number(i.availableStock??i.currentStock)} ${e(i.unit)} khả dụng · mức tối thiểu ${number(i.minStock)}</small></div></div>`).join(''):empty('Kho đang ổn định','Không có nguyên liệu dưới ngưỡng tối thiểu.')}</section></div>`);
+  ],{className:'overview-metrics'})+
+  `<div class="two-col"><section class="panel overview-recent"><div class="panel-head"><div><h2>Đơn hàng gần đây</h2></div>${btn('Xem tất cả →','goto-orders','text')}</div>${orders.length?table(['Mã đơn','Thời gian','Giá trị','Trạng thái'],orders.slice(0,5).map(o=>`<tr><td><span class="order-ref mod-code">${orderCodeParts(o.orderCode)}</span><span class="mod-mobile-only">${dateTime(o.createdAt)} · ${money(o.finalAmount)}</span></td><td class="mod-desktop-only">${dateTime(o.createdAt)}</td><td class="mod-desktop-only">${money(o.finalAmount)}</td><td>${badge(o.status)}</td></tr>`),{compact:true}):empty('Chưa có đơn hàng','Đơn mới sẽ xuất hiện tại đây.')}</section><section class="panel"><div class="panel-head"><div><h2>Nguyên liệu cần bổ sung</h2></div></div>${d.lowStockItems?.length?d.lowStockItems.slice(0,5).map(i=>`<div class="notice"><span class="notice-icon" aria-hidden="true">${icon('alert')}</span><div><strong>${e(i.name)}</strong><small>Còn ${number(i.availableStock??i.currentStock)} ${e(i.unit)} khả dụng · mức tối thiểu ${number(i.minStock)}</small></div></div>`).join(''):empty('Kho đang ổn định','Không có nguyên liệu dưới ngưỡng tối thiểu.')}</section></div>`);
 }
 function ordersPage() {
   serviceWorkspace?.destroy();
