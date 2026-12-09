@@ -109,3 +109,10 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
     `@dusko/ui/react/mount.js` / `dialog.jsx`. `mountReact` chịu được trang cũ đã ghi đè `innerHTML`.
   - CSS staff và admin sau build trùng từng byte với main (`apps/staff/src/styles.js` giữ thứ tự nạp cũ).
   - Ảnh design-system (đăng nhập, bàn, gọi món, bếp ở 1440/390) chỉ khác giờ "Lần cuối hh:mm:ss".
+- Bước 6a: khung admin bằng React (`apps/admin/src/AdminApp.jsx`): đăng nhập, màn tải/lỗi khởi động,
+  màn "Tài khoản vận hành", đầu trang (chi nhánh, ngày, chuông thông báo, menu tài khoản), thanh điều hướng
+  theo vai trò, ngăn kéo trên điện thoại (Escape, bấm nền, trả focus). `legacy-main.js` của admin thành
+  `admin-engine.js` (`createAdminEngine(ui)`): giữ dữ liệu, các trang và thao tác; thay vì ghi khung bằng
+  `innerHTML`, nó báo cho khung qua `ui` (`createShellStore`, commit đồng bộ). Trang chưa viết lại hiển thị
+  trong `<LegacyPage/>` (`#page`, React không quản nội dung bên trong). Đã bỏ `LegacyBoot` vì không app nào dùng.
+  CSS admin sau build trùng từng byte; ảnh design-system admin chỉ khác giờ đơn hàng.

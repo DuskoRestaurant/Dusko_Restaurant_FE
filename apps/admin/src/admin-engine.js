@@ -23,7 +23,8 @@ import { mountBackupAdmin, readBackupMonitor, clearBackupMonitor } from './backu
 import { watchChanges } from '@dusko/core/live-updates.js';
 import { sharedToast } from '@dusko/ui/components/toast.js';
 import { mountFpPipeline } from './fp-pipeline.js';
-import { mountLogin, staffUrl } from '@dusko/features/auth/app-entry.js';
+// Sign-in page styles (the page itself is React, LoginPage.jsx); imported here to keep the cascade order.
+import '@dusko/features/auth/app-entry.css';
 import './style.css';
 import './offline.css';
 import './management.css';
@@ -40,7 +41,6 @@ import '@dusko/ui/styles/font.css';
 import './forecast.css';
 import { kitchenControls, renderKitchenPanel, kitchenAgeText } from '@dusko/features/kitchen/kitchen-view.js';
 import { mountKitchenPolicy, readKitchenSchedule } from '@dusko/features/kitchen/kitchen-scheduling.js';
-import { navIcon } from '@dusko/ui/components/ui-icons.js';
 import { createReadCache } from '@dusko/core/read-cache.js';
 import { actionIcon, icon, enhanceTables, bindModuleMenus, rowMenu, searchField } from '@dusko/ui/components/module-kit.js';
 import '@dusko/ui/styles/foundation.css';
@@ -48,12 +48,10 @@ import './backup-status.css';
 import '@dusko/ui/components/admin-components.css';
 import '@dusko/ui/components/module-polish.css';
 
-// Vanilla app, started once by the React entry (main.jsx) until it is rewritten in React.
-let booted = false;
-export function bootLegacy() {
-if (booted) return;
-booted = true;
-const app = document.querySelector('#app');
+// Page engine of the management console: state, data reads, page renderers and actions.
+// The React shell (AdminApp.jsx) draws the frame (sign-in, header, sidebar, notices) and gives the
+// engine a `ui` to talk to it; pages not yet rewritten in React render into #page here (LegacyPage).
+export function createAdminEngine(ui) {
 bindModuleMenus();
 let serviceWorkspace;
 const catalogViews=new Map();
@@ -193,70 +191,25 @@ function busy(value) {
 }
 async function perform(work, success) { try { busy(true); const result=await work(); if(success) toast(success); return result; } catch(err) { toast(err.message, true); return null; } finally { busy(false); } }
 
-function navigationMarkup(){
-  const groups=[[null,['overview']],['Vận hành',['orders','receipts','kitchen','locations','catalog']],['Kho',['inventory']],['Khách hàng & ưu đãi',['customers','tiers','promotions','combos']],['Phân tích',['forecast','analytics','pipeline']],['Hệ thống',['users','backups']]];
-  // Flat groups with a small section label; every page stays one click away.
-  // Overview is a single page, so it sits on top without a label repeating its name.
-  return groups.map(([label,keys])=>{
-    const items=nav.filter(([key])=>keys.includes(key)&&allowedPages().includes(key));if(!items.length)return '';
-    return `<div class="nav-group" ${label?`role="group" aria-label="${label}"`:''}>${label?`<p class="nav-group-label">${label}</p>`:''}<div>${items.map(([key,title])=>`<button class="nav-item ${state.page===key?'active':''}" data-page="${key}" ${state.page===key?'aria-current="page"':''}><span class="nav-icon">${navIcon(key)}</span>${title}</button>`).join('')}</div></div>`;
-  }).join('');
-}
-const ROLE_LABELS={ADMIN:'Quản trị viên',MANAGER:'Quản lý',CASHIER:'Thu ngân',WAITER:'Phục vụ',CHEF:'Bếp'};
-// First and last word, e.g. "Nguyễn Văn Tòng" -> "NT".
-const initials=name=>{const parts=String(name||'').trim().split(/\s+/).filter(Boolean);return ((parts[0]?.[0]||'K')+(parts.length>1?parts.at(-1)[0]:'')).toUpperCase();};
-// Recent live notices for the header bell; the newest first, kept in memory only.
-const recentNotices=[];
-function rememberNotice(title,message){
-  recentNotices.unshift({title,message,at:new Date()});recentNotices.length=Math.min(recentNotices.length,8);
-  const bell=document.querySelector('[data-notice-bell]');if(bell){bell.dataset.unread='true';renderNoticeList();}
-}
-function renderNoticeList(){
-  const list=document.querySelector('[data-notice-list]');if(!list)return;
-  list.innerHTML=recentNotices.length?recentNotices.map(item=>`<li><strong>${e(item.title)}</strong>${item.message?`<span>${e(item.message)}</span>`:''}<small>${e(item.at.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}))}</small></li>`).join(''):'<li class="app-notice-empty">Chưa có thông báo mới</li>';
-}
+// Recent live notices for the header bell; the shell keeps the newest eight in memory.
+function rememberNotice(title,message){ ui.notice({title,message,at:new Date()}); }
 function shell() {
   if(!state.token||!state.user){showEntry();return;}
-  if(!canAccessManagement()){
-    serviceWorkspace?.destroy(); serviceWorkspace=null;
-    app.innerHTML = `<main class="entry-page"><section class="entry-form-panel"><div class="entry-form-box"><h2>Tài khoản vận hành</h2><p>Xin chào ${e(state.user.fullName)} (${e(state.user.role)}). Trang quản lý chỉ dành cho Quản trị viên và Quản lý. Vui lòng làm việc trên App nhân viên.</p><p><a class="btn" href="${e(staffUrl)}">Mở App nhân viên →</a></p><p><button class="btn secondary" data-action="logout">Đăng xuất</button></p></div></section></main>`;
-    return;
-  }
   serviceWorkspace?.destroy(); serviceWorkspace=null;
+  if(!canAccessManagement()){ ui.show('denied'); return; }
   if(!allowedPages().includes(state.page)) state.page=defaultPage();
-  const branchSelect=id=>canAdminister(state.user) ? `<select ${id?'id="branch" ':''}data-branch-select aria-label="Chi nhánh">${state.branches.map(b=>`<option value="${b.id}" ${b.id===state.branch?'selected':''}>${e(b.name)}</option>`).join('')}</select>` : `<span>${e(state.user?.branchName || state.branches.find(b=>b.id===state.branch)?.name || 'Chi nhánh')}</span>`;
-  app.innerHTML = `<div class="layout app-shell ${state.page==='orders'?'service-layout':''} ${state.user?'':'auth-layout'}"><header class="app-header"><button type="button" class="mobile-nav-toggle" data-navigation-toggle aria-expanded="false" aria-controls="management-sidebar" aria-label="Mở menu">${navIcon('menu')}</button><div class="brand"><span class="brand-logo"><img class="dusko-logo" src="/dusko-logo-v1.png" alt=""></span><div><strong>DUSKO</strong><small>Quản lý nhà hàng</small></div></div><div class="top-actions app-header-actions"><label class="branch-picker"><span class="ui-sr-only">Chi nhánh</span>${branchSelect(true)}</label><span class="date-pill">${new Intl.DateTimeFormat('vi-VN',{dateStyle:'medium'}).format(new Date())}</span><details class="app-notices"><summary class="app-icon-button" data-notice-bell aria-label="Thông báo">${navIcon('bell')}</summary><div class="app-popover"><strong>Thông báo</strong><ul data-notice-list></ul></div></details></div></header><div class="app-body"><aside class="sidebar" id="management-sidebar" data-nav-open="false"><label class="branch-picker sidebar-branch"><span>Chi nhánh</span>${branchSelect(false)}</label><nav id="management-navigation" aria-label="Điều hướng quản lý">${navigationMarkup()}<div class="nav-group"><div><a class="nav-item staff-entry-link" href="${e(staffUrl)}"><span class="nav-icon">${navIcon('staff')}</span>App nhân viên ↗</a></div></div></nav><button type="button" class="nav-item nav-logout" data-action="logout"><span class="nav-icon">${navIcon('logout')}</span>Đăng xuất</button></aside><div class="nav-scrim" data-nav-scrim hidden></div><main class="main"><div class="content"><div id="page"></div><footer class="app-footer">© ${new Date().getFullYear()} Dusko Restaurant</footer></div></main></div></div>`;
-  renderNoticeList();
-  app.querySelector('[data-notice-bell]')?.addEventListener('click',event=>{delete event.currentTarget.dataset.unread;});
-  document.querySelectorAll('[data-branch-select]').forEach(select=>select.addEventListener('change', ev=>{ state.branch=Number(ev.target.value); state.cart=[]; state.tableId=''; localStorage.setItem('dusko_branch',state.branch); document.querySelectorAll('[data-branch-select]').forEach(other=>{other.value=ev.target.value;}); loadPage(); }));
-  document.querySelectorAll('.sidebar [data-page]').forEach(el=>{el.addEventListener('click',()=>{goTo(el.dataset.page);});['pointerenter','focus','touchstart'].forEach(type=>el.addEventListener(type,()=>prefetchPage(el.dataset.page),{passive:true}));});
-  const navigationToggle = app.querySelector("[data-navigation-toggle]");
-  if (navigationToggle) navigationToggle.onclick = () => setNavigation(navigationToggle.getAttribute("aria-expanded") !== "true");
-  app.querySelector('[data-nav-scrim]')?.addEventListener('click',()=>setNavigation(false,{returnFocus:true}));
-  loginPanel();
+  ui.show('shell');
 }
 // Client-side navigation: keep the shell mounted, update the active item,
 // push the URL (back/forward work) and scroll only the content to the top.
 // Detail views of other modules use &id= (customers, promotions…).
 function pageUrl(page=state.page,backupId=state.backupId,detailId=state.detailId){const params=new URLSearchParams(location.search);params.set('page',page);if(page==='backups'&&backupId)params.set('backup',backupId);else params.delete('backup');if(page!=='backups'&&detailId)params.set('id',detailId);else params.delete('id');return '?'+params.toString()+location.hash;}
 function syncShell(){
-  const layout=app.querySelector('.app-shell');if(!layout)return false;
-  layout.classList.toggle('service-layout',state.page==='orders');
-  layout.querySelectorAll('.sidebar [data-page]').forEach(item=>{const active=item.dataset.page===state.page;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
-  setNavigation(false);
+  if(!ui.isShell())return false;
+  ui.update();
+  ui.setNavigation(false);
   return true;
 }
-// Phone drawer: the scrim, Escape and a tap outside close it; focus returns to the menu button.
-function setNavigation(open,{returnFocus=false}={}){
-  const toggle=document.querySelector('[data-navigation-toggle]'),sidebar=document.querySelector('.app-shell .sidebar'),scrim=document.querySelector('[data-nav-scrim]');
-  if(!toggle||!sidebar)return;
-  const wasOpen=toggle.getAttribute('aria-expanded')==='true';
-  toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Đóng menu':'Mở menu');
-  sidebar.dataset.navOpen=String(open);if(scrim)scrim.hidden=!open;
-  if(open&&!wasOpen)(sidebar.querySelector('.nav-item.active')||sidebar.querySelector('.nav-item'))?.focus({preventScroll:true});
-  if(!open&&wasOpen&&returnFocus)toggle.focus();
-}
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.querySelector('[data-navigation-toggle][aria-expanded="true"]'))setNavigation(false,{returnFocus:true});});
 function goTo(page,{push=true,backupId=null,detailId=null}={}){
   if(!state.user||!allowedPages().includes(page))page=defaultPage();
   if(page===state.page&&page==='backups'&&serviceWorkspace?.showDetail){state.backupId=backupId;if(push)history.pushState({page,backupId},'',pageUrl());serviceWorkspace.showDetail(backupId);window.scrollTo({top:0});return Promise.resolve();}
@@ -679,10 +632,11 @@ if(action==='receive-stock'||action==='adjust-stock') {
   if(action==='logout') signOut();
 }
 function signOut(message='') { clearBackupMonitor(); startSeq++; closeVnpayPayment?.(); stopLive?.(); stopLive=null; invalidateReads(); pipelineViews.clear(); state.token='';state.user=null;state.cart=[];state.data={};sessionStorage.removeItem('dusko_token');sessionStorage.removeItem('dusko_user');state.pageLoadSeq++;showEntry(typeof message==='string'?message:''); }
-function loginPanel() { document.querySelector('.avatar')?.remove(); if(state.user) document.querySelector('.top-actions')?.insertAdjacentHTML('beforeend',`<details class="account-menu user-chip"><summary aria-label="Tài khoản"><span class="avatar" aria-hidden="true">${e(initials(state.user.fullName))}</span><span class="user-chip-text"><strong>${e(state.user.fullName)}</strong><small>${e(ROLE_LABELS[state.user.role]||state.user.role)}</small></span></summary><div><strong>${e(state.user.fullName)}</strong><small>${e(ROLE_LABELS[state.user.role]||state.user.role)}</small>${canAdminister(state.user)?btn('Authenticator','mfa-settings','text'):''}${btn('Đổi mật khẩu','password','text')}${btn('Đăng xuất','logout','text')}</div></details>`); }
 function showEntry(message='') {
   serviceWorkspace?.destroy();serviceWorkspace=null;
-  mountLogin(app,{message,submit:async(username,password,progress)=>{
+  ui.show('login',{message});
+}
+async function login(username,password,progress=()=>{}){
     let result=await authenticatorLogin(api,username,password,progress);
     const accept=async session=>{if(!session?.token||!session.user)throw Error('Máy chủ chưa trả về phiên đăng nhập hợp lệ. Vui lòng thử lại.');state.token=session.token;state.user=session.user;await api('/api/auth/profile');};
     try{await accept(result);}catch(error){
@@ -694,8 +648,8 @@ function showEntry(message='') {
     }
     sessionStorage.setItem('dusko_token',result.token);sessionStorage.setItem('dusko_user',JSON.stringify(result.user));
     await start();
-  }});
 }
+function changeBranch(value){ state.branch=Number(value); state.cart=[]; state.tableId=''; localStorage.setItem('dusko_branch',state.branch); ui.update(); loadPage(); }
 // One delegated listener keeps controls working after each page is rendered.
 document.addEventListener('click', onClick);
 document.addEventListener('change',async ev=>{ if(ev.target.id==='kitchen-status') { state.kitchenStatus=ev.target.value; updateKitchenLive(); } if(ev.target.id==='kitchen-station') { state.kitchenStation=ev.target.value; updateKitchenLive(); } if(ev.target.id==='plan-date') { state.date=ev.target.value; loadPage(); } });
@@ -730,7 +684,7 @@ async function start() {
   const seq=++startSeq, token=state.token;
   stopLive?.();stopLive=null;invalidateReads();
   if(!state.user||!token){showEntry();return;}
-  app.innerHTML='<div class="loading" role="status">DUSKO · Đang tải không gian làm việc…</div>';
+  ui.show('loading');
   let revision;
   try {
     if(readBackupMonitor()){state.page='backups';shell();serviceWorkspace=mountBackupAdmin({root:document.querySelector('#page'),request:api,onAuthError:signOut});await serviceWorkspace.ready;return;}
@@ -773,10 +727,8 @@ async function start() {
   } catch(error) {
     if(seq!==startSeq||token!==state.token)return;
     if(error.status===401){signOut(error.message||'Phiên đăng nhập chưa được chấp nhận. Vui lòng đăng nhập lại.');return;}
-    app.innerHTML=`<div class="loading" role="alert">${e(error.message)} <button id="startup-retry" class="btn">Thử lại</button><button id="startup-logout" class="btn">Đăng xuất</button></div>`;
-    document.querySelector('#startup-retry').onclick=start;
-    document.querySelector('#startup-logout').onclick=signOut;
+    ui.show('startup-error',{message:error.message});
   }
 }
-start();
+return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user), goTo, prefetchPage, changeBranch, login, start, signOut: () => signOut() };
 }
