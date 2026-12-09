@@ -6,6 +6,10 @@ import { flushSync } from 'react-dom';
 import { navIcon } from '@dusko/ui/components/ui-icons.js';
 import { LoginPage } from '@dusko/features/auth/LoginPage.jsx';
 import { staffUrl } from '@dusko/features/auth/entry-urls.js';
+import { BusyButton } from './pages/kit.jsx';
+import { OverviewPage } from './pages/OverviewPage.jsx';
+import { OrdersPage } from './pages/OrdersPage.jsx';
+import { KitchenPage } from './pages/KitchenPage.jsx';
 
 const ROLE_LABELS = { ADMIN: 'Quản trị viên', MANAGER: 'Quản lý', CASHIER: 'Thu ngân', WAITER: 'Phục vụ', CHEF: 'Bếp' };
 // First and last word, e.g. "Nguyễn Văn Tòng" -> "NT".
@@ -18,7 +22,7 @@ const Svg = ({ html, as: Tag = 'span', ...props }) => <Tag {...props} dangerousl
  * into #page right after it asks for the shell (as it did when it wrote the shell itself).
  */
 export function createShellStore() {
-  let view = { screen: 'boot', message: '', key: 0, navOpen: false, returnFocus: false, notices: [], unread: false, version: 0 };
+  let view = { screen: 'boot', message: '', key: 0, page: null, busy: null, navOpen: false, returnFocus: false, notices: [], unread: false, version: 0 };
   const listeners = new Set();
   const emit = patch => { view = { ...view, ...patch, version: view.version + 1 }; flushSync(() => listeners.forEach(listener => listener())); };
   return {
@@ -30,12 +34,24 @@ export function createShellStore() {
     setNavigation(open, { returnFocus = false } = {}) { if (open !== view.navOpen) emit({ navOpen: open, returnFocus }); },
     notice(item) { emit({ notices: [item, ...view.notices].slice(0, 8), unread: view.screen === 'shell' ? true : view.unread }); },
     readNotices() { if (view.unread) emit({ unread: false }); },
+    /** null: the engine renders #page itself; a name: the React page of that name. */
+    page(name) { if (name !== view.page || name) emit({ page: name }); },
+    /** The React button whose action is running (Btn shows "Đang xử lý…"). */
+    busy(element) { if (element !== view.busy) emit({ busy: element }); },
   };
 }
 
 /** Host for a page the engine still renders as HTML: React owns the element, never its content. */
 export function LegacyPage() {
   return <div id="page" />;
+}
+
+const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage };
+/** #page with a React page, or the engine-owned LegacyPage. */
+function Page({ engine, view }) {
+  const Current = view.page && PAGES[view.page];
+  if (!Current) return <LegacyPage key="legacy" />;
+  return <BusyButton.Provider value={view.busy}><div id="page" key={view.page}><Current engine={engine} view={view} /></div></BusyButton.Provider>;
 }
 
 function BranchSelect({ engine, header }) {
@@ -130,7 +146,7 @@ function AdminShell({ engine, shell, view }) {
           <button type="button" className="nav-item nav-logout" data-action="logout"><Svg className="nav-icon" html={navIcon('logout')} />Đăng xuất</button>
         </aside>
         <div className="nav-scrim" data-nav-scrim="" hidden={!view.navOpen} onClick={() => shell.setNavigation(false, { returnFocus: true })} />
-        <main className="main"><div className="content"><LegacyPage /><footer className="app-footer">{`© ${new Date().getFullYear()} Dusko Restaurant`}</footer></div></main>
+        <main className="main"><div className="content"><Page engine={engine} view={view} /><footer className="app-footer">{`© ${new Date().getFullYear()} Dusko Restaurant`}</footer></div></main>
       </div>
     </div>
   );
