@@ -33,13 +33,13 @@ import { request, uploadProductImage, ApiError, money, number, dateTime, tomorro
 import { readQueue, saveQueue, pendingFor, applySyncResults } from './offline.js';
 import { locationsHtml, bindLocations, catalogHtml, numberField, recipeEntries } from './management.js';
 import { productPhoto } from '@dusko/features/service/product-photo.js';
-import { API_BASE } from '@dusko/core/api.js';
-import { createServiceWorkspace } from '@dusko/features/service/service-workspace.js';
+// Stylesheets of the React service and kitchen pages, imported here to keep the cascade order.
+import '@dusko/features/service/service-styles.js';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
 import { showQrPreview } from '@dusko/features/service/qr-preview.js';
 import '@dusko/ui/styles/font.css';
 import './forecast.css';
-import { kitchenControls, renderKitchenPanel, kitchenAgeText } from '@dusko/features/kitchen/kitchen-view.js';
+import '@dusko/features/kitchen/kitchen-view.js';
 import { mountKitchenPolicy, readKitchenSchedule } from '@dusko/features/kitchen/kitchen-scheduling.js';
 import { createReadCache } from '@dusko/core/read-cache.js';
 import { actionIcon, icon, enhanceTables, bindModuleMenus, rowMenu, searchField } from '@dusko/ui/components/module-kit.js';
@@ -78,7 +78,6 @@ const allowedPages = () => [...new Set(effectiveRoles(state.user).flatMap(role=>
 const defaultPage = () => allowedPages()[0] || 'overview';
 const statusLabel = { AWAITING_CONFIRMATION:'Chờ nhân viên xác nhận', PENDING:'Chờ thanh toán', PAID:'Đã thanh toán', CANCELLED:'Đã hủy', SCHEDULED:'Chờ nấu', COOKING:'Đang nấu', COMPLETED:'Hoàn thành' };
 const badge = s => statusBadge(statusLabel[s]||s,{tone:['PAID','COMPLETED','GOOD'].includes(s)?'success':['PENDING','SCHEDULED','WARNING'].includes(s)?'warning':['CANCELLED','FAILED'].includes(s)?'danger':s==='COOKING'?'info':'neutral',className:`badge ${String(s).toLowerCase()}`});
-const originBadge = order => order.dataOrigin==='SYNTHETIC'?'<span class="data-origin">Dữ liệu mô phỏng đồ án</span>':'';
 const empty = (title, detail) => `<div class="empty"><strong>${title}</strong><p>${detail}</p></div>`;
 const row = (cells) => `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
 // paged: client-side footer (rows per page, total, pagination); compact: two-line rows on phones.
@@ -181,13 +180,15 @@ function notifyLiveEvent(message) {
   if (message.action === 'order.created') rememberNotice('Có yêu cầu gọi món mới', name ? `Khách tại ${name} vừa gửi yêu cầu.` : 'Khách vừa gửi yêu cầu gọi món.');
 }
 let busyControls=[];
+// React keeps its own props on the element it rendered (pages rewritten in React).
+const reactProps=element=>{const key=Object.keys(element).find(name=>name.startsWith('__reactProps$'));return key?element[key]:null;};
 function busy(value) {
   state.loading=value;
   if(value){
     const active=document.activeElement;
-    busyControls=[...document.querySelectorAll('button[data-action]')].map(button=>({button,disabled:button.disabled,label:button.innerHTML,active:button===active}));
-    busyControls.forEach(({button,active})=>{button.disabled=true;if(active){button.textContent='Đang xử lý…';button.setAttribute('aria-busy','true');}});
-  }else{busyControls.forEach(({button,disabled,label,active})=>{button.disabled=disabled;if(active){button.innerHTML=label;button.removeAttribute('aria-busy');}});busyControls=[];}
+    busyControls=[...document.querySelectorAll('button[data-action]')].map(button=>({button,disabled:button.disabled,label:button.innerHTML,active:button===active,react:Boolean(reactProps(button))}));
+    busyControls.forEach(({button,active,react})=>{button.disabled=true;if(active){if(react)ui.busy(button);else{button.textContent='Đang xử lý…';button.setAttribute('aria-busy','true');}}});
+  }else{busyControls.forEach(({button,disabled,label,active,react})=>{button.disabled=react?Boolean(reactProps(button)?.disabled):disabled;if(active){if(react)ui.busy(null);else{button.innerHTML=label;button.removeAttribute('aria-busy');}}});busyControls=[];}
 }
 async function perform(work, success) { try { busy(true); const result=await work(); if(success) toast(success); return result; } catch(err) { toast(err.message, true); return null; } finally { busy(false); } }
 
@@ -235,7 +236,9 @@ function prefetchPage(page){
 let backupSnapshot=null;
 function prefetchBackups(){const token=state.token;if(backupSnapshot?.token===token&&backupSnapshot.pending)return backupSnapshot.pending;const pending=api('/api/admin/backups',{cache:'no-store'}).then(data=>{if(token===state.token)backupSnapshot={token,data,at:Date.now()};return data;}).catch(()=>{if(backupSnapshot?.pending===pending)backupSnapshot={...backupSnapshot,pending:null};return null;});backupSnapshot={...(backupSnapshot?.token===token?backupSnapshot:{}),token,pending};return pending;}
 function title(kicker, heading, text, tools='') { return `<div class="page-head"><div><h1>${heading}</h1>${text?`<p>${text}</p>`:''}</div><div class="head-tools">${tools}</div></div>`; }
-function render(html) { const page=document.querySelector('#page'); page.innerHTML=html; enhanceTables(page); }
+function render(html) { ui.page(null); const page=document.querySelector('#page'); page.innerHTML=html; enhanceTables(page); }
+// Pages rewritten in React (pages/*.jsx) read the engine state; the shell renders them in place of #page content.
+function showPage(name) { ui.page(name); }
 async function loadPage() {
   if(state.page==='catalog'&&document.querySelector('#menu-admin'))catalogView().scrollY=window.scrollY;
   const loadSeq=++state.pageLoadSeq,perfStart=performance.now();
@@ -292,83 +295,34 @@ async function workspaceRead(path,page,branch) {
   };
   return Object.fromEntries(await Promise.all(Object.entries(legacy[page]).map(async([key,url])=>[key,await api(url)])));
 }
-// "HD-CN01-20261209-0007" may wrap before the date, never inside the date or the number.
-const orderCodeParts=code=>{const text=String(code??''),match=text.match(/^(.*-)(\d{8}-\d+)$/);return match?`<span>${e(match[1])}</span><span>${e(match[2])}</span>`:e(text);};
-function overview() {
-  const {dashboard:d,orders,batches}=state.data;
-  render(title('TRUNG TÂM ĐIỀU HÀNH','Tổng quan vận hành','Doanh thu, đơn hàng, bếp và kho của chi nhánh trong ngày.',btn('Làm mới','reload','secondary'))+
-  metricGrid([
-    metricCard({label:'Doanh thu đơn tạo hôm nay',value:money(d.todayRevenue),description:`${number(d.totalOrdersCount)} đơn đã thanh toán · ngày tạo đơn UTC+7`,iconHtml:icon('wallet'),layout:'badge',tint:'teal'}),
-    metricCard({label:'Đơn chờ thanh toán',value:orders.filter(o=>o.status==='PENDING').length,description:'Cần thu ngân xử lý',iconHtml:icon('receipt'),layout:'badge',tone:'warning'}),
-    metricCard({label:'Mẻ bếp đang hoạt động',value:batches.length,description:`${batches.filter(b=>b.status==='SCHEDULED').length} chờ nấu · ${batches.filter(b=>b.status==='COOKING').length} đang nấu`,iconHtml:icon('chef'),layout:'badge',tone:'accent'}),
-    metricCard({label:'Nguyên liệu sắp hết',value:d.lowStockCount,description:'Dưới mức nhắc bổ sung',iconHtml:icon('alert'),layout:'badge',tone:'danger'})
-  ],{className:'overview-metrics'})+
-  `<div class="two-col"><section class="panel overview-recent"><div class="panel-head"><div><h2>Đơn hàng gần đây</h2></div>${btn('Xem tất cả →','goto-orders','text')}</div>${orders.length?table(['Mã đơn','Thời gian','Giá trị','Trạng thái'],orders.slice(0,5).map(o=>`<tr><td><span class="order-ref mod-code">${orderCodeParts(o.orderCode)}</span><span class="mod-mobile-only">${dateTime(o.createdAt)} · ${money(o.finalAmount)}</span></td><td class="mod-desktop-only">${dateTime(o.createdAt)}</td><td class="mod-desktop-only">${money(o.finalAmount)}</td><td>${badge(o.status)}</td></tr>`),{compact:true}):empty('Chưa có đơn hàng','Đơn mới sẽ xuất hiện tại đây.')}</section><section class="panel"><div class="panel-head"><div><h2>Nguyên liệu cần bổ sung</h2></div></div>${d.lowStockItems?.length?d.lowStockItems.slice(0,5).map(i=>`<div class="notice"><span class="notice-icon" aria-hidden="true">${icon('alert')}</span><div><strong>${e(i.name)}</strong><small>Còn ${number(i.availableStock??i.currentStock)} ${e(i.unit)} khả dụng · mức tối thiểu ${number(i.minStock)}</small></div></div>`).join(''):empty('Kho đang ổn định','Không có nguyên liệu dưới ngưỡng tối thiểu.')}</section></div>`);
-}
-function ordersPage() {
-  serviceWorkspace?.destroy();
-  legacyOrdersPage();
-  const page=document.querySelector('#page'),legacy=page.querySelector('.order-layout');
-  page.querySelector('.page-head')?.remove();
-  const heading=document.createElement('div');heading.className='service-page-heading';
-  heading.innerHTML='<div class="page-head"><h1>Phục vụ & thu ngân</h1></div>';page.prepend(heading);
-  const nav=document.createElement('div');nav.className='service-operation-tabs';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Công việc phục vụ và thu ngân');
-  const definitions=[['tables','Phục vụ tại bàn'],['takeaway','Tạo đơn mang đi'],['orders','Đơn mang đi & đơn cũ']];
-  nav.innerHTML=definitions.map(([id,label])=>'<button type="button" role="tab" id="service-section-'+id+'" data-service-section="'+id+'" aria-controls="service-panel-'+id+'">'+label+'</button>').join('');heading.after(nav);
-  const workspace=document.createElement('div');workspace.id='service-workspace';
-  const panels=definitions.map(([id])=>{const panel=document.createElement('section');panel.id='service-panel-'+id;panel.className='service-operation-panel';panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','service-section-'+id);page.append(panel);return panel;});
-  panels[0].append(workspace);panels[1].append(legacy.children[0]);panels[2].append(legacy.children[0]);legacy.remove();
-  const takeaway=panels[1].querySelector('.panel');
-  const compose=document.createElement('div');compose.className='takeaway-compose';
-  const menu=document.createElement('div');menu.className='takeaway-menu';
-  const basket=document.createElement('aside');basket.className='takeaway-summary';basket.setAttribute('aria-label','Đơn mang đi đang tạo');basket.innerHTML='<h3>Đơn đang tạo</h3>';
-  [...takeaway.children].filter(el=>!el.matches('.panel-head')).forEach(el=>{(el.matches('.cart,.cart-total,[data-action="create-order"]')?basket:menu).append(el);});const quantity=menu.querySelector('.inline-controls'),picker=menu.querySelector('.product-picker');if(quantity&&picker)menu.insertBefore(quantity,picker);compose.append(menu,basket);takeaway.append(compose);
-  const select=id=>{state.ordersTab=id;definitions.forEach(([key],index)=>{const active=key===id;panels[index].hidden=!active;const button=nav.querySelector('[data-service-section="'+key+'"]');button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;});};
-  nav.addEventListener('click',event=>{const button=event.target.closest('[data-service-section]');if(button)select(button.dataset.serviceSection);});
-  nav.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();let index=definitions.findIndex(([id])=>id===state.ordersTab);index=event.key==='Home'?0:event.key==='End'?definitions.length-1:(index+(event.key==='ArrowRight'?1:-1)+definitions.length)%definitions.length;select(definitions[index][0]);nav.querySelector('[aria-selected="true"]').focus();});
-  select(definitions.some(([id])=>id===state.ordersTab)?state.ordersTab:'tables');
-  serviceWorkspace=createServiceWorkspace({root:workspace,request:(path,options)=>api(path,{...options,cache:'no-store'}),branchId:state.branch,role:canAdminister(state.user)?'ADMIN':hasRole(state.user,['MANAGER'])?'MANAGER':state.user.role,userId:state.user.id,imageBase:API_BASE,initialData:{tables:state.data.tables,products:state.data.products}});
-}
-
-function updateTakeawayCart(){
-  const basket=document.querySelector('.takeaway-summary');if(!basket)return;
-  basket.querySelector('.cart').innerHTML=state.cart.length?state.cart.map((item,i)=>'<div class="cart-item"><div><strong>'+e(item.name)+'</strong><small>'+item.quantity+' × '+money(item.price)+(item.note?' · '+e(item.note):'')+'</small></div><span>'+money(item.price*item.quantity)+'</span><button data-action="remove-item" data-index="'+i+'" aria-label="Xóa món">×</button></div>').join(''):empty('Chưa chọn món','Thêm món để tạo đơn hàng.');
-  basket.querySelector('.cart-total strong').textContent=money(state.cart.reduce((sum,item)=>sum+item.price*item.quantity,0));basket.querySelector('[data-action=create-order]').disabled=!state.cart.length;
-}
+function overview() { showPage('overview'); }
+function ordersPage() { showPage('orders'); }
+function updateTakeawayCart(){ if(state.page==='orders') ui.update(); }
 async function refreshCounterOrders(branch){
   const orders=await api('/api/orders?branchId='+branch,{cache:'no-store'});
   if(state.page!=='orders'||state.branch!==branch)return;
-  state.data.orders=orders;const filter=document.querySelector('#order-filter')?.value;
-  const list=document.querySelector('#orders-list');if(list)list.innerHTML=orderCards(orders.filter(order=>!order.diningSessionId&&(!filter||order.status===filter)));
+  state.data.orders=orders;ui.update();
 }
-
-function legacyOrdersPage() {
- const {products,tables}=state.data; const orders=state.data.orders.filter(o=>!o.diningSessionId); const total=state.cart.reduce((s,x)=>s+x.price*x.quantity,0);
- const pending=pendingFor(readQueue(localStorage),state.user.id,state.branch);
- render(title('BÁN HÀNG','Đơn hàng','',btn('Làm mới','reload','secondary'))+
- `<div class="two-col order-layout"><section class="panel"><div class="panel-head"><div><h2>Tạo đơn mang đi</h2></div></div><div class="form-grid">${field('Loại đơn','<select id="table-id"><option value="">Mang đi</option></select>')}${field('Ghi chú món','<input id="item-note" placeholder="Ít cay, không hành…">')}</div>${field('Chọn món',`<select id="product-select"><option value="">Chọn món ăn</option>${products.filter(p=>p.isActive).map(p=>`<option value="${p.id}" ${p.canOrder===false?'disabled':''}>${e(p.name)} · ${money(p.sellingPrice)}${p.canOrder===false?' · '+e(p.availabilityReason):''}</option>`).join('')}</select>`)}<div class="product-picker">${products.filter(p=>p.isActive).map(p=>`<button type="button" class="product-choice" data-action="select-product" data-id="${p.id}" ${p.canOrder===false?'disabled':''}>${productPhoto(p)}<span><strong>${e(p.name)}</strong><small>${money(p.sellingPrice)}${p.canOrder===false?' · '+e(p.availabilityReason):''}</small></span></button>`).join('')}</div><div class="inline-controls">${field('Số lượng','<input id="qty" type="number" min="1" value="1">')}${btn('Thêm vào đơn','add-item','secondary')}</div><div class="cart">${state.cart.length?state.cart.map((item,i)=>`<div class="cart-item"><div><strong>${e(item.name)}</strong><small>${item.quantity} × ${money(item.price)}${item.note?` · ${e(item.note)}`:''}</small></div><span>${money(item.price*item.quantity)}</span><button data-action="remove-item" data-index="${i}" aria-label="Xóa món">×</button></div>`).join(''):empty('Chưa chọn món','Thêm món để tạo đơn hàng.')}</div><div class="cart-total"><span>Tổng thanh toán</span><strong>${money(total)}</strong></div>${btn('Tạo đơn hàng','create-order','primary',state.cart.length?'':'disabled')}</section><section class="panel"><div class="panel-head"><div><h2>Danh sách đơn</h2><p>${orders.length} đơn gần đây</p></div><select id="order-filter"><option value="">Tất cả</option><option value="PENDING">Chờ thanh toán</option><option value="PAID">Đã thanh toán</option></select></div>${pending.length?`<div class="offline-panel"><strong>${pending.length} đơn chờ đồng bộ</strong><p>Đơn đã lưu trên máy này. Kiểm tra trạng thái bàn và giá trước khi đồng bộ.</p>${btn('Đồng bộ đơn','sync-orders','secondary')}${pending.map(o=>`<div class="offline-item"><code>${e(o.id.slice(0,8))}</code> · ${o.items.length} món${o.error?` · <span>${e(o.error)}</span>`:''} ${btn('Xóa','remove-pending','text',`data-id="${e(o.id)}"`)}</div>`).join('')}</div>`:''}<div id="orders-list">${orderCards(orders)}</div></section></div>`);
- document.querySelector('#order-filter').addEventListener('change',ev=>document.querySelector('#orders-list').innerHTML=orderCards(orders.filter(o=>!ev.target.value||o.status===ev.target.value)));
+function addTakeawayItem({productId,quantity,note,tableId}){
+  const p=state.data.products.find(x=>x.id===productId && x.isActive);
+  if(!p||p.canOrder===false||!Number.isInteger(quantity)||quantity<1) return toast('Chọn món và số lượng hợp lệ.','warning');
+  state.tableId=tableId; state.cart.push({productId,name:p.name,price:p.sellingPrice,quantity,note}); updateTakeawayCart();
 }
-function orderCards(orders) { return orders.length?orders.map(o=>`<div class="order-card"><div class="order-top"><div><strong>${`<span class="order-ref" title="${e(o.orderCode)}">${e(String(o.orderCode).length>18?String(o.orderCode).slice(0,12)+"…":o.orderCode)}</span> ${originBadge(o)}`}</strong><small>${dateTime(o.createdAt)} ${o.table?.tableName?'· '+e(o.table.tableName):''}</small></div>${badge(o.status)}</div><div class="order-items">${o.items.map(i=>`${i.quantity} × ${e(i.product?.name || `Món #${i.productId}`)}`).join(' · ')}</div><div class="order-bottom"><strong>${money(o.finalAmount)}</strong>${o.status==='PENDING'&&access(['ADMIN','MANAGER','CASHIER'])?`<div class="pay-controls"><select id="pay-${o.id}"><option value="CASH">Tiền mặt</option><option value="QR_BANKING">VNPay</option><option value="POS_CARD">Thẻ POS</option></select>${btn('Thanh toán','pay','small',`data-id="${e(o.id)}"`)}</div>`:o.status==='PAID'&&access(['ADMIN','MANAGER','CASHIER'])?btn('Xem hóa đơn','receipt','small',`data-id="${e(o.id)}" ${o.diningSessionId?`data-session="${e(o.diningSessionId)}"`:""}`):''}</div></div>`).join(''):empty('Chưa có đơn hàng','Tạo đơn ở biểu mẫu bên trái.'); }
-function kitchen() {
-  render(title('','Màn hình bếp','Mẻ chờ nấu và đang nấu theo trạm, cập nhật trực tiếp.',btn('Toàn màn hình','kitchen-fullscreen','secondary')+btn('Làm mới','reload','secondary'))+'<div id="kitchen-policy"></div>'+kitchenControls(state.kitchenStatus,state.kitchenStation));
-  if (access(['ADMIN','MANAGER'])) {
-    serviceWorkspace = mountKitchenPolicy({
-      root: document.querySelector('#kitchen-policy'), request: api, branchId: state.branch,
-      getBatches: () => state.data.batches || [],
-      onSaved: () => {
-        state.data.kitchenSchedule = null;
-        updateKitchenLive();
-        void refreshKitchen();
-      },
-    });
-  }
-  updateKitchenLive();
+function removeTakeawayItem(index){ state.cart.splice(index,1); updateTakeawayCart(); }
+function kitchen() { showPage('kitchen'); }
+// Kitchen targets and capacity (still a vanilla form) inside the React kitchen page.
+function mountPolicy(root){
+  return mountKitchenPolicy({
+    root, request: api, branchId: state.branch,
+    getBatches: () => state.data.batches || [],
+    onSaved: () => {
+      state.data.kitchenSchedule = null;
+      updateKitchenLive();
+      void refreshKitchen();
+    },
+  });
 }
-function updateKitchenLive() {
-  const root=document.querySelector('#kds-live');if(!root)return;
-  renderKitchenPanel(root,{batches:state.data.batches||[],status:state.kitchenStatus,station:state.kitchenStation,updated:state.kitchenLastUpdated,schedule:state.data.kitchenSchedule,dispatch:state.data.kitchenDispatch,error:state.kitchenError});
-}
+function updateKitchenLive() { if(state.page==='kitchen') ui.update(); }
 function inventory() {
   const number=value=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3}).format(Number(value)||0);
   const items=state.data.ingredients, plan=state.data.plan;
@@ -582,9 +536,6 @@ async function onClick(ev) {
   if(action==='qr-revoke') { if(!access(['ADMIN','MANAGER'])||!await confirmDialog({title:'Khóa mã QR?',message:'Khách sẽ không thể mở thực đơn từ mã QR hiện tại. Bạn có thể cấp mã mới sau đó.',details:qrDetails(id),confirmLabel:'Khóa QR',danger:true})) return; const result=await perform(()=>api(`/api/catalog/branches/${state.branch}/tables/${id}/qr`,{method:'DELETE'}),'Đã khóa QR.'); if(result) loadPage(); return; }
   if(action==='goto-backups' && canAdminister(state.user)) return goTo('backups');
   if(action==='goto-orders') return goTo('orders');
-  if(action==='select-product') { const select=document.querySelector('#product-select'); if(select) select.value=id; document.querySelectorAll('.product-choice').forEach(card=>card.classList.toggle('selected',card.dataset.id===id)); return; }
-  if(action==='add-item') { const id=Number(document.querySelector('#product-select').value), qty=Number(document.querySelector('#qty').value), p=state.data.products.find(x=>x.id===id && x.isActive); if(!p||p.canOrder===false||!Number.isInteger(qty)||qty<1) return toast('Chọn món và số lượng hợp lệ.','warning'); const note=document.querySelector('#item-note').value.trim(); state.tableId=document.querySelector('#table-id').value; state.cart.push({productId:id,name:p.name,price:p.sellingPrice,quantity:qty,note}); return updateTakeawayCart(); }
-  if(action==='remove-item') { state.cart.splice(Number(target.dataset.index),1); return updateTakeawayCart(); }
   if(action==='create-order') { if(!state.cart.length) return; const tableId=Number(document.querySelector('#table-id').value)||undefined; const order={id:crypto.randomUUID(),userId:state.user.id,branchId:state.branch,...(tableId?{tableId}:{}),items:state.cart.map(({productId,price,quantity,note})=>({productId,price,quantity,note}))}; busy(true); try { if(navigator.onLine===false) throw new TypeError('Mất kết nối'); await api('/api/orders',{method:'POST',body:order}); state.cart=[]; state.tableId=''; toast('Đơn hàng đã được ghi nhận.',false,'Đã tạo đơn hàng'); updateTakeawayCart(); try{await refreshCounterOrders(order.branchId);}catch{toast('Chưa cập nhật được danh sách đơn; nhấn Làm mới để tải lại.','warning','Đã tạo đơn hàng');} } catch(err) { if(!(err instanceof ApiError) && err instanceof TypeError) { try { const queue=readQueue(localStorage); saveQueue(localStorage,[...queue,order]); state.cart=[]; state.tableId=''; toast('Đơn sẽ được đồng bộ khi có mạng.','info','Đã lưu đơn trên máy'); ordersPage(); } catch(storageError) { toast(storageError.message,true,'Không thể lưu đơn offline'); } } else toast(err.message,true); } finally { busy(false);updateTakeawayCart(); } return; }
   if(action==='sync-orders') { const queue=readQueue(localStorage), pending=pendingFor(queue,state.user.id,state.branch).slice(0,100); if(!pending.length) return; const result=await perform(()=>api('/api/orders/sync-offline',{method:'POST',body:{orders:pending.map(({userId,error,...order})=>order)}})); if(result) { saveQueue(localStorage,applySyncResults(queue,result.details||[])); toast(`Đồng bộ ${result.syncedCount||0} đơn, ${result.duplicateCount||0} đơn đã tồn tại, ${result.failedCount||0} đơn lỗi.`,result.failedCount?'warning':false,result.failedCount?'Đồng bộ chưa hoàn tất':'Đồng bộ đơn thành công'); loadPage(); } return; }
   if(action==='remove-pending') { const queued=readQueue(localStorage).find(o=>o.id===id&&o.userId===state.user.id); if(!await confirmDialog({title:'Xóa đơn chờ đồng bộ?',message:'Đơn này sẽ bị xóa khỏi hàng đợi trên trình duyệt hiện tại.',details:queued?[['Số món',String(queued.items.reduce((sum,item)=>sum+item.quantity,0))],['Tạm tính',money(queued.items.reduce((sum,item)=>sum+item.price*item.quantity,0))]]:[],confirmLabel:'Xóa đơn',danger:true})) return; saveQueue(localStorage,readQueue(localStorage).filter(o=>o.id!==id || o.userId!==state.user.id)); return ordersPage(); }
@@ -654,7 +605,6 @@ function changeBranch(value){ state.branch=Number(value); state.cart=[]; state.t
 document.addEventListener('click', onClick);
 document.addEventListener('change',async ev=>{ if(ev.target.id==='kitchen-status') { state.kitchenStatus=ev.target.value; updateKitchenLive(); } if(ev.target.id==='kitchen-station') { state.kitchenStation=ev.target.value; updateKitchenLive(); } if(ev.target.id==='plan-date') { state.date=ev.target.value; loadPage(); } });
 window.addEventListener('online',()=>{ if(state.user && state.page==='orders' && pendingFor(readQueue(localStorage),state.user.id,state.branch).length) toast('Bạn có thể đồng bộ đơn đang chờ.','info','Đã có mạng'); });
-setInterval(()=>{ document.querySelectorAll('[data-kitchen-time]').forEach(el=>{el.textContent=kitchenAgeText(Math.max(0,Date.now()-new Date(el.dataset.kitchenTime).getTime()));}); },1000);
 let kitchenRefreshId = 0;
 async function refreshKitchen(strict = false, initialBatches) {
   const branch = state.branch, token = state.token, pageLoad = state.pageLoadSeq;
@@ -730,5 +680,6 @@ async function start() {
     ui.show('startup-error',{message:error.message});
   }
 }
-return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user), goTo, prefetchPage, changeBranch, login, start, signOut: () => signOut() };
+return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user), access, goTo, prefetchPage, changeBranch, login, start, signOut: () => signOut(),
+  api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem };
 }

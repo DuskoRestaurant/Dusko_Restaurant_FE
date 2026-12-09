@@ -116,3 +116,14 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   `innerHTML`, nó báo cho khung qua `ui` (`createShellStore`, commit đồng bộ). Trang chưa viết lại hiển thị
   trong `<LegacyPage/>` (`#page`, React không quản nội dung bên trong). Đã bỏ `LegacyBoot` vì không app nào dùng.
   CSS admin sau build trùng từng byte; ảnh design-system admin chỉ khác giờ đơn hàng.
+- Bước 6b: trang Tổng quan, Phục vụ & thu ngân, Màn hình bếp của admin viết bằng React
+  (`apps/admin/src/pages/OverviewPage.jsx`, `OrdersPage.jsx`, `KitchenPage.jsx`, khối dùng chung `pages/kit.jsx`).
+  - Engine giữ dữ liệu và thao tác (thanh toán, hóa đơn, tạo đơn, đồng bộ offline, bắt đầu/xong mẻ, làm mới) qua
+    `data-action` như cũ; khi dữ liệu đổi, engine gọi `ui.update()` thay vì tự ghi DOM. `render(html)` của engine chuyển
+    `#page` về `LegacyPage`; `showPage(name)` hiện trang React.
+  - Nút đang xử lý: `busy()` của engine không sửa chữ trong nút do React vẽ nữa mà báo `ui.busy(nút)`; `Btn` tự hiện
+    "Đang xử lý…". Phần "Mục tiêu và năng lực bếp" vẫn là form vanilla gắn trong trang React (`mountPolicy`).
+  - Workspace phục vụ tại bàn dùng thẳng `ServiceWorkspace` + `createServiceStore`. Thời gian chờ của mẻ bếp tự đếm
+    trong component `Age` (bỏ vòng lặp `setInterval` toàn trang của engine).
+  - CSS admin vẫn trùng từng byte; 54 ảnh (service-layout, operations-layout/workflows, visual-baseline) giống bản cũ
+    trừ giờ hiển thị.
