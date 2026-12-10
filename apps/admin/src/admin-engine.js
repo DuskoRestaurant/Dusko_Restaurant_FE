@@ -9,7 +9,8 @@ import {effectiveRoles,hasRole,canAdminister} from '@dusko/core/permissions.js';
 import '@dusko/features/receipt/ReceiptManager.jsx';
 import '@dusko/ui/styles/tokens.css';
 import {authenticatorLogin,reconfigureAuthenticator,clearTrustedDevice} from '@dusko/features/auth/mfa-login.js';
-import {showAiActionResult,ingredientPlanMarkup} from './ai-workflow.js';
+import { createElement } from 'react';
+import { IngredientPlan, openAiActionDialog, openFormDialog, openInventoryImportDialog, openRecipeDialog } from './dialogs.jsx';
 import {openReceipt} from '@dusko/features/receipt/receipt.js';
 import { showVnpayPayment } from '@dusko/features/service/vnpay-payment.js';
 import { passwordDialog } from '@dusko/features/auth/accounts.js';
@@ -27,9 +28,9 @@ import './style.css';
 import './offline.css';
 import './management.css';
 import './management-workflows.css';
-import { request, uploadProductImage, ApiError, money, number, dateTime, tomorrow, escapeHtml as e } from '@dusko/core/api.js';
+import { request, uploadProductImage, ApiError, money, number, dateTime, tomorrow } from '@dusko/core/api.js';
 import { readQueue, saveQueue, pendingFor, applySyncResults } from './offline.js';
-import { numberField, recipeEntries } from './management.js';
+import { numberField } from './management.js';
 // Stylesheets of the React service and kitchen pages, imported here to keep the cascade order.
 import '@dusko/features/service/service-styles.js';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
@@ -39,7 +40,7 @@ import './forecast.css';
 import '@dusko/features/kitchen/kitchen-view.js';
 import { mountKitchenPolicy, readKitchenSchedule } from '@dusko/features/kitchen/kitchen-scheduling.js';
 import { createReadCache } from '@dusko/core/read-cache.js';
-import { actionIcon, icon } from '@dusko/ui/components/module-kit.js';
+import '@dusko/ui/components/module-kit.js';
 import '@dusko/ui/styles/foundation.css';
 import './backup-status.css';
 import '@dusko/ui/components/admin-components.css';
@@ -74,7 +75,6 @@ const canAccessManagement = () => canAccessManagementFn(state.user);
 const allowedPages = () => [...new Set(effectiveRoles(state.user).flatMap(role=>pages[role]||[]))];
 const defaultPage = () => allowedPages()[0] || 'overview';
 // Header and toolbar buttons get an icon chosen from their action (refresh, add, export…).
-const btn = (label, action, kind='primary', extra='') => { const name=['primary','secondary'].includes(kind)?actionIcon(action):''; return `<button class="btn ${kind}" data-action="${action}" ${extra}>${name?`<span class="btn-icon">${icon(name)}</span>`:''}${label}</button>`; };
 const access = roles => !roles || !!state.user && hasRole(state.user,roles);
 
 function showDataNotice(text = 'Cập nhật để xem thay đổi.', tone = 'info', heading = 'Có dữ liệu mới') {
@@ -114,33 +114,6 @@ async function api(path, options = {}) {
   return reads.read(`${token}:${path}`, execute, volatile ? { ttl: 3000, maxAge: 15000 } : undefined);
 }
 const toasts = sharedToast();
-/**
- * Open a modal as a native <dialog>.
- *
- * The console's three form modals used to be a positioned <div> with
- * role="dialog" aria-modal="true", which promised inertness the markup never
- * delivered: Tab walked straight out into the page behind, focus was not
- * restored on close, and Escape was hand-rolled (and missing entirely on the
- * recipe dialog). showModal() provides the focus trap, Escape handling and focus
- * restoration natively, matching the seven dialogs that already use it.
- */
-function openModal(html, { className = '', label } = {}) {
-  document.querySelector('.modal-wrap')?.close();
-  const dialog = document.createElement('dialog');
-  dialog.className = `modal-wrap${className ? ` ${className}` : ''}`;
-  if (label) dialog.setAttribute('aria-label', label);
-  dialog.innerHTML = html;
-  dialog.addEventListener('close', () => dialog.remove(), { once: true });
-  document.body.append(dialog);
-  dialog.showModal();
-  return dialog;
-}
-function closeModal(dialog) { if (dialog?.open) dialog.close(); }
-// Clicking the dimmed area dismisses, matching the previous overlay behaviour.
-document.addEventListener('click', event => {
-  const dialog = event.target?.closest?.('dialog.modal-wrap');
-  if (dialog && event.target === dialog) dialog.close();
-});
 // Action feedback routes through the shared toast so it is announced by a live
 // region like every other notice. It previously built a bare `.toast` div with
 // no role, which screen readers silently ignored.
@@ -320,50 +293,7 @@ function mountPolicy(root){
 function updateKitchenLive() { if(state.page==='kitchen') ui.update(); }
 function inventory() { showPage('inventory'); }
 function openInventoryImport() {
-  const ingredients=state.data.ingredients||[];
-  document.querySelector('.modal-wrap')?.remove();
-  const wrap=openModal(`<section class="modal wide inventory-excel-modal"><button class="modal-close" type="button" aria-label="Đóng">×</button><h2>Nhập dữ liệu kho từ Excel</h2><p>Tối đa 500 dòng · .xlsx · 10 MB</p><div class="inventory-template-actions">${btn('Tải mẫu Excel có dữ liệu kho','inventory-template','secondary')}</div><div class="excel-form"><label class="field"><span>Thao tác</span><select id="inventory-import-mode"><option value="RECEIVE">Nhập hàng vừa giao · cộng vào số đang có</option><option value="COUNT">Đếm kho · thay bằng tổng số đang có</option></select></label><label class="field"><span>Chọn file Excel (.xlsx)</span><input id="inventory-excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><p class="form-help">Dùng sheet “Nhap hang” hoặc “Dem kho” tương ứng. Không sửa mã nguyên liệu trong mẫu.</p></div><div id="inventory-excel-preview" aria-live="polite"></div></section>`, {className:'inventory-excel-wrap', label:'Nhập kho từ Excel'});
-  const close=()=>closeModal(wrap);wrap.querySelector('.modal-close').onclick=close;
-  // Preserve the old rule: a save in flight must not be dismissed.
-  wrap.addEventListener('cancel',event=>{if(wrap.querySelector('#inventory-excel-submit:disabled'))event.preventDefault();});
-
-  const modeEl=wrap.querySelector('#inventory-import-mode'),fileEl=wrap.querySelector('#inventory-excel-file'),previewEl=wrap.querySelector('#inventory-excel-preview');
-  let excelToolsPromise;
-  const loadExcelTools=()=>excelToolsPromise||(excelToolsPromise=import('./inventory-excel.js'));
-  let parsed=null, parsedFile=null, parsedMode=null, importId=null, saving=false;
-  wrap.querySelectorAll('[data-action="inventory-template"]').forEach(button=>button.addEventListener('click',async()=>{
-    try { button.disabled=true;const {buildInventoryTemplate}=await loadExcelTools();const data=await buildInventoryTemplate(ingredients);const blob=new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='Dusko_Mau_Nhap_Kho.xlsx';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
-    catch(error){toast(error.message,true,'Không tạo được mẫu Excel');}finally{button.disabled=false;}
-  }));
-  const showPreview=async()=>{
-    const file=fileEl.files?.[0];if(!file)return;
-    parsed=null;parsedFile=file;parsedMode=modeEl.value;importId=crypto.randomUUID();
-    previewEl.innerHTML='<p class="excel-loading">Đang đọc và kiểm tra file…</p>';
-    try {
-      const {parseInventoryWorkbook}=await loadExcelTools();const result=await parseInventoryWorkbook(file,parsedMode,ingredients);parsed=result;
-      const action=parsedMode==='RECEIVE'?'cộng thêm vào kho':'ghi đè số hiện tại bằng tổng đã đếm';
-      const summary=`<div class="excel-preview-summary ${result.errors.length?'has-errors':''}"><strong>${result.errors.length?'Chưa thể nhập file':`${result.rows.length} dòng sẵn sàng`}</strong><p>${e(file.name)} · ${result.blankRows} dòng trống được bỏ qua. Thao tác sẽ ${action}.</p>${result.rows.length?`<ul>${result.rows.slice(0,8).map(row=>`<li><span>${e(row.name)}</span><strong>${new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3}).format(row.quantity)} ${e(row.unit)}</strong></li>`).join('')}${result.rows.length>8?`<li class="muted">và ${result.rows.length-8} dòng khác</li>`:''}</ul>`:''}${result.errors.length?`<div class="excel-errors"><strong>Sửa các dòng này trong Excel rồi chọn lại file:</strong><ul>${result.errors.slice(0,8).map(error=>`<li>${e(error)}</li>`).join('')}</ul>${result.errors.length>8?`<p>Còn ${result.errors.length-8} lỗi khác.</p>`:''}</div>`:''}</div><button id="inventory-excel-submit" class="btn" ${result.errors.length||!result.rows.length?'disabled':''}>${parsedMode==='RECEIVE'?`Cộng ${result.rows.length} dòng vào kho`:`Cập nhật ${result.rows.length} số đếm`}</button>`;
-      previewEl.innerHTML=summary;
-      previewEl.querySelector('#inventory-excel-submit')?.addEventListener('click',async event=>{
-        if(saving||!parsed||parsed.errors.length)return;
-        const mode=parsedMode,rows=parsed.rows.map(({code,quantity,note})=>({code,quantity,note}));
-        const accepted=await confirmDialog({title:mode==='RECEIVE'?'Nhập hàng từ Excel?':'Cập nhật tồn theo file đếm?',message:mode==='RECEIVE'?`${rows.length} dòng sẽ được cộng vào tồn hiện tại. Kiểm tra số lượng và phiếu giao trước khi tiếp tục.`:`${rows.length} dòng sẽ thay số tồn hiện tại bằng số đếm trong file. Các dòng trống sẽ được giữ nguyên.`,details:[['Tệp',parsedFile?.name||'—'],['Số dòng',String(rows.length)],['Thao tác',mode==='RECEIVE'?'Cộng vào tồn hiện tại':'Thay bằng số đã đếm']],confirmLabel:mode==='RECEIVE'?'Cộng hàng vào kho':'Cập nhật số đếm',danger:mode==='COUNT'});
-        if(!accepted)return;
-        saving=true;event.currentTarget.disabled=true;event.currentTarget.textContent='Đang lưu…';
-        try {
-          const result=await api('/api/inventory/import',{method:'POST',body:{mode,rows,importId}});
-          toast(result.alreadyImported?'File này đã được nhập trước đó; không ghi trùng.':`Đã ${mode==='RECEIVE'?'cộng':'cập nhật'} ${result.importedCount} nguyên liệu.`,result.alreadyImported?'info':false,result.alreadyImported?'File đã được nhập':'Nhập kho thành công');
-          close();
-          await loadPage();
-        } catch(error) {
-          const message=document.createElement('p');message.className='excel-errors';message.textContent=error.message;previewEl.append(message);
-          event.currentTarget.disabled=false;event.currentTarget.textContent=mode==='RECEIVE'?`Cộng ${rows.length} dòng vào kho`:`Cập nhật ${rows.length} số đếm`;
-        } finally { saving=false; }
-      });
-    } catch(error) { previewEl.innerHTML=`<p class="excel-errors">${e(error.message)}</p>`; }
-  };
-  fileEl.addEventListener('change',showPreview);
-  modeEl.addEventListener('change',()=>{if(fileEl.files?.[0])showPreview();});
+  openInventoryImportDialog({ingredients:state.data.ingredients||[],request:api,toast,onSaved:()=>loadPage()});
 }
 function captureAiInputs() {
   state.aiAnalysis ||= {};
@@ -415,12 +345,7 @@ function locations() { showPage('locations'); }
 function catalog() { showPage('catalog'); requestAnimationFrame(()=>window.scrollTo({top:catalogView().scrollY||0})); }
 
 function formModal(heading, fields, submit, {description='',submitLabel='Lưu'}={}) {
-  document.querySelector('.modal-wrap')?.remove();
-  const wrap=openModal(`<div class="modal wide"><button class="modal-close" type="button" aria-label="Đóng">×</button><h2>${e(heading)}</h2>${description?`<p class="form-help">${e(description)}</p>`:''}<form class="manage-form">${fields.map(f=>`<label class="${f.type==='checkbox'?'check-field':''}"><span>${e(f.label)}</span>${f.type==='checkbox'?`<input name="${f.key}" type="checkbox" ${f.value?'checked':''}>`:f.options?`<select name="${f.key}">${f.options.map(o=>`<option value="${e(o.value)}" ${String(o.value)===String(f.value)?'selected':''}>${e(o.label)}</option>`).join('')}</select>`:`<input name="${f.key}" type="${f.type||'text'}" ${f.type==='file'?'accept="image/jpeg,image/png,image/webp"':`value="${e(f.value??'')}"`} ${f.required?'required':''} ${f.min!==undefined?`min="${f.min}"`:''} ${f.step?`step="${f.step}"`:''}>`}</label>`).join('')}<p class="form-error" role="alert" hidden></p><button type="submit" class="btn">${e(submitLabel)}</button></form></div>`, {label:e(heading)});
-  wrap.querySelector('.modal-close').onclick=()=>closeModal(wrap);
-  // Preserve the old rule: a save in flight must not be dismissed.
-  wrap.addEventListener('cancel',event=>{if(wrap.querySelector('button[type=submit]')?.disabled)event.preventDefault();});
-  wrap.querySelector('form').onsubmit=async ev=>{ev.preventDefault(); const form=ev.currentTarget, values=Object.fromEntries(new FormData(form)); form.querySelector('button[type="submit"]').disabled=true; try { const result=await submit(values); if(result!==null) { closeModal(wrap); toast('Đã lưu thay đổi.'); if(state.page==='locations') {state.branches=await api('/api/catalog/branches'); shell();} await loadPage(); } } catch(err) { const error=form.querySelector('.form-error');error.textContent=err.message;error.hidden=false;error.scrollIntoView({block:'nearest'}); } finally {form.querySelector('button[type="submit"]').disabled=false;} };
+  openFormDialog(heading, fields, submit, { description, submitLabel, onSaved: async () => { toast('Đã lưu thay đổi.'); if(state.page==='locations') {state.branches=await api('/api/catalog/branches'); shell();} await loadPage(); } });
 }
 const f=(key,label,value='',more={})=>({key,label,value,...more});
 const textValue=(value,label)=>{const s=String(value||'').trim(); if(!s) throw new Error(`${label} không được để trống.`); return s;};
@@ -433,20 +358,7 @@ const ingredientFields=i=>[...(i?[]:[f('code','Mã nguyên liệu','',{required:
 
 async function openRecipe(product) {
   const [recipe,ingredients]=await Promise.all([api(`/api/catalog/products/${product.id}/recipe`),api('/api/inventory/ingredients')]);
-  const editable=access(['ADMIN']);
-  const options='<option value="">Chọn nguyên liệu</option>'+ingredients.map(i=>`<option value="${i.id}">${e(i.name)} (${e(i.unit)})</option>`).join('');
-  const recipeRow=r=>`<div class="recipe-row"><label>Nguyên liệu<select class="recipe-ingredient" ${editable?'':'disabled'}>${options}</select></label><label>Lượng cho 1 suất<input class="recipe-quantity" type="number" min="0.001" step="any" placeholder="Nhập định lượng" value="${e(r?.quantity??'')}" ${editable?'':'disabled'}></label><label>Hao hụt (%)<input class="recipe-waste" type="number" min="0" max="99.9" step="any" value="${e(r?Number((r.wasteRate*100).toFixed(6)):0)}" ${editable?'':'disabled'}></label>${editable?'<button type="button" class="btn text recipe-remove">Xóa</button>':''}<small class="recipe-preview"></small></div>`;
-  const wrap=openModal(`<div class="modal wide"><button class="modal-close" type="button" aria-label="Đóng">×</button><h2>Định lượng · ${e(product.name)}</h2><p class="form-help">Định lượng cho <strong>1 suất</strong> · Đơn vị kho · Hao hụt (%)</p>${!ingredients.length?'<p>Chưa có nguyên liệu. Thêm nguyên liệu trong Kho trước khi cấu hình món.</p>':''}<div id="recipe-rows">${recipe.length?recipe.map(recipeRow).join(''):ingredients.length?recipeRow(null):''}</div><p class="form-error" role="alert" hidden></p>${editable&&ingredients.length?`${btn('Thêm nguyên liệu','recipe-add','secondary')} ${btn('Lưu định lượng','recipe-save')}`:''}</div>`, {label:`Định lượng ${product.name}`});
-  wrap.querySelectorAll('.recipe-ingredient').forEach((select,index)=>select.value=String(recipe[index]?.ingredientId||''));
-  const preview=()=>wrap.querySelectorAll('.recipe-row').forEach(row=>{const i=ingredients.find(i=>i.id===Number(row.querySelector('select').value));const q=Number(row.querySelector('.recipe-quantity').value),w=Number(row.querySelector('.recipe-waste').value);row.querySelector('.recipe-preview').textContent=i&&q>0&&w>=0&&w<100?`Kho cần ${(q/(1-w/100)).toLocaleString('vi-VN',{maximumFractionDigits:3})} ${i.unit} cho mỗi suất, đã tính hao hụt.`:'Chọn nguyên liệu và nhập định lượng thực tế.';});preview();wrap.oninput=preview;wrap.onchange=preview;
-  wrap.onclick=async ev=>{
-    if(ev.target===wrap||ev.target.closest('.modal-close')){closeModal(wrap);return;}
-    if(ev.target.closest('.recipe-remove')){ev.target.closest('.recipe-row').remove();return;}
-    if(ev.target.closest('[data-action="recipe-add"]')){wrap.querySelector('#recipe-rows').insertAdjacentHTML('beforeend',recipeRow(null));preview();return;}
-    const save=ev.target.closest('[data-action="recipe-save"]');if(!save||save.disabled)return;save.disabled=true;
-    try{const items=recipeEntries([...wrap.querySelectorAll('.recipe-row')].map(row=>({ingredientId:row.querySelector('select').value,quantity:row.querySelector('.recipe-quantity').value,wasteRate:Number(row.querySelector('.recipe-waste').value)/100})));await api(`/api/catalog/products/${product.id}/recipe`,{method:'PUT',body:{items}});closeModal(wrap);toast('Đã lưu định lượng. Thực đơn và kho đã được cập nhật.');await loadPage();}
-    catch(err){const error=wrap.querySelector('.form-error');error.textContent=err.message;error.hidden=false;}finally{save.disabled=false;}
-  };
+  openRecipeDialog({product,recipe,ingredients,editable:access(['ADMIN']),request:api,onSaved:async()=>{toast('Đã lưu định lượng. Thực đơn và kho đã được cập nhật.');await loadPage();}});
 }
 
 // Details shown in the QR reissue / revoke confirmation.
@@ -509,7 +421,7 @@ if(action==='receive-stock'||action==='adjust-stock') {
     const forecastRunId=state.data.forecast?.[0]?.runId;
     if(!forecastRunId||state.data.forecast.some(row=>row.runId!==forecastRunId))return toast('Hãy chạy lại dự báo để lập dự trù từ đúng kết quả đang xem.','warning');
     const plan=await perform(()=>api('/api/inventory/plan',{method:'POST',body:{targetDate:day,branchId:branch,forecastRunId}}));
-    if(plan&&state.branch===branch)showAiActionResult('Dự trù nguyên liệu cho '+day,'Kho chung · Nhu cầu chi nhánh đang chọn',ingredientPlanMarkup(plan),()=>{state.date=day;goTo('inventory');},'Mở kho để xem và duyệt');return;
+    if(plan&&state.branch===branch)openAiActionDialog({title:'Dự trù nguyên liệu cho '+day,intro:'Kho chung · Nhu cầu chi nhánh đang chọn',content:createElement(IngredientPlan,{rows:plan}),onNext:()=>{state.date=day;goTo('inventory');},nextLabel:'Mở kho để xem và duyệt'});return;
   }
   if(action==='ai-prepare-combos') {
     const baskets=state.aiAnalysis?.baskets,branch=state.branch;if(!baskets||baskets.branchId!==branch)return toast('Hãy phân tích lại cho chi nhánh đang chọn.','warning');if(document.querySelector('#basket-from').value!==baskets.from||document.querySelector('#basket-to').value!==baskets.to)return toast('Khoảng ngày đã đổi. Hãy tìm lại nhóm món trước khi chuẩn bị combo.','warning');

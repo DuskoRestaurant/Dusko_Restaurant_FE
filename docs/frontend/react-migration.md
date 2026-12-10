@@ -158,3 +158,8 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   Bỏ các hàm dựng HTML không còn ai dùng: `title/btn`-kiểu bảng trong engine, `enhanceTables`, `paginateTable`,
   `bindModuleMenus` (module-kit), bảng bếp HTML cũ (`kitchenPanel`…), `showRecentReceipts`. Các hàm chuỗi trong
   `packages/ui/components` còn lại là bản đối chiếu của component React và vẫn có test.
+- Bước 7b: các hộp thoại quản lý cũ của engine là React (`apps/admin/src/dialogs.jsx`), cùng markup và class:
+  form chung (`openFormDialog`, chi nhánh, bàn, nhóm món, món, nguyên liệu, nhập/đếm kho, khuyến mãi), định lượng
+  món (`openRecipeDialog`), nhập kho từ Excel (`openInventoryImportDialog`) và kết quả dự trù AI (`IngredientPlan`).
+  Bỏ `openModal`/`closeModal`/`btn` và `showAiActionResult`/`ingredientPlanMarkup`. Hộp xác nhận dùng chung
+  (`confirmDialog`) và hộp thao tác sao lưu vẫn là `<dialog>` dựng bằng `confirmBodyHtml`, có test riêng.
