@@ -166,3 +166,6 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
 - Bước 7c: form "Mục tiêu và năng lực bếp" là React (`packages/features/kitchen/KitchenPolicy.jsx`, cùng markup).
   Engine chỉ đưa `policyProps()`; bỏ `mountKitchenPolicy` và hai hàm chuỗi `kitchenTiming`/`kitchenScheduleNotice`
   (đã có `KitchenTiming`/`KitchenScheduleNotice` trong `KitchenSchedule.jsx`).
+- Bước 8b: hộp thoại dùng chung admin + staff là React, giữ nguyên hàm gọi: `showQrPreview` (`qr-preview.jsx`),
+  `showVnpayPayment` (`vnpay-payment.jsx`), `showReceipt`/`openReceipt` và hộp lỗi hóa đơn (`receipt.jsx`).
+  Tờ hóa đơn vẫn là tài liệu in từ `receiptMarkup` (core), vẽ trong shadow root như trước.

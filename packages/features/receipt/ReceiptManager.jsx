@@ -4,7 +4,7 @@ import './receipt.css';
 import './receipt-manager.css';
 import { useEffect, useRef, useState } from 'react';
 import { Pager } from '@dusko/ui/react/components.jsx';
-import { showReceipt } from './receipt.js';
+import { showReceipt } from './receipt.jsx';
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
 const date = value => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
