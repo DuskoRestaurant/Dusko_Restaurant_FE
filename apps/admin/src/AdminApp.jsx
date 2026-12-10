@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom';
 import { navIcon } from '@dusko/ui/components/ui-icons.js';
 import { LoginPage } from '@dusko/features/auth/LoginPage.jsx';
+import { PhotoFallback } from '@dusko/features/service/ProductPhoto.jsx';
 import { staffUrl } from '@dusko/features/auth/entry-urls.js';
 import { BusyButton } from './pages/kit.jsx';
 import { OverviewPage } from './pages/OverviewPage.jsx';
@@ -62,7 +63,7 @@ const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage
 function Page({ engine, view }) {
   const Current = view.page && PAGES[view.page];
   const notice = view.dataNotice;
-  return <BusyButton.Provider value={view.busy}>{notice ? <div id="data-refresh-notice" role="status" className={`data-refresh-notice ui-alert ui-alert--${notice.tone}`}><div><strong className="ui-alert__title">{notice.heading}</strong><p className="ui-alert__message">{notice.text}</p></div><button className="btn secondary" data-action="reload">Cập nhật dữ liệu</button></div> : null}<div id="page">{Current ? <Current key={`${view.page}:${view.pageKey}`} engine={engine} view={view} /> : null}</div></BusyButton.Provider>;
+  return <BusyButton.Provider value={view.busy}><PhotoFallback.Provider value>{notice ? <div id="data-refresh-notice" role="status" className={`data-refresh-notice ui-alert ui-alert--${notice.tone}`}><div><strong className="ui-alert__title">{notice.heading}</strong><p className="ui-alert__message">{notice.text}</p></div><button className="btn secondary" data-action="reload">Cập nhật dữ liệu</button></div> : null}<div id="page">{Current ? <Current key={`${view.page}:${view.pageKey}`} engine={engine} view={view} /> : null}</div></PhotoFallback.Provider></BusyButton.Provider>;
 }
 
 function BranchSelect({ engine, header }) {

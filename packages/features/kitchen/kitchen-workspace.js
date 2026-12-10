@@ -1,4 +1,4 @@
-// Mount API for non-React hosts; the staff app renders <KitchenWorkspace> directly.
+// Mount adapter for a plain host element (used by browser tests); the apps render <KitchenWorkspace>.
 import { createElement } from 'react';
 import { mountReact } from '@dusko/ui/react/mount.js';
 import { KitchenWorkspace } from './KitchenWorkspace.jsx';

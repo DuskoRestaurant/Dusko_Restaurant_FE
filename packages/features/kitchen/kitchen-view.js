@@ -2,7 +2,6 @@
 // The bare imports keep the stylesheet order of the former HTML kitchen panel.
 import './kitchen-dispatch.js';
 import '@dusko/ui/components/feedback.js';
-import '../service/product-photo.js';
 import './kitchen-scheduling.js';
 
 export function kitchenAgeText(ms) {

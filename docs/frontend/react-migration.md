@@ -175,3 +175,7 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   `showConfirmError` và hai tuỳ chọn không ai dùng của confirmDialog (`reason`, `onConfirm`).
 - Bước 8d: thông báo toast (admin, staff, khách) là React (`packages/ui/react/Toasts.jsx`); `components/toast.js`
   chỉ còn giữ đường import và vị trí CSS. API giữ nguyên: `createToast()`, `sharedToast()`, `show/success/error/warning/info/dismiss`.
+- Bước 8e: dọn phần còn lại của lớp cũ. Ảnh món lỗi trong console là React (`PhotoFallback` trong `ProductPhoto.jsx`)
+  thay cho bộ nghe `error` toàn trang; `busy()` của engine chỉ còn nhánh React. Xóa `productPhoto()` (chuỗi),
+  `mountLogin`/`app-entry.js`, `mountCustomerLookup`, `mountReceiptManager`; `mountReact` bỏ phần vá cho trang dựng
+  bằng innerHTML. Còn giữ `mountKitchen` và `createServiceWorkspace` vì browser test gắn workspace qua chúng.

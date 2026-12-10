@@ -1,5 +1,5 @@
-// Mount API kept for pages that are not React yet (admin service page): renders the React
-// workspace into `root`, which gets the .service-workspace class and aria-busy as before.
+// Mount adapter for a plain host element (used by browser tests): renders the React workspace
+// into `root`, which gets the .service-workspace class and aria-busy. The apps render <ServiceWorkspace>.
 import './service-styles.js';
 import { createElement } from 'react';
 import { mountReact } from '@dusko/ui/react/mount.js';
