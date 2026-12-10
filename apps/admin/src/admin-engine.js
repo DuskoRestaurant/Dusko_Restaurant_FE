@@ -10,7 +10,6 @@ import '@dusko/features/receipt/ReceiptManager.jsx';
 import '@dusko/ui/styles/tokens.css';
 import {authenticatorLogin,reconfigureAuthenticator,clearTrustedDevice} from '@dusko/features/auth/mfa-login.js';
 import { createElement } from 'react';
-import { IngredientPlan, openAiActionDialog, openFormDialog, openInventoryImportDialog, openRecipeDialog } from './dialogs.jsx';
 import {openReceipt} from '@dusko/features/receipt/receipt.js';
 import { showVnpayPayment } from '@dusko/features/service/vnpay-payment.js';
 import { passwordDialog } from '@dusko/features/auth/accounts.js';
@@ -45,6 +44,8 @@ import '@dusko/ui/styles/foundation.css';
 import './backup-status.css';
 import '@dusko/ui/components/admin-components.css';
 import '@dusko/ui/components/module-polish.css';
+// After the stylesheets above, so the dialogs' imports keep the cascade order.
+import { IngredientPlan, openAiActionDialog, openFormDialog, openInventoryImportDialog, openRecipeDialog } from './dialogs.jsx';
 
 // Page engine of the management console: state, data reads, page renderers and actions.
 // The React shell (AdminApp.jsx) draws the frame (sign-in, header, sidebar, notices) and gives the
