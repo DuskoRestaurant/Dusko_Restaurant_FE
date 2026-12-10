@@ -148,3 +148,8 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   `pages/promotion-form.js`) và Tài khoản nhân viên (`pages/AccountsPage.jsx`) bằng React; bỏ `customer-admin.js`
   và `mountAccounts`. `@dusko/features/auth/accounts.js` chỉ còn `passwordDialog` (dùng chung với staff) và giữ
   các import kèm CSS theo đúng thứ tự cũ.
+- Bước 6g: Sao lưu dữ liệu bằng React: `pages/backup-view.jsx` (giao diện: tổng quan, lưu ý, ba tab, trang
+  chi tiết bản sao) và `pages/BackupsPage.jsx` (cập nhật định kỳ, theo dõi khôi phục, hộp xác nhận có mã
+  Authenticator). Bỏ `backup-admin.js`, `backup-status.js` và các hàm dựng HTML trong `backup-console.js`,
+  `backup-management.js`; mã theo dõi khôi phục ở `backup-monitor.js`. Test hiển thị chuyển sang
+  `pages/backup-view.test.jsx` với cùng kiểm tra.
