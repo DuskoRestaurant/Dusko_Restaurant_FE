@@ -28,8 +28,8 @@ tests/           node --test + browser test (tests/browser)
 Phụ thuộc một chiều: `apps/*` → `features` → `ui` + `core`. `ui` không import `core`/`features`;
 app không import chéo app khác.
 
-Đầu ra build giữ đường dẫn cũ (`dist`, `staff-app/dist`, `customer-web/dist`) qua `build.outDir`
-để không phải đổi cấu hình Vercel. Có thể đổi Output Directory trên Vercel sau và bỏ ánh xạ này.
+Đầu ra build: `apps/admin/dist`, `apps/staff/dist`, `apps/customer/dist` (từ 10/12; trước đó giữ
+đường dẫn cũ `dist`, `staff-app/dist`, `customer-web/dist` qua `build.outDir`).
 
 ## Các bước
 
@@ -179,3 +179,5 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   thay cho bộ nghe `error` toàn trang; `busy()` của engine chỉ còn nhánh React. Xóa `productPhoto()` (chuỗi),
   `mountLogin`/`app-entry.js`, `mountCustomerLookup`, `mountReceiptManager`; `mountReact` bỏ phần vá cho trang dựng
   bằng innerHTML. Còn giữ `mountKitchen` và `createServiceWorkspace` vì browser test gắn workspace qua chúng.
+- Bước 9: mỗi app build vào `apps/<app>/dist`; Output Directory của 3 project Vercel đổi theo. Hết thư mục
+  `staff-app/`, `customer-web/` và `dist/` ở gốc.

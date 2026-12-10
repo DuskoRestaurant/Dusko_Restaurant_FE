@@ -8,7 +8,7 @@ const products=JSON.parse(await fs.readFile('docs/menu-images/products.json','ut
 const selected=JSON.parse(await fs.readFile('docs/menu-images/selected.json','utf8'));
 let generated={};try{generated=JSON.parse(await fs.readFile(path.join(os.tmpdir(),'dusko-menu-generated.json'),'utf8'));}catch{}
 const cache=path.join(os.tmpdir(),'dusko-menu-source-images');await fs.mkdir(cache,{recursive:true});
-const roots=['public','customer-web/public','staff-app/public'];
+const roots=['apps/admin/public','apps/customer/public','apps/staff/public'];
 const manifest=[];
 for(const p of products){
  let id=p.id;while(typeof reuse[id]==='number')id=reuse[id];
