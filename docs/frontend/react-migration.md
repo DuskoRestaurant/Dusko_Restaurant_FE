@@ -163,3 +163,6 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   món (`openRecipeDialog`), nhập kho từ Excel (`openInventoryImportDialog`) và kết quả dự trù AI (`IngredientPlan`).
   Bỏ `openModal`/`closeModal`/`btn` và `showAiActionResult`/`ingredientPlanMarkup`. Hộp xác nhận dùng chung
   (`confirmDialog`) và hộp thao tác sao lưu vẫn là `<dialog>` dựng bằng `confirmBodyHtml`, có test riêng.
+- Bước 7c: form "Mục tiêu và năng lực bếp" là React (`packages/features/kitchen/KitchenPolicy.jsx`, cùng markup).
+  Engine chỉ đưa `policyProps()`; bỏ `mountKitchenPolicy` và hai hàm chuỗi `kitchenTiming`/`kitchenScheduleNotice`
+  (đã có `KitchenTiming`/`KitchenScheduleNotice` trong `KitchenSchedule.jsx`).

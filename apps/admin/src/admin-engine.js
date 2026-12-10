@@ -37,7 +37,7 @@ import { showQrPreview } from '@dusko/features/service/qr-preview.js';
 import '@dusko/ui/styles/font.css';
 import './forecast.css';
 import '@dusko/features/kitchen/kitchen-view.js';
-import { mountKitchenPolicy, readKitchenSchedule } from '@dusko/features/kitchen/kitchen-scheduling.js';
+import { readKitchenSchedule } from '@dusko/features/kitchen/kitchen-scheduling.js';
 import { createReadCache } from '@dusko/core/read-cache.js';
 import '@dusko/ui/components/module-kit.js';
 import '@dusko/ui/styles/foundation.css';
@@ -279,17 +279,17 @@ function addTakeawayItem({productId,quantity,note,tableId}){
 }
 function removeTakeawayItem(index){ state.cart.splice(index,1); updateTakeawayCart(); }
 function kitchen() { showPage('kitchen'); }
-// Kitchen targets and capacity (still a vanilla form) inside the React kitchen page.
-function mountPolicy(root){
-  return mountKitchenPolicy({
-    root, request: api, branchId: state.branch,
+// Props of the kitchen targets and capacity form (KitchenPolicy.jsx) on the kitchen page.
+function policyProps(){
+  return {
+    request: api, branchId: state.branch,
     getBatches: () => state.data.batches || [],
     onSaved: () => {
       state.data.kitchenSchedule = null;
       updateKitchenLive();
       void refreshKitchen();
     },
-  });
+  };
 }
 function updateKitchenLive() { if(state.page==='kitchen') ui.update(); }
 function inventory() { showPage('inventory'); }
@@ -542,7 +542,7 @@ async function start() {
   }
 }
 return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user), access, goTo, prefetchPage, changeBranch, login, start, signOut: () => signOut(),
-  api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem, catalogView, update: () => ui.update(), forecast, pipelineView, setLiveRefresh: fn => { liveRefresh = fn; },
+  api, toast, policyProps, addTakeawayItem, removeTakeawayItem, catalogView, update: () => ui.update(), forecast, pipelineView, setLiveRefresh: fn => { liveRefresh = fn; },
   reload: () => loadPage(), backupSetup: () => backupInit, setBackupWorkspace: workspace => { serviceWorkspace = workspace; }, loadPromotionOptions: () => loadPromotionOptions(),
   promotionContext: () => ({ api, branchId: state.branch, formModal }),
   promotionFilter: () => promotionFilter, setPromotionFilter: filter => { promotionFilter = filter; return loadPage(); } };
