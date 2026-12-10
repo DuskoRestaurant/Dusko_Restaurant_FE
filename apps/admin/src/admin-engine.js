@@ -14,13 +14,14 @@ import {openReceipt} from '@dusko/features/receipt/receipt.js';
 import { showVnpayPayment } from '@dusko/features/service/vnpay-payment.js';
 import { mountAccounts, passwordDialog } from '@dusko/features/auth/accounts.js';
 import '@dusko/features/auth/accounts.css';
-import { mountComboApproval } from './combo-approval.js';
+// Stylesheets used by the React combo page, imported here to keep the cascade order.
+import '@dusko/ui/components/confirm-dialog.js';
 import { createCustomerAdmin } from './customer-admin.js';
 import { canAccessManagement as canAccessManagementFn } from '@dusko/core/management-access.js';
 import { mountBackupAdmin, readBackupMonitor, clearBackupMonitor } from './backup-admin.js';
 import { watchChanges } from '@dusko/core/live-updates.js';
 import { sharedToast } from '@dusko/ui/components/toast.js';
-import { mountFpPipeline } from './fp-pipeline.js';
+import './fp-pipeline.css';
 // Sign-in page styles (the page itself is React, LoginPage.jsx); imported here to keep the cascade order.
 import '@dusko/features/auth/app-entry.css';
 import './style.css';
@@ -99,6 +100,9 @@ const reads = createReadCache({
   onError: error => { if (error.status === 401) signOut(); else if (error.status === 403) { invalidateReads(); loadPage(); } else showDataNotice('Nhấn cập nhật để thử lại.', 'danger', 'Chưa cập nhật được dữ liệu'); },
 });
 const pipelineViews = new Map();
+// Reload of the open React page on a live update (the combo page registers it).
+let liveRefresh = null;
+const pipelineView = () => { const key=`${state.token}:${state.branch}`; if(!pipelineViews.has(key))pipelineViews.set(key,{}); return pipelineViews.get(key); };
 const startupReads = new Map();
 let stopLive, closeVnpayPayment, startSeq = 0;
 function invalidateReads() { startupReads.clear(); reads.clear(); }
@@ -271,8 +275,8 @@ async function loadPage() {
     if(requestedPage==='backups') { const inFlight=backupSnapshot?.token===requestedToken&&backupSnapshot.pending&&!backupSnapshot.data?await backupSnapshot.pending:null; if(!stillCurrent())return; const fresh=inFlight||(backupSnapshot?.token===requestedToken&&backupSnapshot.data&&Date.now()-backupSnapshot.at<3000?backupSnapshot.data:null); const snapshot=fresh||(backupSnapshot?.token===requestedToken&&backupSnapshot.data&&Date.now()-backupSnapshot.at<60000?backupSnapshot.data:null); serviceWorkspace=mountBackupAdmin({initialFresh:Boolean(fresh),root:document.querySelector('#page'),request:api,canCreate:state.user.role==='ADMIN',onAuthError:signOut,initialData:snapshot,detailId:state.backupId,onData:data=>{backupSnapshot={token:requestedToken,data,at:Date.now()};},onDetail:id=>{if(state.page!=='backups'||state.backupId===id)return;state.backupId=id;history.pushState({page:'backups',backupId:id},'',pageUrl());window.scrollTo({top:0});}}); if(!snapshot)await serviceWorkspace.ready; }
     if(requestedPage==='users'){render('<div id=accounts-root></div>');await mountAccounts(document.querySelector('#accounts-root'),api,state.branches,{userId:state.user.id,detailId:state.detailId,goTo:id=>goTo('users',{detailId:id}),signedOut:()=>{signOut();toast('Tài khoản đã thay đổi. Vui lòng đăng nhập lại.','info','Cần đăng nhập lại');}});}
     if(['customers','tiers','promotions'].includes(requestedPage)){const adminPages=createCustomerAdmin({api:async (p,o)=>api(p,o),branchId:requestedBranch,e,title,table,row,btn,empty,access,formModal,confirmDialog: (await import('@dusko/ui/components/confirm-dialog.js')).confirmDialog,toast,reload:loadPage,detailId:state.detailId,goTo:(page,detailId=null)=>goTo(page,{detailId})});render(await adminPages[requestedPage]());}
-    if(requestedPage==='combos'){render('<div id="combo-approval"></div>');await mountComboApproval(document.querySelector('#combo-approval'),api,requestedBranch);}
-    if(requestedPage==='pipeline') { const key=`${requestedToken}:${requestedBranch}`; if(!pipelineViews.has(key))pipelineViews.set(key,{}); render('<div id="fp-root"></div>'); await mountFpPipeline(document.querySelector('#fp-root'),api,requestedBranch,pipelineViews.get(key),{ canApproveCombos:access(['ADMIN']), goToCombos:()=>{goTo('combos');} }); }
+    if(requestedPage==='combos')showPage('combos');
+    if(requestedPage==='pipeline')showPage('pipeline');
     if(requestedPage==='analytics') { const products=await api('/api/analytics/recipe-cost'); if(!stillCurrent())return; state.data.products=products; analytics(); }
 
 
@@ -610,7 +614,7 @@ async function start() {
       expireLiveReads();
       if(message?.type==='event')notifyLiveEvent(message);
       if(state.page==='kitchen'){if(state.loading)throw Error('busy');await refreshKitchen(true);}
-      else if(state.page==='combos'){if(state.loading)throw Error('busy');await document.querySelector('#combo-approval')?.refreshLive?.();}
+      else if(state.page==='combos'){if(state.loading)throw Error('busy');await liveRefresh?.();}
       else showDataNotice();
       revision=message?.revision;
     }, '/api/live', {onEvent:async message=>{
@@ -620,7 +624,7 @@ async function start() {
       expireLiveReads();
       notifyLiveEvent(message);
       if(state.page==='kitchen'){if(state.loading)throw Error('busy');await refreshKitchen(true);}
-      else if(state.page==='combos'){if(state.loading)throw Error('busy');await document.querySelector('#combo-approval')?.refreshLive?.();}
+      else if(state.page==='combos'){if(state.loading)throw Error('busy');await liveRefresh?.();}
       else showDataNotice();
       revision=message?.revision;
     }});
@@ -631,5 +635,5 @@ async function start() {
   }
 }
 return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user), access, goTo, prefetchPage, changeBranch, login, start, signOut: () => signOut(),
-  api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem, catalogView, update: () => ui.update(), forecast };
+  api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem, catalogView, update: () => ui.update(), forecast, pipelineView, setLiveRefresh: fn => { liveRefresh = fn; } };
 }

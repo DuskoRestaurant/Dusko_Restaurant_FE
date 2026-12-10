@@ -140,3 +140,7 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   - Mỗi lần engine hiện lại một trang React (`showPage`), trang được dựng mới như khi engine ghi lại HTML (vd chạy dự báo
     xong thì các mục "Nguồn dự báo" đóng lại); phần tử `#page` giữ nguyên để trình duyệt không nhảy vị trí cuộn.
   - Mọi nút gọi thao tác engine trong trang React đều dùng `Btn`, nên vẫn hiện "Đang xử lý…" khi đang chạy.
+- Bước 6e: Duyệt combo (`pages/CombosPage.jsx`) và Luồng FP-Growth (`pages/PipelinePage.jsx`) bằng React; bỏ
+  `combo-approval.js`, `fp-pipeline.js`, `ai-explanations.js` và các hàm dựng HTML trong `forecast-quality.js`
+  (chỉ còn `forecastCanPlan`). Test hiển thị phần giải thích chuyển sang `pages/ai.test.jsx` với cùng kiểm tra.
+  - Cập nhật trực tiếp trên trang combo: trang đăng ký hàm tải lại qua `engine.setLiveRefresh` (không còn gắn vào DOM).

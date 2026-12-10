@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {forecastCanPlan,forecastQualityNotice,modelQualityMarkup} from '../apps/admin/src/forecast-quality.js';
+import {forecastCanPlan} from '../apps/admin/src/forecast-quality.js';
 import {dispatchNotice,tableDispatchStatus} from '@dusko/features/kitchen/kitchen-dispatch.js';
 import {customerItemStatus} from '../apps/customer/src/customer-order-history.js';
 import {businessTomorrow} from '@dusko/core/business-time.js';
@@ -9,9 +9,7 @@ test('simulation and results without a saved run cannot create purchasing decisi
   assert.equal(forecastCanPlan([{runId:'saved',dataScope:'REAL',sourceScope:'REAL',explanation:{source:{syntheticOrders:0}}}]),true);
   assert.equal(forecastCanPlan([{runId:'saved',dataScope:'DEMO',preview:true}]),false);
   assert.equal(forecastCanPlan([{}]),false);
-  assert.match(forecastQualityNotice([{preview:true}]),/Không dùng để lập dự trù/);
-  assert.match(forecastQualityNotice([{dataScope:'REAL',sourceScope:'REAL',explanation:{source:{observedDays:2,syntheticOrders:0}}}]),/ít hơn 7 ngày/);
-  assert.doesNotMatch(modelQualityMarkup({model:{samples:10,mae:2},baseline:{mae:4}}),/chính xác 100%/);
+  // Notice and model-quality rendering: apps/admin/src/pages/ai.test.jsx.
 });
 
 test('accepted but undispatched dishes are distinct from kitchen queue and unconfirmed requests',()=>{
