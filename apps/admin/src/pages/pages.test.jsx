@@ -7,6 +7,8 @@ import { MenuCatalog } from './CatalogPage.jsx';
 import { LocationsManager } from './LocationsPage.jsx';
 import { InventoryPage } from './InventoryPage.jsx';
 import { ForecastPage } from './ForecastPage.jsx';
+import { ComboApproval } from './CombosPage.jsx';
+import { FpPipeline } from './PipelinePage.jsx';
 
 afterEach(cleanup);
 const now = new Date().toISOString();
@@ -121,4 +123,26 @@ test('forecast only offers the purchase plan for verified real data', () => {
   fireEvent.change(container.querySelector('#forecast-scope'), { target: { value: 'DEMO' } });
   expect(state.forecastScope).toBe('DEMO');
   expect(engine.forecast).toHaveBeenCalled();
+});
+
+test('combo approval validates the price before asking to confirm', async () => {
+  const request = vi.fn(async () => ({ combos: [{ id: '1-2', items: [{ name: 'Cơm gà' }, { name: 'Trà đào' }], total: 89000, price: null, approved: false }], saved: [] }));
+  const { findByText, container } = render(<ComboApproval request={request} branchId={1} />);
+  await findByText('Giá và ưu đãi combo');
+  fireEvent.change(container.querySelector('[data-price]'), { target: { value: '90000' } });
+  expect(container.querySelector('[data-saving]').textContent).toBe('Giá combo phải lớn hơn 0 và thấp hơn tổng giá lẻ');
+  fireEvent.click(container.querySelector('[data-approve="true"]'));
+  await findByText('Nhập giá combo lớn hơn 0 và thấp hơn tổng giá lẻ.');
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+test('FP-Growth restores the last result of the open dataset and offers to relax thresholds when no rule passes', async () => {
+  const dataset = { _id: 'ds-1', from: '2026-10-01', to: '2026-11-29', emptyOrders: 0, columns: [{ id: 1, name: 'Cơm' }], rows: [{ orderId: 1, origin: 'REAL', raw: [{ productId: 1, quantity: 1 }], bits: [1] }] };
+  const result = { patternCount: 2, ruleCount: 0, patterns: [], rules: [], elapsedMs: 1, source: 'MongoDB', datasetId: 'ds-1', transactions: 1, thresholds: { support: 0.5, confidence: 0.5, lift: 1, maxLength: 3 } };
+  const request = vi.fn(async path => path.includes('/datasets') ? { datasets: [] } : { dataset });
+  const { findByText, container } = render(<FpPipeline request={request} branchId={1} retained={{ datasetId: 'ds-1', result }} />);
+  await findByText('Đã tải bộ dữ liệu gần nhất.');
+  expect(container.querySelector('.fp-empty')).toBeTruthy();
+  expect(container.querySelector('[data-relax="all"]')).toBeTruthy();
+  expect(container.querySelector('#fp-mine').disabled).toBe(false);
 });

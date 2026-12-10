@@ -1,4 +1,4 @@
-// Explanations shown with forecasts and basket rules (same markup as ai-explanations.js / forecast-quality.js).
+// Explanations shown with forecasts and basket rules, and the model check (ADMIN).
 import { useRef, useState } from 'react';
 import { Alert } from '@dusko/ui/react/components.jsx';
 import { forecastCanPlan } from '../forecast-quality.js';
