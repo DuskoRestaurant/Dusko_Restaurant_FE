@@ -4,7 +4,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { dateTime } from '@dusko/core/api.js';
 import { sharedToast } from '@dusko/ui/components/toast.js';
-import { confirmBodyHtml, showConfirmError } from '@dusko/ui/components/confirm-dialog.js';
+import '@dusko/ui/components/confirm-dialog.js';
+import { ConfirmBody } from '@dusko/ui/react/ConfirmDialog.jsx';
+import { ModalDialog, openDialog } from '@dusko/ui/react/dialog.jsx';
 import { bindRowMenus } from '@dusko/ui/components/row-menu.js';
 import { backupArchiveView, backupCode, backupSize, backupStates, backupTriggerLabel } from '../backup-console.js';
 import { backupAuditCsv, backupAuditView, scheduleDraft } from '../backup-management.js';
@@ -15,6 +17,68 @@ const INITIAL_VIEW = { query: '', type: '', from: '', to: '', page: 1, pageSize:
 const NO_DRAFT = { scheduleFrequency: null, scheduleWeekday: null, scheduleHour: null, scheduleMinute: null };
 const RESTORE_PHASES = { VALIDATING: 'Kiểm tra bản sao', SAFETY_BACKUP: 'Tạo bản sao an toàn', RESTORE_SQL: 'Khôi phục PostgreSQL', RESTORE_MONGO_APP: 'Khôi phục MongoDB ứng dụng', RESTORE_MONGO_AI: 'Khôi phục MongoDB AI', RESTORE_UPLOADS: 'Khôi phục ảnh local', VERIFY_RESTORE: 'Kiểm tra và thu hồi phiên đăng nhập', COMPLETED: 'Hoàn tất' };
 const ENDED = ['COMPLETED', 'FAILED', 'INTERRUPTED'];
+
+const FREQUENCIES = [['OFF', 'Tắt tự động'], ['HOURLY', 'Hằng giờ'], ['DAILY', 'Hằng ngày'], ['WEEKLY', 'Hằng tuần']];
+const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+
+/** Confirmation of a backup operation with an Authenticator code (and CONFIRM for destructive ones). */
+function BackupOperation({ dispose, live: l, kind, selected, tone, destructive, text, perform, done, failed, closed }) {
+  const ref = useRef(null), formRef = useRef(null);
+  const [frequency, setFrequency] = useState(selected.frequency);
+  const [code, setCode] = useState(''), [confirmation, setConfirmation] = useState('');
+  const [working, setWorking] = useState(false), [valid, setValid] = useState(false), [error, setError] = useState(null);
+  const codeRef = useRef(null), refocus = useRef(false);
+  const check = () => setValid(!!formRef.current?.checkValidity());
+  useLayoutEffect(() => { l.dialog = ref.current; check(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (!working && refocus.current) { refocus.current = false; check(); codeRef.current?.focus(); } }, [working]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = !working && /^\d{6}$/.test(code) && (!destructive || confirmation === 'CONFIRM') && valid;
+  const close = () => { if (!l.working) ref.current?.close(); };
+  async function submit(event) {
+    event.preventDefault();
+    const form = formRef.current;
+    if (l.working || !form.reportValidity() || (destructive && confirmation !== 'CONFIRM')) return;
+    const body = { code: code.trim(), ...(destructive ? { confirmation } : {}) };
+    if (kind === 'schedule') body.schedule = { frequency: form.elements.frequency.value, hour: Number(form.elements.hour.value), minute: Number(form.elements.minute.value), weekday: Number(form.elements.weekday.value) };
+    if (kind === 'restore') body.credentialsConfirmed = form.elements.credentialsConfirmed.checked;
+    l.working = true; setWorking(true); setError(null);
+    try {
+      if (!await perform(body)) return;
+      setCode('');
+      l.working = false; ref.current?.close();
+      done();
+    } catch (err) {
+      if (l.disposed) return;
+      failed(err); setError({ title: 'Không thể hoàn tất thao tác', message: err.message }); setCode('');
+    } finally {
+      l.working = false;
+      if (ref.current?.open) { refocus.current = true; setWorking(false); }
+    }
+  }
+  const settings = kind === 'schedule' ? <>
+    <div className="bk-modal-fields">
+      <label className="field"><span>Tần suất</span><select name="frequency" defaultValue={selected.frequency} onChange={event => setFrequency(event.target.value)}>{FREQUENCIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label className="field" data-day-field="" hidden={frequency !== 'WEEKLY'}><span>Ngày trong tuần</span><select name="weekday" defaultValue={String(selected.weekday)}>{WEEKDAYS.map((label, i) => <option key={i} value={i}>{label}</option>)}</select></label>
+      <label className="field" data-hour-field="" hidden={frequency === 'HOURLY' || frequency === 'OFF'}><span>Giờ (UTC+7)</span><input name="hour" type="number" min="0" max="23" defaultValue={Number(selected.hour ?? 2)} required /></label>
+      <label className="field" data-minute-field="" hidden={frequency === 'OFF'}><span>Phút</span><input name="minute" type="number" min="0" max="59" defaultValue={Number(selected.minute ?? 0)} required /></label>
+    </div>
+    <p className="form-help">Theo giờ Việt Nam (UTC+7). Khi máy chủ ngừng hoạt động, lịch quá hạn được chạy một lần khi dịch vụ trở lại.</p>
+  </> : null;
+  return (
+    <ModalDialog dialogRef={ref} className={`app-confirm app-confirm--${tone} backup-confirm`} aria-labelledby="backup-confirm-title" focus={destructive ? '[name=confirmation]' : '[name=code]'}
+      onCancel={event => { if (l.working) event.preventDefault(); }} onClick={event => { if (event.target === ref.current) close(); }}
+      onClose={() => { dispose(); if (l.dialog === ref.current) closed(); }}>
+      <ConfirmBody tone={tone} title={text.title} message={text.message} info={text.info} details={text.details} confirmLabel={working ? (kind === 'download' ? 'Đang tải ZIP…' : 'Đang gửi…') : text.label}
+        errorClass="backup-create-error" id="backup-confirm" error={error} formRef={formRef} onSubmit={submit} onInput={check} onChange={check}
+        accept={{ disabled: !ready }} cancel={{ onClick: close }}>
+        {settings}
+        {kind === 'restore' ? <label className="field bk-ack"><span><input name="credentialsConfirmed" type="checkbox" required />{' Tôi có tài khoản ADMIN và Authenticator còn hiệu lực trong bản sao này.'}</span></label> : null}
+        {destructive ? <label className="field"><span>Nhập CONFIRM để xác nhận</span><input name="confirmation" autoComplete="off" pattern="CONFIRM" required placeholder="CONFIRM" value={confirmation} onChange={event => setConfirmation(event.target.value)} /></label> : null}
+        <label className="field"><span>Mã Authenticator mới</span><input name="code" ref={codeRef} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required placeholder="6 chữ số" value={code} disabled={working} onChange={event => setCode(event.target.value)} /></label>
+        <p className="form-help">Không dùng lại mã vừa đăng nhập hoặc xác nhận thao tác trước.</p>
+      </ConfirmBody>
+    </ModalDialog>
+  );
+}
 
 function RestoreMonitor({ job }) {
   const percent = Math.min(100, Math.max(0, Number(job.progress) || 0)), complete = job.state === 'COMPLETED', ended = ENDED.includes(job.state);
@@ -102,46 +166,28 @@ export function BackupConsole({ request, canCreate = true, pollMs = 4000, onAuth
     };
     const tone = destructive ? 'danger' : off ? 'warning' : 'primary';
     const details = archive ? [['Mã bản sao', backupCode(archive.id)], ['Thời gian', dateTime(archive.createdAt)], ['Dung lượng', backupSize(archive.bytes)], ['Loại', backupTriggerLabel(archive.trigger)]] : [];
-    const settings = kind === 'schedule' ? `<div class="bk-modal-fields"><label class="field"><span>Tần suất</span><select name="frequency">${[['OFF', 'Tắt tự động'], ['HOURLY', 'Hằng giờ'], ['DAILY', 'Hằng ngày'], ['WEEKLY', 'Hằng tuần']].map(([value, label]) => `<option value="${value}" ${selected.frequency === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="field" data-day-field><span>Ngày trong tuần</span><select name="weekday">${['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'].map((label, i) => `<option value="${i}" ${selected.weekday === i ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="field" data-hour-field><span>Giờ (UTC+7)</span><input name="hour" type="number" min="0" max="23" value="${Number(selected.hour ?? 2)}" required></label><label class="field" data-minute-field><span>Phút</span><input name="minute" type="number" min="0" max="59" value="${Number(selected.minute ?? 0)}" required></label></div><p class="form-help">Theo giờ Việt Nam (UTC+7). Khi máy chủ ngừng hoạt động, lịch quá hạn được chạy một lần khi dịch vụ trở lại.</p>` : '';
-    const fields = `${settings}${kind === 'restore' ? '<label class="field bk-ack"><span><input name="credentialsConfirmed" type="checkbox" required> Tôi có tài khoản ADMIN và Authenticator còn hiệu lực trong bản sao này.</span></label>' : ''}${destructive ? '<label class="field"><span>Nhập CONFIRM để xác nhận</span><input name="confirmation" autocomplete="off" pattern="CONFIRM" required placeholder="CONFIRM"></label>' : ''}<label class="field"><span>Mã Authenticator mới</span><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="6 chữ số"></label><p class="form-help">Không dùng lại mã vừa đăng nhập hoặc xác nhận thao tác trước.</p>`;
-    const dialog = document.createElement('dialog'); l.dialog = dialog;
-    dialog.className = `app-confirm app-confirm--${tone} backup-confirm`; dialog.setAttribute('aria-labelledby', 'backup-confirm-title');
-    dialog.innerHTML = confirmBodyHtml({ tone, title: titles[kind], message: messages[kind], info: infos[kind] || null, details, fieldsHtml: fields, confirmLabel: labels[kind], errorClass: 'backup-create-error', id: 'backup-confirm' });
     clearTimeout(l.timer);
-    const form = dialog.querySelector('form'), submit = form.querySelector('[type=submit]');
-    const validate = () => {
-      if (kind === 'schedule') { const f = form.elements.frequency.value; form.querySelector('[data-day-field]').hidden = f !== 'WEEKLY'; form.querySelector('[data-hour-field]').hidden = f === 'HOURLY' || f === 'OFF'; form.querySelector('[data-minute-field]').hidden = f === 'OFF'; }
-      submit.disabled = l.working || !/^\d{6}$/.test(form.elements.code.value) || (destructive && form.elements.confirmation.value !== 'CONFIRM') || !form.checkValidity();
-    };
-    form.addEventListener('input', validate); form.addEventListener('change', validate); validate();
-    form.querySelector('[data-confirm=cancel]').onclick = () => { if (!l.working) dialog.close(); };
-    dialog.addEventListener('cancel', event => { if (l.working) event.preventDefault(); });
-    dialog.addEventListener('click', event => { if (event.target === dialog && !l.working) dialog.close(); });
-    dialog.addEventListener('close', () => { dialog.remove(); if (l.dialog === dialog) l.dialog = null; if (!l.disposed) root.current?.querySelector('[data-backup=create]')?.focus(); schedule(); }, { once: true });
-    form.onsubmit = async event => {
-      event.preventDefault(); if (l.working || !form.reportValidity() || (destructive && form.elements.confirmation.value !== 'CONFIRM')) return;
-      const code = form.elements.code.value.trim(), body = { code, ...(destructive ? { confirmation: form.elements.confirmation.value } : {}) };
-      if (kind === 'schedule') body.schedule = { frequency: form.elements.frequency.value, hour: Number(form.elements.hour.value), minute: Number(form.elements.minute.value), weekday: Number(form.elements.weekday.value) };
-      l.working = true; submit.disabled = true; submit.textContent = kind === 'download' ? 'Đang tải ZIP…' : 'Đang gửi…'; showConfirmError(form, ''); form.elements.code.disabled = true;
-      try {
-        const path = kind === 'create' ? '/api/admin/backups' : kind === 'schedule' ? '/api/admin/backups/schedule' : `/api/admin/backups/${encodeURIComponent(id)}${kind === 'delete' ? '' : '/' + kind}`;
-        if (kind === 'restore') body.credentialsConfirmed = form.elements.credentialsConfirmed.checked;
-        const result = await api(path, { method: kind === 'delete' ? 'DELETE' : 'POST', body, ...(kind === 'download' ? { responseType: 'blob' } : {}) });
-        if (l.disposed) return;
-        form.elements.code.value = '';
-        if (kind === 'restore') { l.monitor = { id: result.id, token: result.monitorToken }; saveBackupMonitor(l.monitor); }
-        // Show the accepted job immediately, even before the next inventory response.
-        if (kind === 'create') setData({ ...l.data, activeJob: result, capability: { ...l.data.capability, canCreate: false, canRestore: false, canManageArchives: false, reason: 'Tác vụ sao lưu đang chạy. Các thao tác khác sẽ mở lại khi hoàn tất.' } });
-        if (kind === 'download') saveFile(result, `${id}.zip`);
-        if (kind === 'schedule') setView(NO_DRAFT);
-        l.working = false; dialog.close();
-        if (['create', 'restore'].includes(kind)) toast.current.info('Đã tiếp nhận yêu cầu', kind === 'restore' ? 'Tác vụ khôi phục đang chạy nền.' : 'Tác vụ sao lưu đang chạy nền.');
-        else toast.current.success(kind === 'delete' ? 'Đã xóa bản sao lưu' : kind === 'schedule' ? 'Đã lưu cấu hình sao lưu' : 'Đã tải bản sao lưu', kind === 'delete' ? 'Bản sao lưu đã được gỡ khỏi máy chủ.' : kind === 'schedule' ? 'Lịch tự động mới đã được áp dụng.' : 'Tệp sao lưu đã được tải về máy.');
-        await refresh();
-      } catch (error) { if (l.disposed) return; toast.current.error(kind === 'schedule' ? 'Không lưu được cấu hình' : 'Không thể hoàn tất thao tác', error.message); showConfirmError(form, error.message, 'Không thể hoàn tất thao tác'); form.elements.code.value = ''; }
-      finally { l.working = false; if (l.dialog === dialog) { form.elements.code.disabled = false; submit.textContent = labels[kind]; validate(); form.elements.code.focus(); } }
-    };
-    document.body.append(dialog); dialog.showModal(); (destructive ? form.elements.confirmation : form.elements.code).focus();
+    // The request and what follows it; the dialog handles its own busy and error states.
+    async function perform(body) {
+      const path = kind === 'create' ? '/api/admin/backups' : kind === 'schedule' ? '/api/admin/backups/schedule' : `/api/admin/backups/${encodeURIComponent(id)}${kind === 'delete' ? '' : '/' + kind}`;
+      const result = await api(path, { method: kind === 'delete' ? 'DELETE' : 'POST', body, ...(kind === 'download' ? { responseType: 'blob' } : {}) });
+      if (l.disposed) return false;
+      if (kind === 'restore') { l.monitor = { id: result.id, token: result.monitorToken }; saveBackupMonitor(l.monitor); }
+      // Show the accepted job immediately, even before the next inventory response.
+      if (kind === 'create') setData({ ...l.data, activeJob: result, capability: { ...l.data.capability, canCreate: false, canRestore: false, canManageArchives: false, reason: 'Tác vụ sao lưu đang chạy. Các thao tác khác sẽ mở lại khi hoàn tất.' } });
+      if (kind === 'download') saveFile(result, `${id}.zip`);
+      if (kind === 'schedule') setView(NO_DRAFT);
+      return true;
+    }
+    function done() {
+      if (['create', 'restore'].includes(kind)) toast.current.info('Đã tiếp nhận yêu cầu', kind === 'restore' ? 'Tác vụ khôi phục đang chạy nền.' : 'Tác vụ sao lưu đang chạy nền.');
+      else toast.current.success(kind === 'delete' ? 'Đã xóa bản sao lưu' : kind === 'schedule' ? 'Đã lưu cấu hình sao lưu' : 'Đã tải bản sao lưu', kind === 'delete' ? 'Bản sao lưu đã được gỡ khỏi máy chủ.' : kind === 'schedule' ? 'Lịch tự động mới đã được áp dụng.' : 'Tệp sao lưu đã được tải về máy.');
+      void refresh();
+    }
+    const failed = error => toast.current.error(kind === 'schedule' ? 'Không lưu được cấu hình' : 'Không thể hoàn tất thao tác', error.message);
+    const closed = () => { l.dialog = null; if (!l.disposed) root.current?.querySelector('[data-backup=create]')?.focus(); schedule(); };
+    openDialog(dispose => <BackupOperation dispose={dispose} live={l} kind={kind} selected={selected} tone={tone} destructive={destructive}
+      text={{ title: titles[kind], message: messages[kind], info: infos[kind] || null, details, label: labels[kind] }} perform={perform} done={done} failed={failed} closed={closed} />);
   }
 
   const showDetail = id => { focusNext.current = id ? '.bk-detail-page h1' : '.bk-tabs [aria-current]'; setView({ detailId: id || null }); };
@@ -210,7 +256,7 @@ export function BackupConsole({ request, canCreate = true, pollMs = 4000, onAuth
     return () => {
       l.disposed = true; menus.destroy(); clearTimeout(l.timer);
       el.removeEventListener('toggle', toggle, true); el.removeEventListener('keydown', keydown);
-      if (l.dialog) { l.dialog.close(); l.dialog.remove(); l.dialog = null; }
+      if (l.dialog?.open) l.dialog.close(); l.dialog = null;
       register(null);
     };
   }, []);

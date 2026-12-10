@@ -169,3 +169,7 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
 - Bước 8b: hộp thoại dùng chung admin + staff là React, giữ nguyên hàm gọi: `showQrPreview` (`qr-preview.jsx`),
   `showVnpayPayment` (`vnpay-payment.jsx`), `showReceipt`/`openReceipt` và hộp lỗi hóa đơn (`receipt.jsx`).
   Tờ hóa đơn vẫn là tài liệu in từ `receiptMarkup` (core), vẽ trong shadow root như trước.
+- Bước 8c: hộp xác nhận dùng chung là React (`packages/ui/react/ConfirmDialog.jsx`: `ConfirmBody` + `confirmDialog`);
+  `components/confirm-dialog.js` chỉ còn giữ đường import và vị trí CSS. Hộp thao tác sao lưu (mã Authenticator,
+  CONFIRM, lịch) là `BackupOperation` trong `BackupsPage.jsx`, dùng chung `ConfirmBody`. Bỏ `confirmBodyHtml`,
+  `showConfirmError` và hai tuỳ chọn không ai dùng của confirmDialog (`reason`, `onConfirm`).
