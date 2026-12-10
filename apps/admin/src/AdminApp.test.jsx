@@ -61,3 +61,21 @@ test('live notices fill the bell list and mark it unread until opened', async ()
   fireEvent.click(bell);
   expect(bell.dataset.unread).toBeUndefined();
 });
+
+test('the "new data" notice sits above #page until the engine clears it, and the loading page shows in #page', async () => {
+  const { shell, container } = setup();
+  await act(async () => {});
+  act(() => shell.show('shell'));
+  act(() => shell.dataNotice({ text: 'Nhấn cập nhật để thử lại.', tone: 'danger', heading: 'Chưa cập nhật được dữ liệu' }));
+  const notice = container.querySelector('#data-refresh-notice');
+  expect(notice.className).toBe('data-refresh-notice ui-alert ui-alert--danger');
+  expect(notice.getAttribute('role')).toBe('status');
+  expect(notice.nextElementSibling.id).toBe('page');
+  expect(notice.querySelector('.ui-alert__title').textContent).toBe('Chưa cập nhật được dữ liệu');
+  expect(notice.querySelector('[data-action=reload]').textContent).toBe('Cập nhật dữ liệu');
+  act(() => shell.page('loading'));
+  expect(container.querySelector('#page .loading').textContent).toBe('Đang tải dữ liệu…');
+  expect(container.querySelector('#data-refresh-notice')).toBeTruthy();
+  act(() => shell.dataNotice(null));
+  expect(container.querySelector('#data-refresh-notice')).toBeNull();
+});

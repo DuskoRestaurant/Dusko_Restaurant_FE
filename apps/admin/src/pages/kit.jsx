@@ -33,7 +33,7 @@ export const OriginBadge = ({ order }) => order.dataOrigin === 'SYNTHETIC' ? <sp
 export const Field = ({ label, children }) => <label className="field"><span>{label}</span>{children}</label>;
 
 /**
- * table(..., {paged:true}) + paginateTable(): every row stays in the table, rows left out by
+ * Paged table: every row stays in the table, rows left out by
  * `filtered` or outside the page are hidden; the pager footer is hidden when nothing matches.
  * rows: [{ key, filtered, cells: [node…], props }]. The page goes back to 1 when `resetKey` changes.
  */

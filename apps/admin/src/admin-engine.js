@@ -1,7 +1,7 @@
 import '@dusko/features/service/operational-notices.css';
 import {forecastCanPlan} from './forecast-quality.js';
 import {readDispatchStatus} from '@dusko/features/kitchen/kitchen-dispatch.js';
-import {dataTable,statusBadge} from '@dusko/ui/components/admin-components.js';
+import '@dusko/ui/components/admin-components.js';
 import './catalog-manager.css';
 import {businessExcelDate} from '@dusko/core/business-time.js';
 import {effectiveRoles,hasRole,canAdminister} from '@dusko/core/permissions.js';
@@ -39,7 +39,7 @@ import './forecast.css';
 import '@dusko/features/kitchen/kitchen-view.js';
 import { mountKitchenPolicy, readKitchenSchedule } from '@dusko/features/kitchen/kitchen-scheduling.js';
 import { createReadCache } from '@dusko/core/read-cache.js';
-import { actionIcon, icon, enhanceTables, bindModuleMenus } from '@dusko/ui/components/module-kit.js';
+import { actionIcon, icon } from '@dusko/ui/components/module-kit.js';
 import '@dusko/ui/styles/foundation.css';
 import './backup-status.css';
 import '@dusko/ui/components/admin-components.css';
@@ -47,9 +47,8 @@ import '@dusko/ui/components/module-polish.css';
 
 // Page engine of the management console: state, data reads, page renderers and actions.
 // The React shell (AdminApp.jsx) draws the frame (sign-in, header, sidebar, notices) and gives the
-// engine a `ui` to talk to it; pages not yet rewritten in React render into #page here (LegacyPage).
+// engine a `ui` to talk to it; ui.page(name) shows the React page of that name inside #page.
 export function createAdminEngine(ui) {
-bindModuleMenus();
 let serviceWorkspace; // the backup page registers { showDetail } while it is shown
 let backupInit={};
 const catalogViews=new Map();
@@ -74,26 +73,12 @@ const pages = { ADMIN: nav.map(x=>x[0]), MANAGER: ['overview','orders','receipts
 const canAccessManagement = () => canAccessManagementFn(state.user);
 const allowedPages = () => [...new Set(effectiveRoles(state.user).flatMap(role=>pages[role]||[]))];
 const defaultPage = () => allowedPages()[0] || 'overview';
-const statusLabel = { AWAITING_CONFIRMATION:'Chờ nhân viên xác nhận', PENDING:'Chờ thanh toán', PAID:'Đã thanh toán', CANCELLED:'Đã hủy', SCHEDULED:'Chờ nấu', COOKING:'Đang nấu', COMPLETED:'Hoàn thành' };
-const badge = s => statusBadge(statusLabel[s]||s,{tone:['PAID','COMPLETED','GOOD'].includes(s)?'success':['PENDING','SCHEDULED','WARNING'].includes(s)?'warning':['CANCELLED','FAILED'].includes(s)?'danger':s==='COOKING'?'info':'neutral',className:`badge ${String(s).toLowerCase()}`});
-const empty = (title, detail) => `<div class="empty"><strong>${title}</strong><p>${detail}</p></div>`;
-const row = (cells) => `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
-// paged: client-side footer (rows per page, total, pagination); compact: two-line rows on phones.
-const table = (headers, rows, {paged=false,compact=false}={}) => dataTable({headers,rowsHtml:rows.join(''),scrollClassName:'table-scroll',className:paged?'mod-paged':'',tableClassName:compact?'mod-compact':''});
-const field = (label, html) => `<label class="field"><span>${label}</span>${html}</label>`;
 // Header and toolbar buttons get an icon chosen from their action (refresh, add, export…).
 const btn = (label, action, kind='primary', extra='') => { const name=['primary','secondary'].includes(kind)?actionIcon(action):''; return `<button class="btn ${kind}" data-action="${action}" ${extra}>${name?`<span class="btn-icon">${icon(name)}</span>`:''}${label}</button>`; };
 const access = roles => !roles || !!state.user && hasRole(state.user,roles);
 
 function showDataNotice(text = 'Cập nhật để xem thay đổi.', tone = 'info', heading = 'Có dữ liệu mới') {
-  if (!state.token || !document.querySelector('#page')) return;
-  let notice = document.querySelector('#data-refresh-notice');
-  if (!notice) {
-    notice = document.createElement('div'); notice.id = 'data-refresh-notice'; notice.setAttribute('role', 'status');
-    document.querySelector('#page').before(notice);
-  }
-  notice.className = `data-refresh-notice ui-alert ui-alert--${tone}`;
-  notice.innerHTML = `<div><strong class="ui-alert__title">${e(heading)}</strong><p class="ui-alert__message">${e(text)}</p></div><button class="btn secondary" data-action="reload">Cập nhật dữ liệu</button>`;
+  if (state.token && ui.isShell()) ui.dataNotice({ text, tone, heading });
 }
 const reads = createReadCache({
   onRefresh: () => showDataNotice(),
@@ -236,9 +221,7 @@ function prefetchPage(page){
 // last response for one minute so revisiting renders at once, then refresh.
 let backupSnapshot=null;
 function prefetchBackups(){const token=state.token;if(backupSnapshot?.token===token&&backupSnapshot.pending)return backupSnapshot.pending;const pending=api('/api/admin/backups',{cache:'no-store'}).then(data=>{if(token===state.token)backupSnapshot={token,data,at:Date.now()};return data;}).catch(()=>{if(backupSnapshot?.pending===pending)backupSnapshot={...backupSnapshot,pending:null};return null;});backupSnapshot={...(backupSnapshot?.token===token?backupSnapshot:{}),token,pending};return pending;}
-function title(kicker, heading, text, tools='') { return `<div class="page-head"><div><h1>${heading}</h1>${text?`<p>${text}</p>`:''}</div><div class="head-tools">${tools}</div></div>`; }
-function render(html) { ui.page(null); const page=document.querySelector('#page'); page.innerHTML=html; enhanceTables(page); }
-// Pages rewritten in React (pages/*.jsx) read the engine state; the shell renders them in place of #page content.
+// Every page is a React component (pages/*.jsx) that reads the engine state; the shell renders it inside #page.
 function showPage(name) { ui.page(name); }
 async function loadPage() {
   if(state.page==='catalog'&&document.querySelector('#menu-admin'))catalogView().scrollY=window.scrollY;
@@ -249,8 +232,7 @@ async function loadPage() {
   if(!allowedPages().includes(state.page)) { state.page=defaultPage(); shell(); }
   const requestedPage=state.page, requestedBranch=state.branch, requestedToken=state.token;
   const stillCurrent=()=>loadSeq===state.pageLoadSeq&&requestedPage===state.page&&requestedBranch===state.branch&&requestedToken===state.token;
-  document.querySelector('#data-refresh-notice')?.remove();
-  render('<div class="loading">Đang tải dữ liệu…</div>');
+  ui.dataNotice(null);state.pageError=null;showPage('loading');
   try {
     if(['overview','orders','inventory','locations','catalog'].includes(requestedPage)) {
       const path=`/api/workspace?module=${requestedPage}&branchId=${requestedBranch}${requestedPage==='inventory'?`&targetDate=${state.date}`:''}`;
@@ -281,7 +263,7 @@ async function loadPage() {
 
 
     if(stillCurrent())markPageTiming(requestedPage,perfStart);
-  } catch(err) { if(!stillCurrent())return; if(err.status===401) { signOut(); toast('Vui lòng đăng nhập lại để tiếp tục.','warning','Phiên đăng nhập đã hết hạn'); return; } render(title('KẾT NỐI','Không tải được dữ liệu','Kiểm tra kết nối backend và thử lại.',btn('Thử lại','reload'))+`<div class="error-panel">${e(err.message)}</div>`); }
+  } catch(err) { if(!stillCurrent())return; if(err.status===401) { signOut(); toast('Vui lòng đăng nhập lại để tiếp tục.','warning','Phiên đăng nhập đã hết hạn'); return; } state.pageError=err.message;showPage('error');}
 }
 // performance.measure entries "dusko:page:<page>"; set localStorage.dusko_perf=1 to log them.
 // Khách hàng / Hạng thành viên / Khuyến mãi (pages/CustomerPages.jsx).
@@ -493,7 +475,7 @@ async function onClick(ev) {
   if(action==='recipe') { if(!access(['ADMIN','MANAGER','CHEF'])) return; const item=state.data.products.find(p=>p.id===Number(id)); if(item) await perform(()=>openRecipe(item));return; }
   if(action==='toggle-product') { if(!access(['ADMIN'])) return; const item=state.data.products.find(p=>p.id===Number(id)); if(!item||!await confirmDialog({title:item.isActive?'Ngừng bán món?':'Bán lại món?',message:item.isActive?'Món sẽ không còn xuất hiện trong thực đơn đặt món. Các đơn đã nhận không bị thay đổi.':'Món sẽ xuất hiện lại nếu còn đủ nguyên liệu và đã có định lượng.',details:[['Món',item.name],...(item.code?[['Mã món',item.code]]:[]),['Nhóm',item.category?.name||'—'],['Giá bán',money(item.sellingPrice)]],confirmLabel:item.isActive?'Ngừng bán':'Bán lại',danger:item.isActive})) return; const result=await perform(()=>api(`/api/catalog/products/${id}`,{method:'PATCH',body:{isActive:!item.isActive}}),item.isActive?'Đã ngừng bán món.':'Đã bán lại món.'); if(result) loadPage(); return; }
   if(action==='new-ingredient'||action==='edit-ingredient') { if(!access(['ADMIN'])) return; const item=state.data.ingredients.find(i=>i.id===Number(id)); formModal(item?'Thông tin nguyên liệu':'Thêm nguyên liệu',ingredientFields(item),async v=>api(item?`/api/inventory/ingredients/${item.id}/details`:'/api/inventory/ingredients',{method:item?'PATCH':'POST',body:{name:textValue(v.name,'Tên nguyên liệu'),unit:textValue(v.unit,'Đơn vị'),minStock:numberField(v.minStock,'Mức nhắc bổ sung',0,'any'),safetyStock:numberField(v.safetyStock,'Mức dự phòng',0,'any'),shelfLifeDays:numberField(v.shelfLifeDays,'Hạn dùng',0),...(item?{}:{code:textValue(v.code,'Mã nguyên liệu'),currentStock:0})}}),{description:''});return; }
-  if(action==='reload') { invalidateReads(); document.querySelector('#data-refresh-notice')?.remove(); return state.page==='kitchen'?refreshKitchen():loadPage(); }
+  if(action==='reload') { invalidateReads(); ui.dataNotice(null); return state.page==='kitchen'?refreshKitchen():loadPage(); }
   if(action==='export-revenue') return exportRevenue();
   if(action==='open-inventory-import') { if(!access(['ADMIN']))return; openInventoryImport(); return; }
   if(action==='kitchen-fullscreen') { const root=document.querySelector('.main'); if(!document.fullscreenElement) await root?.requestFullscreen?.(); else await document.exitFullscreen?.(); return; }

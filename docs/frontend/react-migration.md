@@ -153,3 +153,8 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   Authenticator). Bỏ `backup-admin.js`, `backup-status.js` và các hàm dựng HTML trong `backup-console.js`,
   `backup-management.js`; mã theo dõi khôi phục ở `backup-monitor.js`. Test hiển thị chuyển sang
   `pages/backup-view.test.jsx` với cùng kiểm tra.
+- Bước 7a: mọi trang admin là React. Bỏ `LegacyPage` và `render()` trong engine; trạng thái "Đang tải dữ liệu…"
+  và trang lỗi tải là `pages/StatusPages.jsx`; thông báo "Có dữ liệu mới" do shell React hiển thị (`ui.dataNotice`).
+  Bỏ các hàm dựng HTML không còn ai dùng: `title/btn`-kiểu bảng trong engine, `enhanceTables`, `paginateTable`,
+  `bindModuleMenus` (module-kit), bảng bếp HTML cũ (`kitchenPanel`…), `showRecentReceipts`. Các hàm chuỗi trong
+  `packages/ui/components` còn lại là bản đối chiếu của component React và vẫn có test.
