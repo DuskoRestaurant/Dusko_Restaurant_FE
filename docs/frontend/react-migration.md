@@ -173,3 +173,5 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   `components/confirm-dialog.js` chỉ còn giữ đường import và vị trí CSS. Hộp thao tác sao lưu (mã Authenticator,
   CONFIRM, lịch) là `BackupOperation` trong `BackupsPage.jsx`, dùng chung `ConfirmBody`. Bỏ `confirmBodyHtml`,
   `showConfirmError` và hai tuỳ chọn không ai dùng của confirmDialog (`reason`, `onConfirm`).
+- Bước 8d: thông báo toast (admin, staff, khách) là React (`packages/ui/react/Toasts.jsx`); `components/toast.js`
+  chỉ còn giữ đường import và vị trí CSS. API giữ nguyên: `createToast()`, `sharedToast()`, `show/success/error/warning/info/dismiss`.
