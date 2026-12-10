@@ -1,9 +1,10 @@
 // Màn hình bếp: batches by state and station, live updates, start/finish actions (handled by the engine).
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { number } from '@dusko/core/api.js';
 import { Alert } from '@dusko/ui/react/components.jsx';
 import { DispatchNotice } from '@dusko/features/kitchen/DispatchNotice.jsx';
 import { KitchenScheduleNotice, KitchenTiming } from '@dusko/features/kitchen/KitchenSchedule.jsx';
+import { KitchenPolicy } from '@dusko/features/kitchen/KitchenPolicy.jsx';
 import { kitchenAgeText } from '@dusko/features/kitchen/kitchen-view.js';
 import { kitchenAssignments, sortKitchenBatches } from '@dusko/features/kitchen/kitchen-scheduling.js';
 import { ProductPhoto } from '@dusko/features/service/ProductPhoto.jsx';
@@ -65,22 +66,17 @@ function KitchenPanel({ batches = [], status = 'ALL', station = 'ALL', updated, 
   </>;
 }
 
-/** Kitchen targets and capacity: a vanilla form the engine mounts into this element. */
-function KitchenPolicy({ engine }) {
-  const root = useRef(null);
-  useLayoutEffect(() => {
-    if (!engine.access(['ADMIN', 'MANAGER'])) return undefined;
-    const policy = engine.mountPolicy(root.current);
-    return () => policy?.destroy?.();
-  }, [engine]);
-  return <div id="kitchen-policy" ref={root} />;
+/** Kitchen targets and capacity, for admins and managers. */
+function KitchenPolicyPanel({ engine }) {
+  const [props] = useState(() => engine.access(['ADMIN', 'MANAGER']) ? engine.policyProps() : null);
+  return <div id="kitchen-policy">{props ? <KitchenPolicy {...props} /> : null}</div>;
 }
 
 export function KitchenPage({ engine }) {
   const { state } = engine;
   return <>
     <PageTitle heading="Màn hình bếp" text="Mẻ chờ nấu và đang nấu theo trạm, cập nhật trực tiếp." tools={<><Btn label="Toàn màn hình" action="kitchen-fullscreen" kind="secondary" /><Btn label="Làm mới" action="reload" kind="secondary" /></>} />
-    <KitchenPolicy engine={engine} />
+    <KitchenPolicyPanel engine={engine} />
     {/* Uncontrolled: the engine reads the change event and refreshes the panel. */}
     <div className="kitchen-controls">
       <label>Hiển thị<select id="kitchen-status" defaultValue={state.kitchenStatus}><option value="ALL">Tất cả món</option><option value="SCHEDULED">Chờ nấu</option><option value="COOKING">Đang nấu</option><option value="STALE">Chờ lâu · cần kiểm tra</option></select></label>
