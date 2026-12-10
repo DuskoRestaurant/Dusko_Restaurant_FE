@@ -17,7 +17,7 @@ import '@dusko/features/auth/accounts.css';
 // Stylesheets used by the React combo page, imported here to keep the cascade order.
 import '@dusko/ui/components/confirm-dialog.js';
 import { canAccessManagement as canAccessManagementFn } from '@dusko/core/management-access.js';
-import { mountBackupAdmin, readBackupMonitor, clearBackupMonitor } from './backup-admin.js';
+import { readBackupMonitor, clearBackupMonitor } from './backup-monitor.js';
 import { watchChanges } from '@dusko/core/live-updates.js';
 import { sharedToast } from '@dusko/ui/components/toast.js';
 import './fp-pipeline.css';
@@ -50,7 +50,8 @@ import '@dusko/ui/components/module-polish.css';
 // engine a `ui` to talk to it; pages not yet rewritten in React render into #page here (LegacyPage).
 export function createAdminEngine(ui) {
 bindModuleMenus();
-let serviceWorkspace;
+let serviceWorkspace; // the backup page registers { showDetail } while it is shown
+let backupInit={};
 const catalogViews=new Map();
 const catalogView=()=>{const key=state.user?.id+':'+state.branch;if(!catalogViews.has(key))catalogViews.set(key,{});return catalogViews.get(key);};
 function readSessionUser() { try { return JSON.parse(sessionStorage.getItem('dusko_user') || 'null'); } catch { sessionStorage.removeItem('dusko_user'); return null; } }
@@ -196,7 +197,7 @@ async function perform(work, success) { try { busy(true); const result=await wor
 function rememberNotice(title,message){ ui.notice({title,message,at:new Date()}); }
 function shell() {
   if(!state.token||!state.user){showEntry();return;}
-  serviceWorkspace?.destroy(); serviceWorkspace=null;
+  serviceWorkspace=null;
   if(!canAccessManagement()){ ui.show('denied'); return; }
   if(!allowedPages().includes(state.page)) state.page=defaultPage();
   ui.show('shell');
@@ -242,7 +243,7 @@ function showPage(name) { ui.page(name); }
 async function loadPage() {
   if(state.page==='catalog'&&document.querySelector('#menu-admin'))catalogView().scrollY=window.scrollY;
   const loadSeq=++state.pageLoadSeq,perfStart=performance.now();
-  serviceWorkspace?.destroy(); serviceWorkspace=null;
+  serviceWorkspace=null;
   if(!state.token || !state.user) { showEntry(); return; }
   if(!canAccessManagement()) { shell(); return; }
   if(!allowedPages().includes(state.page)) { state.page=defaultPage(); shell(); }
@@ -271,7 +272,7 @@ async function loadPage() {
     }
 
     if(requestedPage==='forecast') { const products=await api('/api/catalog/products'); if(!stillCurrent())return; state.data.forecastProducts=products; state.data.forecast=undefined; state.forecastResultDate=null; state.aiAnalysis={}; forecast(); }
-    if(requestedPage==='backups') { const inFlight=backupSnapshot?.token===requestedToken&&backupSnapshot.pending&&!backupSnapshot.data?await backupSnapshot.pending:null; if(!stillCurrent())return; const fresh=inFlight||(backupSnapshot?.token===requestedToken&&backupSnapshot.data&&Date.now()-backupSnapshot.at<3000?backupSnapshot.data:null); const snapshot=fresh||(backupSnapshot?.token===requestedToken&&backupSnapshot.data&&Date.now()-backupSnapshot.at<60000?backupSnapshot.data:null); serviceWorkspace=mountBackupAdmin({initialFresh:Boolean(fresh),root:document.querySelector('#page'),request:api,canCreate:state.user.role==='ADMIN',onAuthError:signOut,initialData:snapshot,detailId:state.backupId,onData:data=>{backupSnapshot={token:requestedToken,data,at:Date.now()};},onDetail:id=>{if(state.page!=='backups'||state.backupId===id)return;state.backupId=id;history.pushState({page:'backups',backupId:id},'',pageUrl());window.scrollTo({top:0});}}); if(!snapshot)await serviceWorkspace.ready; }
+    if(requestedPage==='backups') { const inFlight=backupSnapshot?.token===requestedToken&&backupSnapshot.pending&&!backupSnapshot.data?await backupSnapshot.pending:null; if(!stillCurrent())return; const fresh=inFlight||(backupSnapshot?.token===requestedToken&&backupSnapshot.data&&Date.now()-backupSnapshot.at<3000?backupSnapshot.data:null); const snapshot=fresh||(backupSnapshot?.token===requestedToken&&backupSnapshot.data&&Date.now()-backupSnapshot.at<60000?backupSnapshot.data:null); backupInit={initialFresh:Boolean(fresh),canCreate:state.user.role==='ADMIN',onAuthError:signOut,initialData:snapshot,detailId:state.backupId,onData:data=>{backupSnapshot={token:requestedToken,data,at:Date.now()};},onDetail:id=>{if(state.page!=='backups'||state.backupId===id)return;state.backupId=id;history.pushState({page:'backups',backupId:id},'',pageUrl());window.scrollTo({top:0});}}; showPage('backups'); }
     if(requestedPage==='users'){showPage('users');}
     if(['customers','tiers','promotions'].includes(requestedPage)){const data=await customerPageData(requestedPage,requestedBranch);if(!stillCurrent())return;state.data=data;showPage(requestedPage);}
     if(requestedPage==='combos')showPage('combos');
@@ -549,7 +550,7 @@ if(action==='receive-stock'||action==='adjust-stock') {
 }
 function signOut(message='') { clearBackupMonitor(); startSeq++; closeVnpayPayment?.(); stopLive?.(); stopLive=null; invalidateReads(); pipelineViews.clear(); state.token='';state.user=null;state.cart=[];state.data={};sessionStorage.removeItem('dusko_token');sessionStorage.removeItem('dusko_user');state.pageLoadSeq++;showEntry(typeof message==='string'?message:''); }
 function showEntry(message='') {
-  serviceWorkspace?.destroy();serviceWorkspace=null;
+  serviceWorkspace=null;
   ui.show('login',{message});
 }
 async function login(username,password,progress=()=>{}){
@@ -602,7 +603,7 @@ async function start() {
   ui.show('loading');
   let revision;
   try {
-    if(readBackupMonitor()){state.page='backups';shell();serviceWorkspace=mountBackupAdmin({root:document.querySelector('#page'),request:api,onAuthError:signOut});await serviceWorkspace.ready;return;}
+    if(readBackupMonitor()){state.page='backups';backupInit={onAuthError:signOut};shell();showPage('backups');return;}
     let data;
     try { data=await api(`/api/bootstrap?page=${state.page}&branchId=${state.branch}&targetDate=${state.date}`,{cache:'no-store'}); }
     catch(error) {
@@ -647,7 +648,7 @@ async function start() {
 }
 return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user), access, goTo, prefetchPage, changeBranch, login, start, signOut: () => signOut(),
   api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem, catalogView, update: () => ui.update(), forecast, pipelineView, setLiveRefresh: fn => { liveRefresh = fn; },
-  reload: () => loadPage(), loadPromotionOptions: () => loadPromotionOptions(),
+  reload: () => loadPage(), backupSetup: () => backupInit, setBackupWorkspace: workspace => { serviceWorkspace = workspace; }, loadPromotionOptions: () => loadPromotionOptions(),
   promotionContext: () => ({ api, branchId: state.branch, formModal }),
   promotionFilter: () => promotionFilter, setPromotionFilter: filter => { promotionFilter = filter; return loadPage(); } };
 }
