@@ -35,11 +35,3 @@ function showReceiptError(request,kind,id,error){
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  document.body.append(dialog);dialog.showModal();
 }
-export async function showRecentReceipts(request,branchId){
- const receipts=await request(`/api/receipts?branchId=${branchId}`);
- const dialog=document.createElement('dialog');dialog.className='receipt-history';dialog.innerHTML='<h2>Hóa đơn gần đây</h2><div data-list></div><button type="button" data-close>Đóng</button>';
- const list=dialog.querySelector('[data-list]');
- if(!receipts.length)list.textContent='Chưa có hóa đơn được tạo.';
- for(const receipt of receipts){const button=document.createElement('button');button.type='button';button.textContent=`${receipt.snapshot.code} · ${receipt.snapshot.tableName} · ${new Intl.NumberFormat('vi-VN').format(receipt.snapshot.total)} đ`;button.onclick=()=>showReceipt(receipt);list.append(button);}
- dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
-}

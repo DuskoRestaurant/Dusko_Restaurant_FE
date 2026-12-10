@@ -1,10 +1,10 @@
 // Small building blocks that bring the Backup page's patterns to the other
 // management modules: icons, a search field with a centred icon, a ⋮ row menu,
-// detail-list markup and a client-side table footer (rows per page, total,
-// 28px pagination). Markup only; callers keep their own data and API calls.
+// detail-list markup and the table footer markup (rows per page, total, 28px pagination).
+// These string helpers are the reference twins of the React components (react/components.jsx).
 import { escapeHtml as e } from './escape-html.js';
-import { PAGE_SIZE_OPTIONS, normalizePageSize } from './admin-components.js';
-import { bindRowMenus } from './row-menu.js';
+import { PAGE_SIZE_OPTIONS } from './admin-components.js';
+import './row-menu.js';
 
 export const ICON_PATHS = {
   refresh: '<path d="M20 11a8 8 0 0 0-14.9-3.9M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3.9M20 19v-4h-4"/>',
@@ -67,25 +67,6 @@ export function rowMenu(items, { label = 'Thao tác' } = {}) {
 // <dl> of [label, valueHtml] pairs. Values are markup: escape before passing.
 export const detailList = pairs => `<dl class="mod-detail-list">${pairs.map(([label, value]) => `<div><dt>${e(label)}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 
-let menusBound = false;
-// Place ⋮ menus beside their trigger (flipping near the viewport edge), and
-// close them on an outside click, Escape, or after an item is chosen.
-export function bindModuleMenus() {
-  if (menusBound || typeof document === 'undefined') return;
-  menusBound = true;
-  bindRowMenus(document, { menuSelector: '.mod-row-menu' });
-  document.addEventListener('click', event => {
-    document.querySelectorAll('.mod-row-menu[open]').forEach(menu => {
-      if (!menu.contains(event.target) || event.target.closest('.mod-menu-items button')) menu.open = false;
-    });
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    const open = document.querySelector('.mod-row-menu[open]');
-    if (open) { open.open = false; open.querySelector('summary')?.focus(); }
-  });
-}
-
 export function pageList(page, pages) {
   if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
   const list = [1];
@@ -106,34 +87,4 @@ export function pagerMarkup({ page, pages, total, size, pageAttr = 'data-pager-p
     + `<nav aria-label="Phân trang"><button type="button" ${pageAttr}="${page - 1}" aria-label="Trang trước" ${page <= 1 ? 'disabled' : ''}>${icon('back')}</button>`
     + pageList(page, pages).map(n => n === '…' ? '<span aria-hidden="true">…</span>' : `<button type="button" ${pageAttr}="${n}" aria-label="Trang ${n}" ${n === page ? 'aria-current="page"' : ''}>${n}</button>`).join('')
     + `<button type="button" ${pageAttr}="${page + 1}" aria-label="Trang sau" ${page >= pages ? 'disabled' : ''}>${icon('next')}</button></nav>`;
-}
-
-// Client-side footer for a .ui-table-frame: rows marked data-filtered="1"
-// are left out (search/filter), the rest are shown one page at a time.
-export function paginateTable(frame, { pageSize = PAGE_SIZE_OPTIONS[0] } = {}) {
-  if (frame.pager) return frame.pager;
-  const tbody = frame.querySelector('tbody');
-  if (!tbody) return null;
-  let size = normalizePageSize(pageSize), page = 1;
-  const footer = document.createElement('div');
-  footer.className = 'mod-pager';
-  frame.append(footer);
-  const draw = () => {
-    const visible = [...tbody.rows].filter(row => row.dataset.filtered !== '1');
-    const pages = Math.max(1, Math.ceil(visible.length / size));
-    page = Math.min(Math.max(1, page), pages);
-    [...tbody.rows].forEach(row => { row.hidden = true; });
-    visible.slice((page - 1) * size, page * size).forEach(row => { row.hidden = false; });
-    footer.hidden = visible.length === 0;
-    footer.innerHTML = pagerMarkup({ page, pages, total: visible.length, size });
-  };
-  footer.addEventListener('change', event => { if (event.target.matches('[data-pager-size]')) { size = normalizePageSize(event.target.value); page = 1; draw(); } });
-  footer.addEventListener('click', event => { const button = event.target.closest('[data-pager-page]'); if (button && !button.disabled) { page = Number(button.dataset.pagerPage); draw(); } });
-  frame.pager = { refresh({ reset = true } = {}) { if (reset) page = 1; draw(); } };
-  draw();
-  return frame.pager;
-}
-
-export function enhanceTables(root) {
-  root?.querySelectorAll('.ui-table-frame.mod-paged').forEach(frame => paginateTable(frame));
 }

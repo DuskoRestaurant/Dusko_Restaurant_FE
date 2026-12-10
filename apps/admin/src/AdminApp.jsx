@@ -1,6 +1,6 @@
 // Management console frame in React: sign-in, startup screens, header, sidebar navigation, notices
-// and the account menu. Page content still comes from the engine (admin-engine.js) through LegacyPage
-// until each page is rewritten. Markup and class names are those of the previous vanilla shell.
+// and the account menu. Pages are React components (pages/*.jsx) over the engine (admin-engine.js),
+// which keeps data, navigation and actions. Markup and class names are those of the previous vanilla shell.
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { navIcon } from '@dusko/ui/components/ui-icons.js';
@@ -20,6 +20,7 @@ import { CombosPage } from './pages/CombosPage.jsx';
 import { PipelinePage } from './pages/PipelinePage.jsx';
 import { AccountsPage } from './pages/AccountsPage.jsx';
 import { BackupsPage } from './pages/BackupsPage.jsx';
+import { ErrorPage, LoadingPage } from './pages/StatusPages.jsx';
 import { CustomersPage, PromotionsPage, TiersPage } from './pages/CustomerPages.jsx';
 
 const ROLE_LABELS = { ADMIN: 'Quản trị viên', MANAGER: 'Quản lý', CASHIER: 'Thu ngân', WAITER: 'Phục vụ', CHEF: 'Bếp' };
@@ -29,11 +30,11 @@ const NAV_GROUPS = [[null, ['overview']], ['Vận hành', ['orders', 'receipts',
 const Svg = ({ html, as: Tag = 'span', ...props }) => <Tag {...props} dangerouslySetInnerHTML={{ __html: html }} />;
 
 /**
- * What the engine tells the frame. Every change commits synchronously, because the engine renders
- * into #page right after it asks for the shell (as it did when it wrote the shell itself).
+ * What the engine tells the frame. Every change commits synchronously, so the page the engine just
+ * asked for is in the document when its next statement runs.
  */
 export function createShellStore() {
-  let view = { screen: 'boot', message: '', key: 0, page: null, pageKey: 0, busy: null, navOpen: false, returnFocus: false, notices: [], unread: false, version: 0 };
+  let view = { screen: 'boot', message: '', key: 0, page: null, pageKey: 0, busy: null, navOpen: false, returnFocus: false, notices: [], unread: false, dataNotice: null, version: 0 };
   const listeners = new Set();
   const emit = patch => { view = { ...view, ...patch, version: view.version + 1 }; flushSync(() => listeners.forEach(listener => listener())); };
   return {
@@ -45,26 +46,23 @@ export function createShellStore() {
     setNavigation(open, { returnFocus = false } = {}) { if (open !== view.navOpen) emit({ navOpen: open, returnFocus }); },
     notice(item) { emit({ notices: [item, ...view.notices].slice(0, 8), unread: view.screen === 'shell' ? true : view.unread }); },
     readNotices() { if (view.unread) emit({ unread: false }); },
-    /** null: the engine renders #page itself; a name: the React page of that name. */
-    // Every call starts the page afresh (as the engine's HTML pages were rebuilt on each render);
-    // live updates in between go through update().
-    page(name) { if (name !== view.page || name) emit({ page: name, pageKey: view.pageKey + 1 }); },
+    /** The React page of that name. Every call starts the page afresh (as the HTML pages were
+     * rebuilt on each render); live updates in between go through update(). */
+    page(name) { emit({ page: name, pageKey: view.pageKey + 1 }); },
+    /** "Có dữ liệu mới" above the page: { text, tone, heading }, or null to hide it. */
+    dataNotice(notice) { if (notice !== view.dataNotice) emit({ dataNotice: notice }); },
     /** The React button whose action is running (Btn shows "Đang xử lý…"). */
     busy(element) { if (element !== view.busy) emit({ busy: element }); },
   };
 }
 
-/** Host for a page the engine still renders as HTML: React owns the element, never its content. */
-export function LegacyPage() {
-  return <div id="page" />;
-}
 
-const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage, receipts: ReceiptsPage, catalog: CatalogPage, locations: LocationsPage, inventory: InventoryPage, forecast: ForecastPage, analytics: AnalyticsPage, combos: CombosPage, pipeline: PipelinePage, customers: CustomersPage, tiers: TiersPage, promotions: PromotionsPage, users: AccountsPage, backups: BackupsPage };
-/** #page with a React page, or the engine-owned LegacyPage. */
+const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage, receipts: ReceiptsPage, catalog: CatalogPage, locations: LocationsPage, inventory: InventoryPage, forecast: ForecastPage, analytics: AnalyticsPage, combos: CombosPage, pipeline: PipelinePage, customers: CustomersPage, tiers: TiersPage, promotions: PromotionsPage, users: AccountsPage, backups: BackupsPage, loading: LoadingPage, error: ErrorPage };
+/** #page stays mounted; the page inside is remounted on every showPage(), as the HTML pages were rebuilt. */
 function Page({ engine, view }) {
   const Current = view.page && PAGES[view.page];
-  if (!Current) return <LegacyPage key="legacy" />;
-  return <BusyButton.Provider value={view.busy}><div id="page" key="react"><Current key={`${view.page}:${view.pageKey}`} engine={engine} view={view} /></div></BusyButton.Provider>;
+  const notice = view.dataNotice;
+  return <BusyButton.Provider value={view.busy}>{notice ? <div id="data-refresh-notice" role="status" className={`data-refresh-notice ui-alert ui-alert--${notice.tone}`}><div><strong className="ui-alert__title">{notice.heading}</strong><p className="ui-alert__message">{notice.text}</p></div><button className="btn secondary" data-action="reload">Cập nhật dữ liệu</button></div> : null}<div id="page">{Current ? <Current key={`${view.page}:${view.pageKey}`} engine={engine} view={view} /> : null}</div></BusyButton.Provider>;
 }
 
 function BranchSelect({ engine, header }) {
