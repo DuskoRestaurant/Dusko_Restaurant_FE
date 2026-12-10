@@ -1,17 +1,15 @@
 import '@dusko/features/service/operational-notices.css';
-import {forecastCanPlan,forecastQualityNotice,forecastNextStepMarkup} from './forecast-quality.js';
-import {mountForecastTraining} from './forecast-training.js';
+import {forecastCanPlan} from './forecast-quality.js';
 import {readDispatchStatus} from '@dusko/features/kitchen/kitchen-dispatch.js';
-import {metricCard,metricGrid,dataTable,statusBadge} from '@dusko/ui/components/admin-components.js';
+import {dataTable,statusBadge} from '@dusko/ui/components/admin-components.js';
 import './catalog-manager.css';
 import {businessExcelDate} from '@dusko/core/business-time.js';
-import {forecastEvidenceMarkup,ruleEvidenceMarkup} from './ai-explanations.js';
 import {effectiveRoles,hasRole,canAdminister} from '@dusko/core/permissions.js';
 // Receipt manager stylesheet (the React receipts page), imported here to keep the cascade order.
 import '@dusko/features/receipt/ReceiptManager.jsx';
 import '@dusko/ui/styles/tokens.css';
 import {authenticatorLogin,reconfigureAuthenticator,clearTrustedDevice} from '@dusko/features/auth/mfa-login.js';
-import {forecastSummary,showAiActionResult,ingredientPlanMarkup} from './ai-workflow.js';
+import {showAiActionResult,ingredientPlanMarkup} from './ai-workflow.js';
 import {openReceipt} from '@dusko/features/receipt/receipt.js';
 import { showVnpayPayment } from '@dusko/features/service/vnpay-payment.js';
 import { mountAccounts, passwordDialog } from '@dusko/features/auth/accounts.js';
@@ -32,7 +30,6 @@ import './management-workflows.css';
 import { request, uploadProductImage, ApiError, money, number, dateTime, tomorrow, escapeHtml as e } from '@dusko/core/api.js';
 import { readQueue, saveQueue, pendingFor, applySyncResults } from './offline.js';
 import { numberField, recipeEntries } from './management.js';
-import { productPhoto } from '@dusko/features/service/product-photo.js';
 // Stylesheets of the React service and kitchen pages, imported here to keep the cascade order.
 import '@dusko/features/service/service-styles.js';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
@@ -42,7 +39,7 @@ import './forecast.css';
 import '@dusko/features/kitchen/kitchen-view.js';
 import { mountKitchenPolicy, readKitchenSchedule } from '@dusko/features/kitchen/kitchen-scheduling.js';
 import { createReadCache } from '@dusko/core/read-cache.js';
-import { actionIcon, icon, enhanceTables, bindModuleMenus, rowMenu, searchField } from '@dusko/ui/components/module-kit.js';
+import { actionIcon, icon, enhanceTables, bindModuleMenus } from '@dusko/ui/components/module-kit.js';
 import '@dusko/ui/styles/foundation.css';
 import './backup-status.css';
 import '@dusko/ui/components/admin-components.css';
@@ -323,24 +320,7 @@ function mountPolicy(root){
   });
 }
 function updateKitchenLive() { if(state.page==='kitchen') ui.update(); }
-function inventory() {
-  const number=value=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3}).format(Number(value)||0);
-  const items=state.data.ingredients, plan=state.data.plan;
-  const history=(state.data.history||[]).map(log=>{let d={};try{d=JSON.parse(log.details||'{}')}catch{};const i=items.find(i=>i.id===log.entityId);const operation={ADJUST_STOCK:'Cập nhật sau khi đếm',RECEIVE_STOCK:'Nhập hàng',SALE_STOCK:'Trừ khi thanh toán'}[log.action]||log.action;const change=log.action==='ADJUST_STOCK'?`${number(d.before)} → ${number(d.after)} ${e(i?.unit||'')}`:log.action==='RECEIVE_STOCK'?`+${number(d.quantity)} ${e(i?.unit||'')}`:`−${number(Math.abs((d.after||0)-(d.before||0)))} ${e(i?.unit||'')}`;return row([dateTime(log.createdAt),e(i?.name||`Nguyên liệu #${log.entityId}`),e(operation),change,e(d.reason||d.reference||'—')]);});
-  const rows=items.map(i=>{const low=Number(i.shortage)>0||Number(i.availableStock)<=Number(i.minStock);return `<tr data-inventory-row data-name="${e(i.name.toLocaleLowerCase('vi'))}" data-low="${low}"><td><strong>${e(i.name)}</strong><small class="cell-sub">${e(i.unit)} · Mức nhắc bổ sung ${number(i.minStock)} ${e(i.unit)}</small></td><td><strong>${number(i.currentStock)} ${e(i.unit)}</strong></td><td>${low?statusBadge('Cần kiểm tra',{tone:'warning'}):statusBadge('Đủ theo mức đặt',{tone:'success'})}</td><td><details><summary>${i.recipes?.length||0} món</summary>${(i.recipes||[]).map(r=>`<div class="inventory-recipe-link"><button class="btn text" data-action="inventory-recipe" data-id="${r.product.id}">${e(r.product.name)}</button><small>${number(r.quantity)} ${e(i.unit)}/suất</small></div>`).join('')}</details></td><td class="mod-actions-cell">${access(['ADMIN'])?rowMenu([{action:'receive-stock',label:'Nhập hàng',icon:'download',attrs:`data-id="${i.id}"`},{action:'adjust-stock',label:'Đếm kho',icon:'box',attrs:`data-id="${i.id}"`},{action:'edit-ingredient',label:'Sửa thông tin',icon:'edit',attrs:`data-id="${i.id}"`}],{label:`Thao tác cho ${i.name}`}):'<small>Chỉ quản trị viên</small>'}</td></tr>`;});
-  const reserved=items.filter(i=>Number(i.committedStock)>0||Number(i.shortage)>0).map(i=>row([`<strong>${e(i.name)}</strong>`,`<strong>${number(i.committedStock)} ${e(i.unit)}</strong>`,`Tồn kho: ${number(i.currentStock)} ${e(i.unit)}`,`<strong>${number(i.availableStock)} ${e(i.unit)}</strong>${i.shortage?`<small class="cell-sub">Thiếu ${number(i.shortage)} ${e(i.unit)}</small>`:''}`,i.shortage?statusBadge('Thiếu hàng',{tone:'danger',className:'stock-status shortage'}):statusBadge('Đủ giữ đơn',{tone:'success',className:'stock-status'})]));
-  const planHtml=plan?`<section class="panel space-top"><div class="panel-head"><div><h2>Dự trù cần mua</h2></div></div><div class="inventory-toolbar">${field('Ngày dự báo',`<input id="plan-date" type="date" value="${state.date}">`)}${btn('Tính lượng cần mua','plan')} ${btn('Xem dự báo','goto-forecast','secondary')}</div>${plan.length?table(['Nguyên liệu','Nhu cầu dự kiến','Nên mua','Đã nhận',''],plan.map(p=>row([e(p.ingredient.name),`${number(p.grossDemand)} ${e(p.ingredient.unit)}`,`${number(p.suggestedOrderQty)} ${e(p.ingredient.unit)}`,`${number(p.receivedQuantity||0)} ${e(p.ingredient.unit)}`,!p.approvedByUser?btn('Duyệt đề xuất','approve','small',`data-id="${p.id}"`):access(['ADMIN'])&&p.suggestedOrderQty>(p.receivedQuantity||0)?btn('Nhập hàng đã giao','receive-stock','small',`data-id="${p.ingredientId}" data-plan="${p.id}"`):'Đã nhận đủ']))):empty('Chưa có đề xuất','Tính lượng cần mua để xem nguyên liệu nào sắp thiếu.')}</section>`:'';
-  render(title('NGUYÊN LIỆU','Kho hiện tại','Kho chung · Tất cả chi nhánh',(access(['ADMIN'])?btn('Nhập Excel','open-inventory-import','secondary')+btn('Thêm nguyên liệu','new-ingredient'):'')+btn('Làm mới','reload','secondary'))+
-    `
-    <section class="panel inventory-panel"><div class="panel-head"><div><h2>Hàng đang có trong kho</h2><p>${items.length} nguyên liệu</p></div></div><div class="mod-filters">${searchField({id:'inventory-search',placeholder:'Gõ tên nguyên liệu',label:'Tìm nguyên liệu'})}<select id="inventory-filter" aria-label="Hiển thị"><option value="all">Tất cả nguyên liệu</option><option value="low">Cần bổ sung</option></select><button type="button" class="mod-clear" id="inventory-clear" disabled>Xóa bộ lọc</button></div>${items.length?`${table(['Nguyên liệu','Tồn trong kho','Mức tồn','Món dùng',''],rows,{paged:true})}<p id="inventory-no-results" class="inventory-no-results" hidden>Không tìm thấy nguyên liệu phù hợp.</p>`:empty('Chưa có nguyên liệu','Thêm nguyên liệu rồi dùng Nhập hàng để ghi số lượng nhận được.')}</section>
-    <section class="panel space-top"><div class="panel-head"><div><h2>Đã giữ cho đơn chưa thanh toán</h2></div></div>${reserved.length?table(['Nguyên liệu','Đang giữ cho đơn','Tồn trước khi trừ','Còn sau khi giao','Tình trạng'],reserved):empty('Chưa có nguyên liệu giữ cho đơn','Khi có đơn chờ thanh toán, định lượng món sẽ hiện tại đây.')}</section>
-    <details class="inventory-advanced"><summary>Tính lượng cần mua theo dự báo</summary>${planHtml||`<div class="inventory-toolbar">${field('Ngày dự báo',`<input id="plan-date" type="date" value="${state.date}">`)}${btn('Tính lượng cần mua','plan')} ${btn('Xem dự báo','goto-forecast','secondary')}</div>`}</details>
-    <details class="inventory-advanced"><summary>Lịch sử kho gần đây (${history.length} giao dịch)</summary>${history.length?table(['Thời gian','Nguyên liệu','Hoạt động','Thay đổi số lượng','Ghi chú'],history):empty('Chưa có giao dịch','Các lần nhập hàng, đếm kho và thanh toán sẽ hiện ở đây.')}</details>`);
-  const search=document.querySelector('#inventory-search'),filter=document.querySelector('#inventory-filter'),noResults=document.querySelector('#inventory-no-results');
-  const clear=document.querySelector('#inventory-clear');
-  const applyFilter=()=>{let visible=0;document.querySelectorAll('[data-inventory-row]').forEach(tr=>{const match=tr.dataset.name.includes(search.value.trim().toLocaleLowerCase('vi'))&&(filter.value!=='low'||tr.dataset.low==='true');tr.dataset.filtered=match?'':'1';if(match)visible++;});document.querySelector('[data-inventory-row]')?.closest('.ui-table-frame')?.pager?.refresh();if(noResults)noResults.hidden=visible>0;if(clear)clear.disabled=!search.value.trim()&&filter.value==='all';};
-  search?.addEventListener('input',applyFilter);filter?.addEventListener('change',applyFilter);clear?.addEventListener('click',()=>{search.value='';filter.value='all';applyFilter();});
-}
+function inventory() { showPage('inventory'); }
 function openInventoryImport() {
   const ingredients=state.data.ingredients||[];
   document.querySelector('.modal-wrap')?.remove();
@@ -387,13 +367,6 @@ function openInventoryImport() {
   fileEl.addEventListener('change',showPreview);
   modeEl.addEventListener('change',()=>{if(fileEl.files?.[0])showPreview();});
 }
-function aiDay(offset=0) { return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date(Date.now()+offset*86400000)); }
-function aiPanels() {
-  const ai=state.aiAnalysis||{}, baskets=ai.baskets;
-  const source=(real,synthetic)=>`${number(real)} đơn thật · ${number(synthetic)} đơn mô phỏng`;
-  return `<section id="ai-combos" class="panel ai-section"><header class="ai-section-head"><div><h2>Món thường mua cùng</h2></div></header><div class="forecast-toolbar">${field('Từ ngày',`<input id="basket-from" type="date" value="${ai.from||aiDay(-60)}">`)}${field('Đến ngày',`<input id="basket-to" type="date" value="${ai.to||aiDay(-1)}">`)}${btn('Tìm nhóm món phù hợp','analyze-baskets')}</div><div class="ai-output" aria-live="polite">${ai.basketError?`<p class="error-panel">${e(ai.basketError)}</p>`:baskets?`<p class="ai-source">${number(baskets.transactions)} hóa đơn · ${source(baskets.realOrders,baskets.syntheticOrders)}<br>Khoảng phân tích: ${e(baskets.from)} → ${e(baskets.to)}</p>${baskets.rules.length?`<div class="ai-rule-list">${baskets.rules.map(rule=>`<article class="ai-rule"><div><strong>${rule.antecedents.map(e).join(' + ')}</strong><span class="ai-rule-arrow">→ Gợi ý thêm</span><strong>${rule.consequents.map(e).join(' + ')}</strong></div><p>${number(rule.confidence*100)}% hóa đơn có nhóm món đầu cũng có món gợi ý.</p><details><summary>Căn cứ gợi ý</summary>${ruleEvidenceMarkup(rule)}</details></article>`).join('')}</div><div class="ai-decision">${btn(access(['ADMIN'])?'Chuẩn bị combo để duyệt giá':'Chuẩn bị dữ liệu đề xuất combo','ai-prepare-combos')}</div>`:'<p>Chưa có nhóm món đạt ngưỡng trong khoảng ngày này.</p>'}`:'<p class="ai-idle">Chưa có kết quả phân tích.</p>'}</div></section>
-  `;
-}
 function captureAiInputs() {
   state.aiAnalysis ||= {};
   for(const [id,key] of [['basket-from','from'],['basket-to','to']]) {
@@ -403,32 +376,9 @@ function captureAiInputs() {
 }
 function forecast() {
   if(state.aiAnalysis?.branchId!==state.branch)state.aiAnalysis={branchId:state.branch};
-  const scope=state.forecastScope||'REAL';
-  const results=state.forecastResultBranch===state.branch&&state.forecastResultScope===scope?state.data.forecast:undefined;
-  const products=state.data.forecastProducts||[];
-  const dishes=results?[...results].sort((a,b)=>b.predictedQuantity-a.predictedQuantity):[];
-  const summary=forecastSummary(dishes);
-  const dateLabel=state.forecastResultDate?new Intl.DateTimeFormat('vi-VN',{dateStyle:'long'}).format(new Date(`${state.forecastResultDate}T12:00:00+07:00`)):'';
-  const content=dishes.length
-    ? `${forecastQualityNotice(dishes)}<div class="forecast-result-heading"><div><h2>${dishes.some(row=>row.preview)?'Kết quả minh họa từ dữ liệu mô phỏng':'Nhu cầu dự kiến để lên kế hoạch'}</h2><p>Dự kiến cho ${e(dateLabel)}</p></div><span>${dishes.length} món</span></div><div class="forecast-results">${dishes.map(r=>{
-        const product=r.product||products.find(p=>p.id===r.productId)||{name:`Món ${r.productId}`};
-        return `<article class="forecast-dish">${productPhoto(product)}<div class="forecast-dish-name"><strong>${e(product.name)}</strong><span>${r.modelType==='LSTM'?'Theo mô hình đã học':'Theo trung bình lịch sử'}</span></div><div class="forecast-quantity"><b>${number(r.predictedQuantity)}</b><span>suất</span></div>${forecastEvidenceMarkup(r)}</article>`;
-      }).join('')}</div><div class="ai-summary"><span><b>${number(summary.portions)}</b> suất dự kiến / ${summary.dishes} món</span><span>${summary.learned} món dùng mô hình · ${summary.historical} món dùng lịch sử</span></div>${forecastNextStepMarkup(dishes,dateLabel)}`
-    : `<div class="forecast-placeholder"><h2>${results?'Chưa đủ dữ liệu bán hàng':'Chưa có dự báo'}</h2>${results?'<p>Không có lịch sử bán hàng phù hợp cho ngày đã chọn.</p>':''}</div>`;
-  render(title('HỖ TRỢ QUẢN LÝ NHÀ HÀNG','Dự báo & combo','Ước tính số suất từng món và nhóm món thường mua cùng để chuẩn bị nguyên liệu.')+
-    `<section id="ai-prepare" class="panel forecast-controls"><header class="ai-section-head"><div><h2>Dự báo nhu cầu</h2></div></header><div class="forecast-toolbar">${field('Nguồn dữ liệu',`<select id="forecast-scope"><option value="REAL" ${scope==='REAL'?'selected':''}>Dữ liệu vận hành · Đơn thật</option><option value="DEMO" ${scope==='DEMO'?'selected':''}>Xem thử · Đơn mô phỏng</option></select>`)}${field('Ngày cần chuẩn bị',`<input type="date" id="forecast-date" value="${state.date}">`)}${btn('Ước tính nhu cầu món','run-forecast')}</div></section><section class="panel forecast-main" aria-live="polite">${content}</section>`+aiPanels()+`${access(['ADMIN'])?'<div id="forecast-training"></div>':''}`);
-  document.querySelector('#forecast-scope').onchange=event=>{state.forecastScope=event.target.value;forecast();};
-  if(access(['ADMIN']))mountForecastTraining(document.querySelector('#forecast-training'),api,state.branch,products);
+  showPage('forecast');
 }
-
-function analytics() {
-  const products=state.data.products, today=new Date(), pad=n=>String(n).padStart(2,'0');
-  const to=`${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-  const from=`${today.getFullYear()}-${pad(today.getMonth()+1)}-01`;
-  render(title('PHÂN TÍCH KINH DOANH','Hiệu quả thực đơn','Giá vốn, lợi nhuận gộp và tỷ lệ giá vốn của từng món; xuất báo cáo doanh thu.',btn('Làm mới','reload','secondary'))+
-  `<section class="panel revenue-export"><div class="panel-head"><div><h2>Xuất báo cáo doanh thu</h2></div></div><div class="inventory-toolbar">${field('Từ ngày',`<input id="revenue-from" type="date" value="${from}">`)}${field('Đến ngày',`<input id="revenue-to" type="date" value="${to}">`)}${btn('Xuất file Excel','export-revenue','primary')}</div></section>`+
-  metricGrid([metricCard({label:'Số món đang phân tích',value:products.length,description:'Toàn bộ thực đơn',iconHtml:icon('chart'),layout:'badge',tint:'teal'}),metricCard({label:'Món có giá vốn cao',value:products.filter(p=>p.isHighFoodCost).length,description:'Giá vốn trên 35% giá bán',iconHtml:icon('alert'),layout:'badge',tone:'warning'})],{className:'two-metrics'})+`<section class="panel">${products.length?table(['Món ăn','Giá bán','Giá vốn','Lợi nhuận gộp','Tỷ lệ giá vốn'],products.map(p=>row([`<strong>${e(p.productName)}</strong>`,money(p.sellingPrice),p.costPrice===null?'Chưa nhập giá vốn':money(p.costPrice),p.grossProfit===null?'—':money(p.grossProfit),p.foodCostRatioPct===null?'—':statusBadge(`${number(p.foodCostRatioPct)}%`,{tone:p.isHighFoodCost?'warning':'success',className:`ratio ${p.isHighFoodCost?'high':''}`})])),{paged:true}):empty('Chưa có dữ liệu món','Nhập sản phẩm trong backend để xem phân tích.')}</section>`);
-}
+function analytics() { showPage('analytics'); }
 
 async function exportRevenue() {
   const from=document.querySelector('#revenue-from')?.value, to=document.querySelector('#revenue-to')?.value;
@@ -681,5 +631,5 @@ async function start() {
   }
 }
 return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user), access, goTo, prefetchPage, changeBranch, login, start, signOut: () => signOut(),
-  api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem, catalogView };
+  api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem, catalogView, update: () => ui.update(), forecast };
 }

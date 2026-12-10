@@ -7,7 +7,7 @@ import { Pager, RowMenu } from '@dusko/ui/react/components.jsx';
 import { Btn, PageTitle } from './kit.jsx';
 
 const STATUS = { EMPTY: 'Trống', SERVING: 'Đang phục vụ', RESERVED: 'Đã đặt' };
-const Small = ({ label, action, id }) => <button className="btn small" data-action={action} data-id={id}>{label}</button>;
+const Small = ({ label, action, id }) => <Btn kind="small" action={action} data-id={id} label={label} />;
 const normalize = value => value.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
 const dateLabel = value => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
 
