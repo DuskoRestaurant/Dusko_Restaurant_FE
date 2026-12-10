@@ -3,9 +3,9 @@
 // stay in one plain module, the React components only render it.
 import { watchChanges } from '@dusko/core/live-updates.js';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
-import { openReceipt } from '../receipt/receipt.js';
-import { showVnpayPayment } from './vnpay-payment.js';
-import { showQrPreview } from './qr-preview.js';
+import { openReceipt } from '../receipt/receipt.jsx';
+import { showVnpayPayment } from './vnpay-payment.jsx';
+import { showQrPreview } from './qr-preview.jsx';
 
 export const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
 export const time = value => new Date(value).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });

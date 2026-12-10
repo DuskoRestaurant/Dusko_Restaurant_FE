@@ -10,8 +10,8 @@ import '@dusko/features/receipt/ReceiptManager.jsx';
 import '@dusko/ui/styles/tokens.css';
 import {authenticatorLogin,reconfigureAuthenticator,clearTrustedDevice} from '@dusko/features/auth/mfa-login.js';
 import { createElement } from 'react';
-import {openReceipt} from '@dusko/features/receipt/receipt.js';
-import { showVnpayPayment } from '@dusko/features/service/vnpay-payment.js';
+import {openReceipt} from '@dusko/features/receipt/receipt.jsx';
+import { showVnpayPayment } from '@dusko/features/service/vnpay-payment.jsx';
 import { passwordDialog } from '@dusko/features/auth/accounts.js';
 import '@dusko/features/auth/accounts.css';
 // Stylesheets used by the React combo page, imported here to keep the cascade order.
@@ -33,7 +33,7 @@ import { numberField } from './management.js';
 // Stylesheets of the React service and kitchen pages, imported here to keep the cascade order.
 import '@dusko/features/service/service-styles.js';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
-import { showQrPreview } from '@dusko/features/service/qr-preview.js';
+import { showQrPreview } from '@dusko/features/service/qr-preview.jsx';
 import '@dusko/ui/styles/font.css';
 import './forecast.css';
 import '@dusko/features/kitchen/kitchen-view.js';
