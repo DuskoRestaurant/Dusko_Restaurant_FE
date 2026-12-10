@@ -12,11 +12,10 @@ import {authenticatorLogin,reconfigureAuthenticator,clearTrustedDevice} from '@d
 import {showAiActionResult,ingredientPlanMarkup} from './ai-workflow.js';
 import {openReceipt} from '@dusko/features/receipt/receipt.js';
 import { showVnpayPayment } from '@dusko/features/service/vnpay-payment.js';
-import { mountAccounts, passwordDialog } from '@dusko/features/auth/accounts.js';
+import { passwordDialog } from '@dusko/features/auth/accounts.js';
 import '@dusko/features/auth/accounts.css';
 // Stylesheets used by the React combo page, imported here to keep the cascade order.
 import '@dusko/ui/components/confirm-dialog.js';
-import { createCustomerAdmin } from './customer-admin.js';
 import { canAccessManagement as canAccessManagementFn } from '@dusko/core/management-access.js';
 import { mountBackupAdmin, readBackupMonitor, clearBackupMonitor } from './backup-admin.js';
 import { watchChanges } from '@dusko/core/live-updates.js';
@@ -273,8 +272,8 @@ async function loadPage() {
 
     if(requestedPage==='forecast') { const products=await api('/api/catalog/products'); if(!stillCurrent())return; state.data.forecastProducts=products; state.data.forecast=undefined; state.forecastResultDate=null; state.aiAnalysis={}; forecast(); }
     if(requestedPage==='backups') { const inFlight=backupSnapshot?.token===requestedToken&&backupSnapshot.pending&&!backupSnapshot.data?await backupSnapshot.pending:null; if(!stillCurrent())return; const fresh=inFlight||(backupSnapshot?.token===requestedToken&&backupSnapshot.data&&Date.now()-backupSnapshot.at<3000?backupSnapshot.data:null); const snapshot=fresh||(backupSnapshot?.token===requestedToken&&backupSnapshot.data&&Date.now()-backupSnapshot.at<60000?backupSnapshot.data:null); serviceWorkspace=mountBackupAdmin({initialFresh:Boolean(fresh),root:document.querySelector('#page'),request:api,canCreate:state.user.role==='ADMIN',onAuthError:signOut,initialData:snapshot,detailId:state.backupId,onData:data=>{backupSnapshot={token:requestedToken,data,at:Date.now()};},onDetail:id=>{if(state.page!=='backups'||state.backupId===id)return;state.backupId=id;history.pushState({page:'backups',backupId:id},'',pageUrl());window.scrollTo({top:0});}}); if(!snapshot)await serviceWorkspace.ready; }
-    if(requestedPage==='users'){render('<div id=accounts-root></div>');await mountAccounts(document.querySelector('#accounts-root'),api,state.branches,{userId:state.user.id,detailId:state.detailId,goTo:id=>goTo('users',{detailId:id}),signedOut:()=>{signOut();toast('Tài khoản đã thay đổi. Vui lòng đăng nhập lại.','info','Cần đăng nhập lại');}});}
-    if(['customers','tiers','promotions'].includes(requestedPage)){const adminPages=createCustomerAdmin({api:async (p,o)=>api(p,o),branchId:requestedBranch,e,title,table,row,btn,empty,access,formModal,confirmDialog: (await import('@dusko/ui/components/confirm-dialog.js')).confirmDialog,toast,reload:loadPage,detailId:state.detailId,goTo:(page,detailId=null)=>goTo(page,{detailId})});render(await adminPages[requestedPage]());}
+    if(requestedPage==='users'){showPage('users');}
+    if(['customers','tiers','promotions'].includes(requestedPage)){const data=await customerPageData(requestedPage,requestedBranch);if(!stillCurrent())return;state.data=data;showPage(requestedPage);}
     if(requestedPage==='combos')showPage('combos');
     if(requestedPage==='pipeline')showPage('pipeline');
     if(requestedPage==='analytics') { const products=await api('/api/analytics/recipe-cost'); if(!stillCurrent())return; state.data.products=products; analytics(); }
@@ -284,6 +283,18 @@ async function loadPage() {
   } catch(err) { if(!stillCurrent())return; if(err.status===401) { signOut(); toast('Vui lòng đăng nhập lại để tiếp tục.','warning','Phiên đăng nhập đã hết hạn'); return; } render(title('KẾT NỐI','Không tải được dữ liệu','Kiểm tra kết nối backend và thử lại.',btn('Thử lại','reload'))+`<div class="error-panel">${e(err.message)}</div>`); }
 }
 // performance.measure entries "dusko:page:<page>"; set localStorage.dusko_perf=1 to log them.
+// Khách hàng / Hạng thành viên / Khuyến mãi (pages/CustomerPages.jsx).
+let promotionFilter={search:'',type:'',isActive:''};
+const loadPromotionOptions=async(branch=state.branch)=>{const [tiers,products,categories]=await Promise.all([api(`/api/customer-tiers?branchId=${branch}`),api('/api/catalog/products'),api('/api/catalog/categories')]);return {tiers,products,categories};};
+async function customerPageData(page,branch){
+  if(page==='customers')return {customers:(await api(`/api/customers?branchId=${branch}`)).items||[]};
+  if(page==='tiers')return {tiers:await api(`/api/customer-tiers?branchId=${branch}`)};
+  if(state.detailId){try{return {promotion:await api(`/api/promotions/${encodeURIComponent(state.detailId)}?branchId=${branch}`)};}catch(error){return {promotionError:error.message};}}
+  const q=new URLSearchParams({branchId:branch});const {search,type,isActive}=promotionFilter;
+  if(search)q.set('search',search);if(type)q.set('type',type);if(isActive!=='')q.set('isActive',isActive);
+  const [promotions,options]=await Promise.all([api(`/api/promotions?${q}`),loadPromotionOptions(branch)]);
+  return {promotions,...options};
+}
 function markPageTiming(page,start){try{const measure=performance.measure('dusko:page:'+page,{start,end:performance.now()});if(localStorage.getItem('dusko_perf'))console.info('[dusko] '+page+' ready in '+Math.round(measure.duration)+' ms');}catch{}}
 async function workspaceRead(path,page,branch) {
   try { return await api(path); } catch(error) { if(error.status!==404)throw error; }
@@ -635,5 +646,8 @@ async function start() {
   }
 }
 return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user), access, goTo, prefetchPage, changeBranch, login, start, signOut: () => signOut(),
-  api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem, catalogView, update: () => ui.update(), forecast, pipelineView, setLiveRefresh: fn => { liveRefresh = fn; } };
+  api, toast, mountPolicy, addTakeawayItem, removeTakeawayItem, catalogView, update: () => ui.update(), forecast, pipelineView, setLiveRefresh: fn => { liveRefresh = fn; },
+  reload: () => loadPage(), loadPromotionOptions: () => loadPromotionOptions(),
+  promotionContext: () => ({ api, branchId: state.branch, formModal }),
+  promotionFilter: () => promotionFilter, setPromotionFilter: filter => { promotionFilter = filter; return loadPage(); } };
 }

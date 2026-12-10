@@ -18,6 +18,8 @@ import { ForecastPage } from './pages/ForecastPage.jsx';
 import { AnalyticsPage } from './pages/AnalyticsPage.jsx';
 import { CombosPage } from './pages/CombosPage.jsx';
 import { PipelinePage } from './pages/PipelinePage.jsx';
+import { AccountsPage } from './pages/AccountsPage.jsx';
+import { CustomersPage, PromotionsPage, TiersPage } from './pages/CustomerPages.jsx';
 
 const ROLE_LABELS = { ADMIN: 'Quản trị viên', MANAGER: 'Quản lý', CASHIER: 'Thu ngân', WAITER: 'Phục vụ', CHEF: 'Bếp' };
 // First and last word, e.g. "Nguyễn Văn Tòng" -> "NT".
@@ -56,7 +58,7 @@ export function LegacyPage() {
   return <div id="page" />;
 }
 
-const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage, receipts: ReceiptsPage, catalog: CatalogPage, locations: LocationsPage, inventory: InventoryPage, forecast: ForecastPage, analytics: AnalyticsPage, combos: CombosPage, pipeline: PipelinePage };
+const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage, receipts: ReceiptsPage, catalog: CatalogPage, locations: LocationsPage, inventory: InventoryPage, forecast: ForecastPage, analytics: AnalyticsPage, combos: CombosPage, pipeline: PipelinePage, customers: CustomersPage, tiers: TiersPage, promotions: PromotionsPage, users: AccountsPage };
 /** #page with a React page, or the engine-owned LegacyPage. */
 function Page({ engine, view }) {
   const Current = view.page && PAGES[view.page];

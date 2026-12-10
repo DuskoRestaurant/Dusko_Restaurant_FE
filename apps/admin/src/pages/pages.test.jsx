@@ -9,6 +9,7 @@ import { InventoryPage } from './InventoryPage.jsx';
 import { ForecastPage } from './ForecastPage.jsx';
 import { ComboApproval } from './CombosPage.jsx';
 import { FpPipeline } from './PipelinePage.jsx';
+import { Accounts } from './AccountsPage.jsx';
 
 afterEach(cleanup);
 const now = new Date().toISOString();
@@ -145,4 +146,20 @@ test('FP-Growth restores the last result of the open dataset and offers to relax
   expect(container.querySelector('.fp-empty')).toBeTruthy();
   expect(container.querySelector('[data-relax="all"]')).toBeTruthy();
   expect(container.querySelector('#fp-mine').disabled).toBe(false);
+});
+
+test('accounts list filters by role and the edit form reports when nothing changed', async () => {
+  const users = [{ id: 1, username: 'admin', fullName: 'Quản trị', role: 'ADMIN', branchId: null, isActive: true }, { id: 2, username: 'phucvu', fullName: 'Phục vụ A', role: 'WAITER', branchId: 1, isActive: true }];
+  const request = vi.fn(async () => users);
+  const list = render(<Accounts request={request} branches={[{ id: 1, name: 'Quận 1' }]} userId={1} goTo={() => {}} signedOut={() => {}} />);
+  await list.findByText('Tổng tài khoản');
+  fireEvent.change(list.container.querySelector('#account-role'), { target: { value: 'WAITER' } });
+  expect([...list.container.querySelectorAll('tbody tr')].map(tr => tr.dataset.filtered || '')).toEqual(['1', '']);
+  list.unmount();
+  const detail = render(<Accounts request={request} branches={[{ id: 1, name: 'Quận 1' }]} userId={1} detailId="2" goTo={() => {}} signedOut={() => {}} />);
+  await detail.findByText('Chỉnh sửa thông tin');
+  expect(detail.container.querySelector('select[name=branchId]').value).toBe('1');
+  fireEvent.submit(detail.container.querySelector('form'));
+  await detail.findByText('Chưa có thay đổi nào.');
+  expect(request).toHaveBeenCalledTimes(2);
 });
