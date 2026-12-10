@@ -9,7 +9,7 @@ import { catalogStatus, selectCatalog } from '../catalog-manager.js';
 import { Btn, PageTitle } from './kit.jsx';
 
 const STATUS_LABEL = { ready: 'Sẵn sàng bán', inactive: 'Ngừng bán', recipe: 'Chưa có công thức', stock: 'Thiếu nguyên liệu' };
-const Action = ({ label, action, extra = '' }) => <button type="button" className={`ma-action ${extra}`} data-action={action} data-id="">{label}</button>;
+const Action = ({ label, action, extra = '' }) => <Btn plain type="button" className={`ma-action ${extra}`} action={action} data-id="" label={label} />;
 const withId = id => ({ 'data-id': id });
 
 function ProductRow({ product: p, admin, chef }) {

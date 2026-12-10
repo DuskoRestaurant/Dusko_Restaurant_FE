@@ -134,3 +134,9 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   - Thêm/sửa/xóa nhóm món, món, công thức, bật/tắt bán, chi nhánh, bàn, QR vẫn là thao tác của engine qua `data-action`.
   - Bộ lọc thực đơn vẫn nhớ theo người dùng + chi nhánh (`engine.catalogView()`), kể cả vị trí cuộn.
   - Trang admin còn dùng `LegacyPage`: Kho hiện tại, Dự báo AI, Duyệt combo, Luồng FP-Growth, Phân tích món, Tài khoản, Khách hàng, Hạng thành viên, Khuyến mãi, Sao lưu dữ liệu.
+- Bước 6d: Kho hiện tại (`pages/InventoryPage.jsx`), Dự báo & combo (`pages/ForecastPage.jsx`, phần giải thích AI và
+  kiểm chứng mô hình trong `pages/ai.jsx`) và Hiệu quả thực đơn (`pages/AnalyticsPage.jsx`) bằng React. Bảng phân trang
+  phía client dùng `PagedTable` (cùng markup `paginateTable`). Bỏ `forecast-training.js`.
+  - Mỗi lần engine hiện lại một trang React (`showPage`), trang được dựng mới như khi engine ghi lại HTML (vd chạy dự báo
+    xong thì các mục "Nguồn dự báo" đóng lại); phần tử `#page` giữ nguyên để trình duyệt không nhảy vị trí cuộn.
+  - Mọi nút gọi thao tác engine trong trang React đều dùng `Btn`, nên vẫn hiện "Đang xử lý…" khi đang chạy.

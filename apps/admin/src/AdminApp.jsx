@@ -13,6 +13,9 @@ import { KitchenPage } from './pages/KitchenPage.jsx';
 import { ReceiptsPage } from './pages/ReceiptsPage.jsx';
 import { CatalogPage } from './pages/CatalogPage.jsx';
 import { LocationsPage } from './pages/LocationsPage.jsx';
+import { InventoryPage } from './pages/InventoryPage.jsx';
+import { ForecastPage } from './pages/ForecastPage.jsx';
+import { AnalyticsPage } from './pages/AnalyticsPage.jsx';
 
 const ROLE_LABELS = { ADMIN: 'Quản trị viên', MANAGER: 'Quản lý', CASHIER: 'Thu ngân', WAITER: 'Phục vụ', CHEF: 'Bếp' };
 // First and last word, e.g. "Nguyễn Văn Tòng" -> "NT".
@@ -25,7 +28,7 @@ const Svg = ({ html, as: Tag = 'span', ...props }) => <Tag {...props} dangerousl
  * into #page right after it asks for the shell (as it did when it wrote the shell itself).
  */
 export function createShellStore() {
-  let view = { screen: 'boot', message: '', key: 0, page: null, busy: null, navOpen: false, returnFocus: false, notices: [], unread: false, version: 0 };
+  let view = { screen: 'boot', message: '', key: 0, page: null, pageKey: 0, busy: null, navOpen: false, returnFocus: false, notices: [], unread: false, version: 0 };
   const listeners = new Set();
   const emit = patch => { view = { ...view, ...patch, version: view.version + 1 }; flushSync(() => listeners.forEach(listener => listener())); };
   return {
@@ -38,7 +41,9 @@ export function createShellStore() {
     notice(item) { emit({ notices: [item, ...view.notices].slice(0, 8), unread: view.screen === 'shell' ? true : view.unread }); },
     readNotices() { if (view.unread) emit({ unread: false }); },
     /** null: the engine renders #page itself; a name: the React page of that name. */
-    page(name) { if (name !== view.page || name) emit({ page: name }); },
+    // Every call starts the page afresh (as the engine's HTML pages were rebuilt on each render);
+    // live updates in between go through update().
+    page(name) { if (name !== view.page || name) emit({ page: name, pageKey: view.pageKey + 1 }); },
     /** The React button whose action is running (Btn shows "Đang xử lý…"). */
     busy(element) { if (element !== view.busy) emit({ busy: element }); },
   };
@@ -49,12 +54,12 @@ export function LegacyPage() {
   return <div id="page" />;
 }
 
-const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage, receipts: ReceiptsPage, catalog: CatalogPage, locations: LocationsPage };
+const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage, receipts: ReceiptsPage, catalog: CatalogPage, locations: LocationsPage, inventory: InventoryPage, forecast: ForecastPage, analytics: AnalyticsPage };
 /** #page with a React page, or the engine-owned LegacyPage. */
 function Page({ engine, view }) {
   const Current = view.page && PAGES[view.page];
   if (!Current) return <LegacyPage key="legacy" />;
-  return <BusyButton.Provider value={view.busy}><div id="page" key={view.page}><Current engine={engine} view={view} /></div></BusyButton.Provider>;
+  return <BusyButton.Provider value={view.busy}><div id="page" key="react"><Current key={`${view.page}:${view.pageKey}`} engine={engine} view={view} /></div></BusyButton.Provider>;
 }
 
 function BranchSelect({ engine, header }) {

@@ -5,6 +5,8 @@ import { OverviewPage } from './OverviewPage.jsx';
 import { KitchenPage } from './KitchenPage.jsx';
 import { MenuCatalog } from './CatalogPage.jsx';
 import { LocationsManager } from './LocationsPage.jsx';
+import { InventoryPage } from './InventoryPage.jsx';
+import { ForecastPage } from './ForecastPage.jsx';
 
 afterEach(cleanup);
 const now = new Date().toISOString();
@@ -89,4 +91,34 @@ test('locations search tables by name without accents and pages the rest', () =>
   fireEvent.change(container.querySelector('[data-location-status]'), { target: { value: 'RESERVED' } });
   expect(container.querySelector('[data-location-empty]').hidden).toBe(false);
   expect(container.querySelector('[data-location-pager]').hidden).toBe(true);
+});
+
+test('inventory filters low stock, pages ten rows and keeps engine actions on the rows', () => {
+  const ingredients = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, name: `Nguyên liệu ${i + 1}`, unit: 'kg', minStock: 5, currentStock: i, availableStock: i, committedStock: 0, shortage: 0, recipes: [] }));
+  const engine = { state: { date: '2026-12-10', data: { ingredients, plan: null, history: [] } }, access: () => true };
+  const { container } = render(<InventoryPage engine={engine} />);
+  const shown = () => container.querySelectorAll('[data-inventory-row]:not([hidden])').length;
+  expect(shown()).toBe(10);
+  expect(container.querySelector('#inventory-clear').disabled).toBe(true);
+  fireEvent.change(container.querySelector('#inventory-filter'), { target: { value: 'low' } });
+  expect(shown()).toBe(6);
+  expect(container.querySelector('[data-inventory-row]:not([hidden]) [data-action="adjust-stock"]').dataset.id).toBe('1');
+  fireEvent.click(container.querySelector('#inventory-clear'));
+  expect(container.querySelector('.mod-pager [data-pager-total]').textContent).toBe('Tổng: 14 dòng');
+});
+
+test('forecast only offers the purchase plan for verified real data', () => {
+  const row = { productId: 1, predictedQuantity: 4, modelType: 'LSTM', dataScope: 'REAL', sourceScope: 'REAL', runId: 'r1', explanation: { source: { from: 'a', to: 'b', orderCount: 3, realOrders: 3, syntheticOrders: 0, totalQuantity: 9, observedDays: 9 } } };
+  const state = { branch: 1, date: '2026-12-10', forecastResultBranch: 1, forecastResultScope: 'REAL', forecastResultDate: '2026-12-11', data: { forecast: [row], forecastProducts: [{ id: 1, name: 'Cơm gà' }] } };
+  const engine = { state, access: () => false, api: vi.fn(), forecast: vi.fn() };
+  const { container, rerender } = render(<ForecastPage engine={engine} />);
+  expect(container.querySelector('[data-action="ai-plan"]')).toBeTruthy();
+  expect(container.querySelector('.forecast-dish strong').textContent).toBe('Cơm gà');
+  state.data.forecast = [{ ...row, preview: true, dataScope: 'DEMO' }];
+  rerender(<ForecastPage engine={engine} />);
+  expect(container.querySelector('[data-action="ai-plan"]')).toBeNull();
+  expect(container.querySelector('.ai-data-notice .ui-alert__title').textContent).toBe('Bản xem thử · Dữ liệu mô phỏng');
+  fireEvent.change(container.querySelector('#forecast-scope'), { target: { value: 'DEMO' } });
+  expect(state.forecastScope).toBe('DEMO');
+  expect(engine.forecast).toHaveBeenCalled();
 });
