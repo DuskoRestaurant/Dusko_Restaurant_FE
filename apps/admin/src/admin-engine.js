@@ -56,15 +56,6 @@ let backupInit={};
 const catalogViews=new Map();
 const catalogView=()=>{const key=state.user?.id+':'+state.branch;if(!catalogViews.has(key))catalogViews.set(key,{});return catalogViews.get(key);};
 function readSessionUser() { try { return JSON.parse(sessionStorage.getItem('dusko_user') || 'null'); } catch { sessionStorage.removeItem('dusko_user'); return null; } }
-document.addEventListener('error', event => {
-  const image = event.target;
-  if (image instanceof HTMLImageElement && image.classList.contains('product-photo')) {
-    const placeholder = document.createElement('div');
-    placeholder.className = `${image.className} no-photo`;
-    placeholder.textContent = 'Ảnh không tải được';
-    image.replaceWith(placeholder);
-  }
-}, true);
 const state = { page: new URLSearchParams(location.search).get('page') || 'overview', backupId: new URLSearchParams(location.search).get('backup') || null, detailId: new URLSearchParams(location.search).get('id') || null, pageLoadSeq: 0, branch: Number(localStorage.getItem('dusko_branch') || 1), token: sessionStorage.getItem('dusko_token') || '', user: readSessionUser(), branches: [], data: {}, cart: [], tableId: '', date: tomorrow(), status: '', loading: false, kitchenStatus:'ALL', kitchenStation:'ALL', kitchenLastUpdated:null, kitchenError:null, ordersTab:'tables' };
 const nav = [ ['overview','Tổng quan','◫'], ['orders','Phục vụ & thu ngân','▤'], ['receipts','Hóa đơn','▤'], ['kitchen','Màn hình bếp','◈'], ['inventory','Kho hiện tại','▦'], ['forecast','Dự báo AI','✧'], ['combos','Duyệt combo','◇'], ['pipeline','Luồng FP-Growth','◇'], ['analytics','Phân tích món','◉'], ['locations','Chi nhánh & bàn','▥'], ['catalog','Thực đơn','◧'], ['users','Tài khoản','◉'], ['customers','Khách hàng','◎'], ['tiers','Hạng thành viên','◆'], ['promotions','Khuyến mãi','%'], ['backups','Sao lưu dữ liệu','▦'] ];
 const pages = { ADMIN: nav.map(x=>x[0]), MANAGER: ['overview','orders','receipts','kitchen','inventory','forecast','pipeline','analytics','locations','catalog','customers'] };
@@ -140,15 +131,15 @@ function notifyLiveEvent(message) {
   if (message.action === 'order.created') rememberNotice('Có yêu cầu gọi món mới', name ? `Khách tại ${name} vừa gửi yêu cầu.` : 'Khách vừa gửi yêu cầu gọi món.');
 }
 let busyControls=[];
-// React keeps its own props on the element it rendered (pages rewritten in React).
+// React keeps its own props on the element it rendered; a button's own disabled prop wins when work ends.
 const reactProps=element=>{const key=Object.keys(element).find(name=>name.startsWith('__reactProps$'));return key?element[key]:null;};
 function busy(value) {
   state.loading=value;
   if(value){
     const active=document.activeElement;
-    busyControls=[...document.querySelectorAll('button[data-action]')].map(button=>({button,disabled:button.disabled,label:button.innerHTML,active:button===active,react:Boolean(reactProps(button))}));
-    busyControls.forEach(({button,active,react})=>{button.disabled=true;if(active){if(react)ui.busy(button);else{button.textContent='Đang xử lý…';button.setAttribute('aria-busy','true');}}});
-  }else{busyControls.forEach(({button,disabled,label,active,react})=>{button.disabled=react?Boolean(reactProps(button)?.disabled):disabled;if(active){if(react)ui.busy(null);else{button.innerHTML=label;button.removeAttribute('aria-busy');}}});busyControls=[];}
+    busyControls=[...document.querySelectorAll('button[data-action]')].map(button=>({button,active:button===active}));
+    busyControls.forEach(({button,active})=>{button.disabled=true;if(active)ui.busy(button);});
+  }else{busyControls.forEach(({button,active})=>{button.disabled=Boolean(reactProps(button)?.disabled);if(active)ui.busy(null);});busyControls=[];}
 }
 async function perform(work, success) { try { busy(true); const result=await work(); if(success) toast(success); return result; } catch(err) { toast(err.message, true); return null; } finally { busy(false); } }
 
