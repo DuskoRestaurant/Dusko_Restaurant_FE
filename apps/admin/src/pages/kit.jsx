@@ -37,7 +37,7 @@ export const Field = ({ label, children }) => <label className="field"><span>{la
  * `filtered` or outside the page are hidden; the pager footer is hidden when nothing matches.
  * rows: [{ key, filtered, cells: [node…], props }]. The page goes back to 1 when `resetKey` changes.
  */
-export function PagedTable({ headers, rows, resetKey = '' }) {
+export function PagedTable({ headers, rows, resetKey = '', compact = false, scrollClassName = 'table-scroll' }) {
   const [paging, setPaging] = useState({ key: resetKey, page: 1, size: PAGE_SIZE_OPTIONS[0] });
   const current = paging.key === resetKey ? paging : { ...paging, key: resetKey, page: 1 };
   const visible = rows.filter(row => !row.filtered);
@@ -47,7 +47,7 @@ export function PagedTable({ headers, rows, resetKey = '' }) {
   const footer = <Pager className="mod-pager" hidden={visible.length === 0} page={page} pages={pages} total={visible.length} size={current.size}
     onPage={n => setPaging({ ...current, page: n })} onSize={n => setPaging({ ...current, page: 1, size: normalizePageSize(n) })} />;
   return (
-    <DataTable headers={headers} scrollClassName="table-scroll" className="mod-paged" footer={footer}>
+    <DataTable headers={headers} scrollClassName={scrollClassName} className="mod-paged" tableClassName={compact ? 'mod-compact' : ''} footer={footer}>
       {rows.map(row => <tr key={row.key} {...row.props} data-filtered={row.filtered ? '1' : undefined} hidden={!shown.has(row)}>{row.cells.map((cell, index) => <td key={index} className={row.cellClass?.[index]}>{cell}</td>)}</tr>)}
     </DataTable>
   );

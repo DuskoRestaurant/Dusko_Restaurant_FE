@@ -144,3 +144,7 @@ giả vào `../output/visual/<nhãn>`; `compare baseline <nhãn>` đếm điểm
   `combo-approval.js`, `fp-pipeline.js`, `ai-explanations.js` và các hàm dựng HTML trong `forecast-quality.js`
   (chỉ còn `forecastCanPlan`). Test hiển thị phần giải thích chuyển sang `pages/ai.test.jsx` với cùng kiểm tra.
   - Cập nhật trực tiếp trên trang combo: trang đăng ký hàm tải lại qua `engine.setLiveRefresh` (không còn gắn vào DOM).
+- Bước 6f: Khách hàng, Hạng thành viên, Khuyến mãi (`pages/CustomerPages.jsx`, biểu mẫu khuyến mãi ở
+  `pages/promotion-form.js`) và Tài khoản nhân viên (`pages/AccountsPage.jsx`) bằng React; bỏ `customer-admin.js`
+  và `mountAccounts`. `@dusko/features/auth/accounts.js` chỉ còn `passwordDialog` (dùng chung với staff) và giữ
+  các import kèm CSS theo đúng thứ tự cũ.
