@@ -187,3 +187,6 @@ body:has(.customer-layout) .guest-cart-items .cart-item{padding:var(--space-3);b
 .guest-dish-price,.guest-cart-item-controls,.customer-cart-dock-summary{font-variant-numeric:tabular-nums}@media(max-width:760px){body:has(.customer-layout) main{padding:24px 16px calc(128px + env(safe-area-inset-bottom))}}
 
 body:has(.customer-layout) .guest-menu-heading h2{font-size:var(--fs-h2)}
+/* Round 4: on phones the three table actions form a tidy grid (call staff | bill,
+   then order history across) instead of wrapping unevenly. */
+@media(max-width:540px){.guest-table-tools{display:grid;grid-template-columns:1fr 1fr}.guest-table-tools #service-actions,body:has(.customer-layout) .guest-table-tools .service-actions{display:contents}.guest-table-tools button{width:100%}.guest-table-tools .guest-history-button{grid-column:1/-1}}

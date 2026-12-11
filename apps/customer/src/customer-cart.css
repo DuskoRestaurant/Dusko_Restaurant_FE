@@ -15,7 +15,7 @@
 .cart-stepper span{min-width:38px;text-align:center;font-size:var(--fs-body);font-weight:600}
 .cart-warning{
   display:block;margin:0 0 var(--space-2)!important;padding:var(--space-2) var(--space-3)!important;
-  background:var(--warning-soft)!important;color:var(--warning)!important;border-left:2px solid var(--warning)!important;border-radius:var(--radius-card)!important;
+  background:var(--warning-soft)!important;color:var(--warning)!important;border:1px solid var(--feedback-warning-line)!important;border-radius:var(--radius-card)!important;
 }
 .cart-item .cart-remove{margin:var(--space-1) 0 var(--space-2)}
 @media(max-width:540px){

@@ -74,11 +74,11 @@ export function TablePage({ store, token, request, api }) {
     <header className="customer-app-header"><div className="brand"><img className="dusko-logo" src="/dusko-logo-v1.png" alt="Dusko Restaurant" /><span>DUSKO RESTAURANT</span></div><p>{table.name}</p></header>
     <main>
       <div id="customer-menu-view" hidden={view.history}>
-        <section className="hero"><div><small>CHI NHÁNH</small><h1>{branch.name}</h1></div></section>
+        <section className="hero"><div><h1>{branch.name}</h1></div></section>
         <p className="customer-sync" data-customer-sync="" role="status">{state.liveConnected ? 'Đã kết nối' : 'Đang kết nối lại…'}</p>
         {sessionOpen ? null : <p className="notice closed">Bàn chưa mở phục vụ. Vui lòng gọi nhân viên.</p>}
         {state.presence >= 2 ? <p className="presence-bar" title="Các khách tại bàn cùng chọn món trong một giỏ, thay đổi được đồng bộ.">{`Giỏ dùng chung · ${state.presence} khách`}</p> : null}
-        <div className="guest-table-tools"><div id="service-actions"><ServiceActions sessionOpen={sessionOpen} requests={state.data.serviceRequests} busyKind={state.serviceBusy} onSend={store.sendService} /></div><button type="button" data-open-history="" className="guest-history-button" onClick={view.open}>▤ <span>Lịch sử gọi món</span></button></div>
+        <div className="guest-table-tools"><div id="service-actions"><ServiceActions sessionOpen={sessionOpen} requests={state.data.serviceRequests} busyKind={state.serviceBusy} onSend={store.sendService} /></div><button type="button" data-open-history="" className="guest-history-button" onClick={view.open}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9" strokeLinecap="round" strokeLinejoin="round" /></svg><span>Lịch sử gọi món</span></button></div>
         <p id="customer-message" className="message" role="status" hidden={!state.message}>{state.message}</p>
         <div className="customer-layout"><Menu state={state} store={store} api={api} />{cart.open ? null : panel}</div>
         <Recognition token={token} request={request} sessionId={state.data.sessionId} store={store} />

@@ -29,7 +29,7 @@
 .catalog-filters input{flex:1;min-width:150px}
 .catalog-filters select{max-width:100%}
 .product-row[hidden]{display:none!important}
-.sw-service-call{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-3) var(--space-4);background:var(--surface-sunken);border-left:3px solid var(--line);border-radius:var(--radius-card);margin:var(--space-3) 0}
+.sw-service-call{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-3) var(--space-4);background:var(--surface-sunken);border:1px solid var(--line);border-radius:var(--radius-card);margin:var(--space-3) 0}
 .sw-service-call small{display:block;margin-top:var(--space-1);color:var(--muted)}
 .recipe-row input,.recipe-row select{width:100%;height:var(--control-height);min-height:var(--control-height);padding:var(--space-2) var(--space-3);border:1px solid var(--line-strong);border-radius:var(--radius-control);font-size:var(--input-font);background:var(--surface);color:var(--ink)}
 @media(max-width:700px){.recipe-row{grid-template-columns:1fr 1fr}.recipe-row label:first-child{grid-column:1/-1}.sw-service-call{align-items:flex-start;flex-wrap:wrap}}
@@ -53,7 +53,6 @@
 .inventory-recipe-link small{padding:0 var(--space-2);color:var(--muted);font-size:var(--fs-small)}
 .inventory-no-results{padding:var(--space-4);text-align:center;color:var(--muted)}
 .inventory-advanced{margin-top:var(--space-3);padding:var(--space-3) var(--space-4);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card)}
-.inventory-advanced>summary{cursor:pointer;font-size:var(--control-font);font-weight:600}
 .inventory-advanced>p{margin:var(--space-2) 0 var(--space-3);color:var(--muted);font-size:var(--fs-body)}
 @media(max-width:700px){.inventory-guide{grid-template-columns:1fr}.inventory-toolbar{align-items:stretch}.inventory-toolbar .field{min-width:0}.inventory-actions{min-width:0}.inventory-panel .table-scroll{overflow-x:auto}}
 .inventory-excel-wrap{z-index:1000}
@@ -115,15 +114,8 @@
 @media(max-width:760px){.service-layout .topbar{padding:var(--space-2) var(--space-4)}}
 
 /* Kho hiện tại, round 2: phones get two-line rows (name, then stock · reorder level)
-   like the customer and account lists; "Món dùng" and the two optional sections use
-   one drawn chevron instead of the browser's triangle. */
+   like the customer and account lists (chevrons: foundation.css). */
 @media(max-width:600px){.app-shell #page .inventory-panel .mod-desktop-meta{display:none}}
-.inventory-panel td details:not(.mod-row-menu)>summary,.inventory-advanced>summary{list-style:none;display:inline-flex;align-items:center;gap:var(--space-2);cursor:pointer}
-.inventory-panel td details:not(.mod-row-menu)>summary::-webkit-details-marker,.inventory-advanced>summary::-webkit-details-marker{display:none}
-.inventory-panel td details:not(.mod-row-menu)>summary{color:var(--primary-ink);font-weight:600}
-.inventory-panel td details:not(.mod-row-menu)>summary::before,.inventory-advanced>summary::before{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s ease-out;flex:none}
-.inventory-panel td details:not(.mod-row-menu)[open]>summary::before,.inventory-advanced[open]>summary::before{transform:rotate(45deg)}
-.inventory-advanced>summary{min-height:var(--control-height);width:100%}
 
 /* Chi nhánh & bàn, round 3: denser table cards (3 per row on wide screens), the
    phone footer keeps "last used" and the actions on one line. */
