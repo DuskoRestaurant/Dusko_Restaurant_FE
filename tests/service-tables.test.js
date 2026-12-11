@@ -1,50 +1,45 @@
-import {groupServiceTables} from '@dusko/features/service/service-tables.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {filterServiceTables,serviceTableFilters} from '@dusko/features/service/service-tables.js';
+import {filterServiceTables,seatedFor,serviceTableFilters,tableStatus,tableTask} from '@dusko/features/service/service-tables.js';
 const tables=[
   {id:10,tableName:'Bàn 10',status:'EMPTY'},
   {id:2,tableName:'Bàn 2',status:'EMPTY'},
   {id:3,tableName:'Bàn 3',status:'SERVING',unconfirmedOrderCount:2,readyQuantity:3},
   {id:4,tableName:'Bàn 4',status:'SERVING',serviceRequestCount:1},
   {id:5,tableName:'Bàn 5',status:'RESERVED'},
+  {id:6,tableName:'Bàn 6',status:'SERVING',checkoutReady:true},
+  {id:7,tableName:'Bàn 7',status:'SERVING',billRequested:true,serviceRequestCount:1},
 ];
-test('quick filters count requests and ready quantities, including missing optional counters',()=>{
-  const counts=Object.fromEntries(serviceTableFilters(tables).map(f=>[f.id,f.count]));
-  assert.deepEqual(counts,{ALL:5,PAY:0,SERVING:2,CONFIRM:2,READY:3,CALL:1,EMPTY:2,RESERVED:1});
-  assert.ok(serviceTableFilters([]).every(f=>f.count===0));
+test('filter chips carry palette tones; only paying roles get the payment chip',()=>{
+  assert.deepEqual(serviceTableFilters(false).map(f=>f.id),['ALL','ATTENTION','SERVING','EMPTY','RESERVED']);
+  assert.deepEqual(serviceTableFilters(true).map(f=>f.id),['ALL','ATTENTION','PAY','SERVING','EMPTY','RESERVED']);
+  assert.ok(serviceTableFilters(true).every(f=>f.id==='ALL'||f.tone));
+  assert.ok(serviceTableFilters(true).every(f=>!/\d/.test(f.label)),'chips show no counts');
 });
-test('each quick filter selects the relevant tables without losing simultaneous requests',()=>{
-  for(const [filter,expected] of Object.entries({SERVING:[4,3],CONFIRM:[3],READY:[3],CALL:[4],EMPTY:[2,10],RESERVED:[5]}))
+test('each chip selects the relevant tables',()=>{
+  for(const [filter,expected] of Object.entries({SERVING:[3,4,6,7],ATTENTION:[3,4],EMPTY:[2,10],RESERVED:[5]}))
     assert.deepEqual(filterServiceTables(tables,{filter}).map(t=>t.id),expected);
+  assert.deepEqual(filterServiceTables(tables,{filter:'PAY'}).map(t=>t.id),[7]);
+  assert.deepEqual(filterServiceTables(tables,{filter:'PAY',mayPay:true}).map(t=>t.id),[6,7]);
 });
-test('urgent tables stay first; ordinary tables use natural numeric order without mutating input',()=>{
-  assert.deepEqual(filterServiceTables(tables).map(t=>t.id),[4,3,2,5,10]);
-  assert.deepEqual(tables.map(t=>t.id),[10,2,3,4,5]);
+test('tables stay in natural name order without mutating input; search ignores case and spaces',()=>{
+  assert.deepEqual(filterServiceTables(tables).map(t=>t.id),[2,3,4,5,6,7,10]);
+  assert.deepEqual(tables.map(t=>t.id),[10,2,3,4,5,6,7]);
   assert.deepEqual(filterServiceTables(tables,{search:'  BÀN 2  ',filter:'EMPTY'}).map(t=>t.id),[2]);
   assert.deepEqual(filterServiceTables(tables,{search:'Không tồn tại'}),[]);
 });
-
-test('cashier filter keeps payment-ready tables and prioritizes bill requests',()=>{
-  const input=[...tables,{id:6,tableName:'Bàn 6',status:'SERVING',checkoutReady:true},{id:7,tableName:'Bàn 7',status:'SERVING',billRequested:true}];
-  assert.deepEqual(filterServiceTables(input,{filter:'PAY'}).map(t=>t.id),[6,7]);
-  assert.deepEqual(filterServiceTables(input,{prioritizePayment:true}).slice(0,2).map(t=>t.id),[6,7]);
+test('one status per table, payment first, then attention',()=>{
+  const status=(id,mayPay)=>tableStatus(tables.find(t=>t.id===id),mayPay);
+  assert.equal(status(7).key,'pay');assert.equal(status(7).label,'Gọi thanh toán');
+  assert.equal(status(6).key,'serving');assert.equal(status(6,true).key,'pay');
+  assert.equal(status(3).tone,'warning');assert.equal(status(5).tone,'info');assert.equal(status(2).tone,'neutral');
 });
-
-test('operational groups put waiter tasks and cashier tasks in role-specific sections',()=>{
-  const tables=[
-    {id:1,tableName:'Bàn 1',status:'EMPTY'},
-    {id:2,tableName:'Bàn 2',status:'SERVING'},
-    {id:3,tableName:'Bàn 3',status:'RESERVED'},
-    {id:4,tableName:'Bàn 4',status:'SERVING',billRequested:true},
-    {id:5,tableName:'Bàn 5',status:'EMPTY',serviceRequestCount:1},
-    {id:6,tableName:'Bàn 6',status:'SERVING',unconfirmedOrderCount:1},
-  ];
-  const cashier=groupServiceTables(tables,'CASHIER');
-  assert.deepEqual(cashier.map(g=>g.id),['payment','serving','empty','reserved']);
-  assert.deepEqual(cashier[0].items.map(t=>t.id),[4]);
-  const waiter=groupServiceTables(tables,'WAITER');
-  assert.deepEqual(waiter.map(g=>g.id),['support','confirm','serving','empty','reserved']);
-  assert.equal(new Set(waiter.flatMap(g=>g.items.map(t=>t.id))).size,tables.length);
-  assert.deepEqual(groupServiceTables([],'CASHIER'),[]);
+test('task line and seated time',()=>{
+  assert.equal(tableTask(tables[2]),'2 đơn chờ xác nhận · 3 món sẵn sàng');
+  assert.equal(tableTask(tables[6]),'Khách gọi thanh toán');
+  assert.equal(tableTask(tables[5]),'');assert.equal(tableTask(tables[5],true),'Có thể thanh toán');
+  const now=Date.parse('2026-12-12T10:00:00Z');
+  assert.equal(seatedFor('2026-12-12T09:15:00Z',now),'45 phút');
+  assert.equal(seatedFor('2026-12-12T08:55:00Z',now),'1 giờ 5 phút');
+  assert.equal(seatedFor(null,now),'');
 });

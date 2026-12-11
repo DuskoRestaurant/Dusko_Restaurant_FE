@@ -14,20 +14,34 @@ import { Accounts } from './AccountsPage.jsx';
 afterEach(cleanup);
 const now = new Date().toISOString();
 
-test('overview shows the day metrics, recent orders and low stock with the engine actions', () => {
+test('overview shows core numbers, the work waiting and the table mix with engine actions', () => {
+  const tables = [
+    { id: 1, tableName: 'Bàn 1', status: 'SERVING', partySize: 3, seatingCapacity: 4, billRequested: true, serviceRequestCount: 1 },
+    { id: 2, tableName: 'Bàn 2', status: 'SERVING', partySize: 2, seatingCapacity: 4, unconfirmedOrderCount: 2 },
+    { id: 3, tableName: 'Bàn 3', status: 'EMPTY', seatingCapacity: 4 },
+    { id: 4, tableName: 'Bàn 4', status: 'RESERVED', seatingCapacity: 4 },
+  ];
   const engine = { state: { data: {
     dashboard: { todayRevenue: 130000, totalOrdersCount: 2, lowStockCount: 1, lowStockItems: [{ name: 'Gạo', unit: 'kg', currentStock: 3, minStock: 5 }] },
-    orders: [{ id: 1, orderCode: 'HD-CN01-20261209-0007', createdAt: now, finalAmount: 65000, status: 'PENDING' }],
-    batches: [{ status: 'SCHEDULED' }, { status: 'COOKING' }],
+    orders: [], batches: [{ status: 'SCHEDULED', scheduledTime: new Date(Date.now() - 2 * 3600000).toISOString() }, { status: 'COOKING' }], tables,
   } } };
   const { container } = render(<OverviewPage engine={engine} />);
   const values = [...container.querySelectorAll('.ui-metric strong')].map(n => n.textContent);
   expect(values[0]).toMatch(/130\.000/);
-  expect(values.slice(1)).toEqual(['1', '2', '1']);
-  expect(container.querySelector('.order-ref.mod-code').innerHTML).toBe('<span>HD-CN01-</span><span>20261209-0007</span>');
-  expect(container.querySelector('.notice small').textContent).toBe('Còn 3 kg khả dụng · mức tối thiểu 5');
+  expect(values[1]).toMatch(/65\.000/);
+  expect(values.slice(2)).toEqual(['2/4', '5']);
+  expect([...container.querySelectorAll('[data-task]')].map(n => n.dataset.task)).toEqual(['bill', 'confirm', 'kitchen', 'stock']);
+  expect(container.querySelector('[data-task="stock"] small').textContent).toBe('Gạo');
+  expect(container.querySelector('[data-task="kitchen"] [data-action="goto"]').dataset.page).toBe('kitchen');
+  expect(container.querySelector('.overview-mix').getAttribute('aria-label')).toBe('Chờ thanh toán: 1, Cần xử lý: 1, Đang phục vụ: 0, Đặt trước: 1, Trống: 1');
+  expect(container.querySelector('.overview-recent')).toBeNull();
   expect(container.querySelector('[data-action="reload"] .btn-icon svg')).toBeTruthy();
-  expect(container.querySelector('[data-action="goto-orders"]').className).toBe('btn text');
+});
+test('overview without the table board still renders and says so', () => {
+  const engine = { state: { data: { dashboard: { todayRevenue: 0, totalOrdersCount: 0, lowStockCount: 0 }, orders: [], batches: [], tables: null } } };
+  const { container } = render(<OverviewPage engine={engine} />);
+  expect(container.textContent).toMatch(/Không có việc cần xử lý/);
+  expect(container.textContent).toMatch(/Chưa đọc được danh sách bàn/);
 });
 
 test('the busy action button reads "Đang xử lý…" while the engine runs it', () => {

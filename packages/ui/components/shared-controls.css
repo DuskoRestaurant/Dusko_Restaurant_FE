@@ -1,0 +1,47 @@
+/* Shared controls used by admin, staff and guest apps (React components in
+   ../react/components.jsx): status tones, status badge, underline tabs (the
+   Sao lưu dữ liệu tabs are the reference), filter chips and the search field.
+   Colours come only from tokens.css. */
+
+/* One status palette for every badge, chip dot and status border. */
+.ui-tone--neutral { --tone-ink: var(--muted); --tone-soft: var(--surface-sunken); --tone-line: var(--line-strong); }
+.ui-tone--primary { --tone-ink: var(--primary-ink); --tone-soft: var(--primary-soft); --tone-line: var(--primary); }
+.ui-tone--info { --tone-ink: var(--tint-blue-ink); --tone-soft: var(--tint-blue); --tone-line: var(--tint-blue-ink); }
+.ui-tone--success { --tone-ink: var(--success); --tone-soft: var(--success-soft); --tone-line: var(--success); }
+.ui-tone--violet { --tone-ink: var(--tint-violet-ink); --tone-soft: var(--tint-violet); --tone-line: var(--tint-violet-ink); }
+.ui-tone--warning { --tone-ink: var(--warning); --tone-soft: var(--warning-soft); --tone-line: var(--warning-accent); }
+.ui-tone--danger { --tone-ink: var(--danger); --tone-soft: var(--danger-soft); --tone-line: var(--danger); }
+
+.ui-badge { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 22px; padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-control); background: var(--tone-soft, var(--surface-sunken)); color: var(--tone-ink, var(--muted)); font: 600 var(--fs-meta)/1.4 var(--font-ui); white-space: nowrap; }
+
+/* Underline tabs: same look as the backup page tabs. */
+.ui-tabs { display: flex; gap: var(--space-1); margin: 0 0 var(--space-4); padding: 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.ui-tabs::-webkit-scrollbar { display: none; }
+.ui-tabs > button { flex: none; min-height: var(--control-height); margin: 0 0 -1px; padding: var(--space-2) var(--space-3); border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--control-font); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.ui-tabs > button:hover:not(:disabled) { color: var(--ink); background: transparent; }
+.ui-tabs > button:is([aria-current], [aria-selected="true"]) { border-bottom-color: var(--primary); color: var(--primary-ink); background: transparent; }
+.ui-tabs > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
+/* Filter chips: one tap filters, the dot carries the status colour. */
+.ui-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; }
+.ui-chips > button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: var(--control-font); font-weight: 500; white-space: nowrap; cursor: pointer; }
+.ui-chips > button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface); }
+.ui-chips > button[aria-pressed="true"] { border-color: var(--tone-line, var(--primary)); background: var(--tone-soft, var(--primary-soft)); color: var(--tone-ink, var(--primary-ink)); font-weight: 600; }
+.ui-chips > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.ui-chip-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tone-line, var(--line-strong)); }
+
+/* Search field: icon inside, the placeholder says what can be searched. */
+.ui-search-field { position: relative; display: block; flex: 1 1 280px; min-width: 0; max-width: 420px; margin: 0; }
+.ui-search-field > svg { position: absolute; left: var(--space-3); top: 50%; width: 16px; height: 16px; transform: translateY(-50%); fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.ui-search-field.ui-search-field > input { box-sizing: border-box; width: 100%; min-height: var(--control-height); padding: var(--space-2) var(--space-3) var(--space-2) calc(var(--space-3) + 24px); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--input-font); }
+.ui-search-field.ui-search-field > input:focus { border-color: var(--focus-ring); outline: none; }
+
+@media (max-width: 600px) {
+  .ui-search-field { flex-basis: 100%; max-width: none; }
+  .ui-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .ui-chips::-webkit-scrollbar { display: none; }
+}
+.ui-badge.ui-tone--neutral { border-color: var(--line); background: var(--surface); }
+.ui-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* Icons drawn by <Icon> are line icons in every app, not only where a page sets svg rules. */
+.ui-metric-icon svg, .ui-search-field svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

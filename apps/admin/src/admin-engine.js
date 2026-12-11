@@ -201,9 +201,9 @@ async function loadPage() {
   try {
     if(['overview','orders','inventory','locations','catalog'].includes(requestedPage)) {
       const path=`/api/workspace?module=${requestedPage}&branchId=${requestedBranch}${requestedPage==='inventory'?`&targetDate=${state.date}`:''}`;
-      const data=await workspaceRead(path,requestedPage,requestedBranch);
+      const [data,tables]=await Promise.all([workspaceRead(path,requestedPage,requestedBranch),requestedPage==='overview'?overviewTables(requestedBranch):null]);
       if(!stillCurrent())return;
-      state.data=data;
+      state.data=requestedPage==='overview'?{...data,tables}:data;
       if(requestedPage==='locations')state.branches=data.branches;
       ({overview,orders:ordersPage,inventory,locations,catalog})[requestedPage]();
     }
@@ -256,6 +256,22 @@ async function workspaceRead(path,page,branch) {
   return Object.fromEntries(await Promise.all(Object.entries(legacy[page]).map(async([key,url])=>[key,await api(url)])));
 }
 function overview() { showPage('overview'); }
+// Table board for the overview tasks; the overview still opens when it cannot be read.
+const overviewTables=(branch,options)=>api(`/api/catalog/branches/${branch}/tables`,options).catch(()=>null);
+// Live changes on the overview and the service page refresh their data in place: no banner, no spinner.
+let quietRefresh=null;
+function refreshInPlace(){
+  if(state.loading||quietRefresh)return quietRefresh;
+  const page=state.page,branch=state.branch,token=state.token;
+  const current=()=>page===state.page&&branch===state.branch&&token===state.token;
+  quietRefresh=(async()=>{
+    if(page==='overview'){
+      const [data,tables]=await Promise.all([api(`/api/workspace?module=overview&branchId=${branch}`,{cache:'no-store'}),overviewTables(branch,{cache:'no-store'})]);
+      if(current()){state.data={...data,tables};ui.update();}
+    } else if(page==='orders') await refreshCounterOrders(branch);
+  })().catch(()=>{ if(current())showDataNotice('Nhấn cập nhật để thử lại.','danger','Chưa cập nhật được dữ liệu'); }).finally(()=>{quietRefresh=null;});
+  return quietRefresh;
+}
 function ordersPage() { showPage('orders'); }
 function updateTakeawayCart(){ if(state.page==='orders') ui.update(); }
 async function refreshCounterOrders(branch){
@@ -388,6 +404,7 @@ async function onClick(ev) {
   if(action==='qr-revoke') { if(!access(['ADMIN','MANAGER'])||!await confirmDialog({title:'Khóa mã QR?',message:'Khách sẽ không thể mở thực đơn từ mã QR hiện tại. Bạn có thể cấp mã mới sau đó.',details:qrDetails(id),confirmLabel:'Khóa QR',danger:true})) return; const result=await perform(()=>api(`/api/catalog/branches/${state.branch}/tables/${id}/qr`,{method:'DELETE'}),'Đã khóa QR.'); if(result) loadPage(); return; }
   if(action==='goto-backups' && canAdminister(state.user)) return goTo('backups');
   if(action==='goto-orders') return goTo('orders');
+  if(action==='goto'&&target.dataset.page) return goTo(target.dataset.page);
   if(action==='create-order') { if(!state.cart.length) return; const tableId=Number(document.querySelector('#table-id').value)||undefined; const order={id:crypto.randomUUID(),userId:state.user.id,branchId:state.branch,...(tableId?{tableId}:{}),items:state.cart.map(({productId,price,quantity,note})=>({productId,price,quantity,note}))}; busy(true); try { if(navigator.onLine===false) throw new TypeError('Mất kết nối'); await api('/api/orders',{method:'POST',body:order}); state.cart=[]; state.tableId=''; toast('Đơn hàng đã được ghi nhận.',false,'Đã tạo đơn hàng'); updateTakeawayCart(); try{await refreshCounterOrders(order.branchId);}catch{toast('Chưa cập nhật được danh sách đơn; nhấn Làm mới để tải lại.','warning','Đã tạo đơn hàng');} } catch(err) { if(!(err instanceof ApiError) && err instanceof TypeError) { try { const queue=readQueue(localStorage); saveQueue(localStorage,[...queue,order]); state.cart=[]; state.tableId=''; toast('Đơn sẽ được đồng bộ khi có mạng.','info','Đã lưu đơn trên máy'); ordersPage(); } catch(storageError) { toast(storageError.message,true,'Không thể lưu đơn offline'); } } else toast(err.message,true); } finally { busy(false);updateTakeawayCart(); } return; }
   if(action==='sync-orders') { const queue=readQueue(localStorage), pending=pendingFor(queue,state.user.id,state.branch).slice(0,100); if(!pending.length) return; const result=await perform(()=>api('/api/orders/sync-offline',{method:'POST',body:{orders:pending.map(({userId,error,...order})=>order)}})); if(result) { saveQueue(localStorage,applySyncResults(queue,result.details||[])); toast(`Đồng bộ ${result.syncedCount||0} đơn, ${result.duplicateCount||0} đơn đã tồn tại, ${result.failedCount||0} đơn lỗi.`,result.failedCount?'warning':false,result.failedCount?'Đồng bộ chưa hoàn tất':'Đồng bộ đơn thành công'); loadPage(); } return; }
   if(action==='remove-pending') { const queued=readQueue(localStorage).find(o=>o.id===id&&o.userId===state.user.id); if(!await confirmDialog({title:'Xóa đơn chờ đồng bộ?',message:'Đơn này sẽ bị xóa khỏi hàng đợi trên trình duyệt hiện tại.',details:queued?[['Số món',String(queued.items.reduce((sum,item)=>sum+item.quantity,0))],['Tạm tính',money(queued.items.reduce((sum,item)=>sum+item.price*item.quantity,0))]]:[],confirmLabel:'Xóa đơn',danger:true})) return; saveQueue(localStorage,readQueue(localStorage).filter(o=>o.id!==id || o.userId!==state.user.id)); return ordersPage(); }
@@ -513,6 +530,7 @@ async function start() {
       if(message?.type==='event')notifyLiveEvent(message);
       if(state.page==='kitchen'){if(state.loading)throw Error('busy');await refreshKitchen(true);}
       else if(state.page==='combos'){if(state.loading)throw Error('busy');await liveRefresh?.();}
+      else if(['overview','orders'].includes(state.page))await refreshInPlace();
       else showDataNotice();
       revision=message?.revision;
     }, '/api/live', {onEvent:async message=>{
@@ -523,6 +541,7 @@ async function start() {
       notifyLiveEvent(message);
       if(state.page==='kitchen'){if(state.loading)throw Error('busy');await refreshKitchen(true);}
       else if(state.page==='combos'){if(state.loading)throw Error('busy');await liveRefresh?.();}
+      else if(['overview','orders'].includes(state.page))await refreshInPlace();
       else showDataNotice();
       revision=message?.revision;
     }});

@@ -26,6 +26,8 @@ export const ICON_PATHS = {
   shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
   wallet: '<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l12-4v4M16 13h2"/>',
+  table: '<path d="M4 9h16M6 9v10M18 9v10M8 5h8l4 4H4z"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   chef: '<path d="M7 14h10v6H7z"/><path d="M7 14a4 4 0 1 1 2.4-7.2A4 4 0 0 1 17 9a3 3 0 0 1 0 5"/>',
@@ -55,7 +57,7 @@ export function actionIcon(action = '') {
 }
 
 export function searchField({ id, placeholder = 'Tìm kiếm', value = '', label = placeholder }) {
-  return `<label class="mod-search"><span class="ui-sr-only">${e(label)}</span>${icon('search')}<input id="${e(id)}" type="search" placeholder="${e(placeholder)}" value="${e(value)}" autocomplete="off"></label>`;
+  return `<label class="mod-search ui-search-field"><span class="ui-sr-only">${e(label)}</span>${icon('search')}<input id="${e(id)}" type="search" placeholder="${e(placeholder)}" value="${e(value)}" autocomplete="off"></label>`;
 }
 
 // ⋮ menu for a table row. items: [{action, label, icon, danger, attrs}]

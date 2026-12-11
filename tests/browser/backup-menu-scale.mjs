@@ -30,7 +30,7 @@ try{
    await page.setViewportSize({width,height:1000});
    const measured=await page.evaluate(()=>{
     const css=selector=>{const element=document.querySelector(selector),s=getComputedStyle(element);return {fontSize:s.fontSize,lineHeight:s.lineHeight,minHeight:s.minHeight,height:element.getBoundingClientRect().height,padding:s.padding,borderRadius:s.borderRadius,gap:s.gap,fontWeight:s.fontWeight,fontFamily:s.fontFamily};};
-    return {body:css('.service-workspace'),heading:css('#sw-menu'),button:css('.sw-menu-pagination .sw-button'),input:css('[data-sw-input=menu-search]'),select:css('[data-sw-input=category]'),tabs:css('.sw-tabs button'),panel:css('.sw-content'),product:css('.sw-product'),name:css('.sw-product strong'),meta:css('.sw-product small'),layout:css('.sw-menu-layout'),tokens:{control:getComputedStyle(document.documentElement).getPropertyValue('--radius-control').trim(),card:getComputedStyle(document.documentElement).getPropertyValue('--radius-card').trim()}};
+    return {body:css('.service-workspace'),heading:css('#sw-menu'),button:css('.sw-menu-pagination .sw-button'),input:css('[data-sw-input=menu-search]'),select:css('[data-sw-input=category]'),tabs:css('.sw-section-tabs [role=tab]'),panel:css('.sw-content'),product:css('.sw-product'),name:css('.sw-product strong'),meta:css('.sw-product small'),layout:css('.sw-menu-layout'),tokens:{control:getComputedStyle(document.documentElement).getPropertyValue('--radius-control').trim(),card:getComputedStyle(document.documentElement).getPropertyValue('--radius-card').trim()}};
    });
    assert.ok(measured.button.height>=44);assert.ok(measured.input.height>=44);measurements.push({role,width,...measured});
   }

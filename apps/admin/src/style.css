@@ -223,7 +223,9 @@ dialog.modal-wrap::backdrop { background: var(--overlay); }
 .app-shell .main { flex: 1; min-width: 0; }
 .app-shell .content { min-height: calc(100dvh - var(--app-header-height)); display: flex; flex-direction: column; padding: var(--space-5) var(--space-5) var(--space-4); }
 .app-shell .content > #page { flex: 1; }
-.app-shell .app-footer { margin-top: var(--space-6); text-align: right; color: var(--muted); font-size: var(--fs-meta); }
+/* Fixed in the bottom-right corner of the window; it never moves while the page scrolls. */
+.app-shell .app-footer { position: fixed; right: var(--space-5); bottom: var(--space-2); z-index: 5; margin: 0; padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); background: var(--canvas); color: var(--muted); font-size: var(--fs-meta); line-height: 1.4; pointer-events: none; }
+.app-shell .content { padding-bottom: calc(var(--space-7) + var(--space-4)); }
 @media (max-width: 1000px) { .app-shell .app-header .date-pill { display: none; } }
 @media (max-width: 760px) {
   .app-shell .app-header { gap: var(--space-2); padding: 0 var(--space-3); }
@@ -241,6 +243,8 @@ dialog.modal-wrap::backdrop { background: var(--overlay); }
   .app-shell .sidebar .sidebar-branch select { width: 100%; max-width: none; }
   .app-shell .nav-item { min-height: 44px; height: 44px; }
   .app-shell .content { padding: var(--space-4) var(--space-4) var(--space-4); }
-  .app-shell .app-footer { text-align: center; }
+  /* Phones: a fixed line would cover cards and the cart bar, so it ends the page instead. */
+  .app-shell .app-footer { position: static; margin-top: var(--space-5); padding: 0; background: transparent; text-align: center; pointer-events: auto; }
+  .app-shell .content { padding-bottom: var(--space-5); }
 }
 @media (prefers-reduced-motion: reduce) { .app-shell .sidebar { transition: none; } }

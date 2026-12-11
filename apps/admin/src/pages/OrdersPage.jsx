@@ -1,12 +1,13 @@
 // Phục vụ & thu ngân: table service (shared workspace), takeaway orders and the order list.
 // Payment, receipts, order creation and offline sync stay engine actions (data-action).
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { API_BASE, dateTime, money } from '@dusko/core/api.js';
 import { hasRole, canAdminister } from '@dusko/core/permissions.js';
 import { sharedToast } from '@dusko/ui/components/toast.js';
 import { createServiceStore } from '@dusko/features/service/service-store.js';
 import { ServiceWorkspace } from '@dusko/features/service/ServiceWorkspace.jsx';
 import { ProductPhoto } from '@dusko/features/service/ProductPhoto.jsx';
+import { Tabs } from '@dusko/ui/react/components.jsx';
 import { pendingFor, readQueue } from '../offline.js';
 import { Badge, Btn, Empty, OriginBadge } from './kit.jsx';
 
@@ -86,27 +87,19 @@ function OrderList({ engine }) {
 export function OrdersPage({ engine }) {
   const { state } = engine;
   const [tab, setTab] = useState(SECTIONS.some(([id]) => id === state.ordersTab) ? state.ordersTab : 'tables');
-  const tabs = useRef(null);
   const [store] = useState(() => createServiceStore({
     request: (path, options) => engine.api(path, { ...options, cache: 'no-store' }), branchId: state.branch,
     role: canAdminister(state.user) ? 'ADMIN' : hasRole(state.user, ['MANAGER']) ? 'MANAGER' : state.user.role,
     userId: state.user.id, imageBase: API_BASE, initialData: { tables: state.data.tables, products: state.data.products }, toast: sharedToast(),
   }));
   const select = id => { state.ordersTab = id; setTab(id); };
-  const keys = event => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    let index = SECTIONS.findIndex(([id]) => id === tab);
-    index = event.key === 'Home' ? 0 : event.key === 'End' ? SECTIONS.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + SECTIONS.length) % SECTIONS.length;
-    select(SECTIONS[index][0]);
-    queueMicrotask(() => tabs.current?.querySelector('[aria-selected="true"]')?.focus());
-  };
+  // A table opened from the board fills the page: the section tabs step aside until "Quay lại".
+  const tableOpen = useSyncExternalStore(store.subscribe, () => Boolean(store.getState().table));
   const panel = id => ({ id: 'service-panel-' + id, className: 'service-operation-panel', role: 'tabpanel', 'aria-labelledby': 'service-section-' + id, hidden: tab !== id });
   return <>
     <div className="service-page-heading"><div className="page-head"><h1>Phục vụ & thu ngân</h1></div></div>
-    <div className="service-operation-tabs" role="tablist" aria-label="Công việc phục vụ và thu ngân" ref={tabs} onKeyDown={keys}>
-      {SECTIONS.map(([id, label]) => <button key={id} type="button" role="tab" id={'service-section-' + id} data-service-section={id} aria-controls={'service-panel-' + id} aria-selected={String(tab === id)} tabIndex={tab === id ? 0 : -1} onClick={() => select(id)}>{label}</button>)}
-    </div>
+    {tab === 'tables' && tableOpen ? null : <Tabs className="service-operation-tabs" label="Công việc phục vụ và thu ngân" idPrefix="service-section" panelId={id => 'service-panel-' + id}
+      items={SECTIONS.map(([id, label]) => ({ id, label }))} value={tab} onChange={select} tabProps={id => ({ 'data-service-section': id })} />}
     <section {...panel('tables')}><ServiceWorkspace store={store} id="service-workspace" /></section>
     <section {...panel('takeaway')}><Takeaway engine={engine} /></section>
     <section {...panel('orders')}><OrderList engine={engine} /></section>
