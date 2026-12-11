@@ -126,3 +126,13 @@
 .app-shell #page .location-table-facts span{margin-bottom:2px;font-size:var(--fs-meta)}
 .app-shell #page .location-table .manage-actions{padding-top:var(--space-3);flex-wrap:nowrap}
 .app-shell #page .location-table .location-last-used{min-width:0}
+
+/* Round 5: the add button sits on the quantity field's baseline, and each takeaway
+   cart line keeps the dish name on one row (remove on its right, price below it). */
+.takeaway-menu .inline-controls{align-items:flex-end}
+.takeaway-summary .cart-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--space-1) var(--space-3)}
+.takeaway-summary .cart-item>div{display:contents}
+.takeaway-summary .cart-item strong{grid-column:1;grid-row:1;overflow-wrap:anywhere}
+.takeaway-summary .cart-item small{grid-column:1;grid-row:2;margin:0}
+.takeaway-summary .cart-item>span{grid-column:2;grid-row:2;justify-self:end;white-space:nowrap;font-weight:600}
+.takeaway-summary .cart-item button{grid-column:2;grid-row:1;justify-self:end;min-width:40px;min-height:40px;margin:-8px -8px -8px 0;line-height:1}
