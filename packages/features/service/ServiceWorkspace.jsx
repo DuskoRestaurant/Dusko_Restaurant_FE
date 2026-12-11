@@ -3,6 +3,7 @@
 import './service-styles.js';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from '@dusko/ui/react/components.jsx';
 import { DispatchNotice } from '../kitchen/DispatchNotice.jsx';
 import { tableDispatchStatus } from '../kitchen/kitchen-dispatch.js';
 import { serviceMenuPage } from './service-menu.js';
@@ -70,7 +71,7 @@ function ListView({ store, s }) {
   useEffect(() => { if (s.tablePage > pages) actions.clampTablePage(pages); }, [s.tablePage, pages, actions]);
   useEffect(() => { if (focusSeen.current !== s.pageFocus) { focusSeen.current = s.pageFocus; cards.current?.scrollIntoView({ block: 'start' }); } }, [s.pageFocus]);
   return <>
-    <div className="sw-heading sw-list-heading"><div><h2>Danh sách bàn</h2></div><div className="sw-heading-actions"><SwButton action="refresh" onClick={actions.refresh}>{s.refreshing ? 'Đang cập nhật…' : 'Làm mới'}</SwButton></div></div>
+    <div className="sw-heading sw-list-heading"><div><h2>Danh sách bàn</h2></div><div className="sw-heading-actions"><SwButton action="refresh" onClick={actions.refresh}><Icon name="refresh" />{s.refreshing ? 'Đang cập nhật…' : 'Làm mới'}</SwButton></div></div>
     <div className="sw-table-controls">
       <label>Tìm bàn<input data-sw-input="table-search" type="search" placeholder="Tìm tên bàn…" aria-label="Tìm bàn" value={s.search} onChange={event => actions.setSearch(event.target.value)} /></label>
       <div className="sw-overview"><label>Trạng thái<select data-sw-input="table-filter" aria-label="Trạng thái bàn" value={s.filter} onChange={event => actions.setFilter(event.target.value)}>{serviceTableFilters(s.tables).filter(filter => filter.id !== 'PAY' || store.mayPay).map(filter => <option key={filter.id} value={filter.id}>{`${filter.label} (${filter.count})`}</option>)}</select></label></div>
@@ -247,7 +248,7 @@ function TableView({ store, s }) {
   return <>
     <div className="sw-heading sw-table-heading">
       <div><SwButton action="back" onClick={actions.back}>← Danh sách bàn</SwButton><h2>{table.tableName}</h2><p>{s.session ? 'Đang phục vụ' : table.status === 'RESERVED' ? 'Đã đặt trước' : 'Bàn chưa mở phục vụ'}</p></div>
-      <div className="sw-actions"><SwButton action="view-qr" onClick={actions.viewQr}>Xem QR</SwButton><span data-sw-empty-close="">{mayClose ? <SwButton action="close" title="Đóng bàn chưa gọi món" onClick={actions.close}>Đóng bàn</SwButton> : null}</span><SwButton action="refresh" onClick={actions.refresh}>{s.refreshing ? 'Đang cập nhật…' : 'Làm mới'}</SwButton></div>
+      <div className="sw-actions"><SwButton action="view-qr" onClick={actions.viewQr}>Xem QR</SwButton><span data-sw-empty-close="">{mayClose ? <SwButton action="close" title="Đóng bàn chưa gọi món" onClick={actions.close}>Đóng bàn</SwButton> : null}</span><SwButton action="refresh" onClick={actions.refresh}><Icon name="refresh" />{s.refreshing ? 'Đang cập nhật…' : 'Làm mới'}</SwButton></div>
     </div>
     {s.session ? <>
       <div data-sw-customer=""><div className={`sw-customer ${customer ? '' : 'sw-customer-guest'}`}><div><strong>{customer ? `Khách: ${customer.fullName}` : 'Khách vãng lai'}</strong>{customer ? <p>{customer.phone}</p> : null}</div>{customer ? <SwButton action="clear-customer" onClick={actions.clearCustomer}>Bỏ gắn khách</SwButton> : <SwButton action="verify-customer" onClick={() => setCustomerOpen(true)}>Gắn khách hàng</SwButton>}</div></div>
