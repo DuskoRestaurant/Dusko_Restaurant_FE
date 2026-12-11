@@ -32,6 +32,11 @@ function data(page,u){const p=u.pathname;
  if(p==='/api/customers')return{items:customers};if(p==='/api/customer-tiers')return tiers;if(p==='/api/promotions')return promotions;
  if(p==='/api/users')return users;if(p==='/api/analytics/recipe-cost')return analytics;
  if(p==='/api/receipts/history')return{items:Array.from({length:12},(_,i)=>receipt(i+1)),total:12,page:1,pageSize:20};
+ if(p==='/api/combos/approval')return{combos:[{id:'1+3',items:[{name:'Gỏi ngó sen tôm thịt'},{name:'Cơm chiên hải sản'}],total:218000,price:189000,approved:true,explanation:null},{id:'2+8',items:[{name:'Trà đào cam sả'},{name:'Cà phê sữa đá'}],total:78000,price:null,approved:false,explanation:null},{id:'4+5',items:[{name:'Bò lúc lắc khoai tây'},{name:'Nước ép dưa hấu'}],total:168000,price:null,approved:false,explanation:null}],saved:[]};
+ if(p==='/api/fp-pipeline')return{dataset:null};
+ if(p==='/api/fp-pipeline/datasets')return{datasets:[]};
+ if(p==='/api/kds/batches')return[];
+ if(p==='/api/orders')return[];
  return undefined;}
 const server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',logLevel:'error',server:{host:'127.0.0.1',port:0}});await server.listen();
 const url=server.resolvedUrls.local[0];

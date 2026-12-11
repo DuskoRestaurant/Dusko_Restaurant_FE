@@ -253,3 +253,21 @@
 }
 /* Hiệu quả thực đơn: the export panel touched the KPI row. */
 .app-shell #page .revenue-export { margin-bottom: var(--space-5); }
+
+/* Round 3: one drawn chevron for the admin's collapsible sections instead of the
+   browser triangle (branches, model checks, "why this combo/rule"). */
+.app-shell #page :is(.location-branches, .ai-training, .ai-evidence) > summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); cursor: pointer; }
+.app-shell #page :is(.location-branches, .ai-training, .ai-evidence) > summary::-webkit-details-marker { display: none; }
+.app-shell #page :is(.location-branches, .ai-training, .ai-evidence) > summary::before { content: ""; width: 6px; height: 6px; flex: none; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .15s ease-out; }
+.app-shell #page :is(.location-branches, .ai-training, .ai-evidence)[open] > summary::before { transform: rotate(45deg); }
+/* Dự báo: the empty result reads as guidance, aligned with the controls. */
+.app-shell #page .forecast-placeholder { padding: var(--space-5); text-align: left; }
+/* Duyệt combo: the evidence is a quiet disclosure, the two actions sit side by side. */
+.app-shell #page .combo-card .ai-evidence { margin: var(--space-2) 0; padding: var(--space-2) 0; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; }
+.app-shell #page .combo-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.app-shell #page .combo-actions .btn { justify-self: auto; }
+/* FP-Growth: thresholds in one row with the apply button; headings start at the panel edge. */
+.app-shell #page .fp-pipeline .panel > h2:first-child { margin-top: 0; }
+.app-shell #page #fp-threshold-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-4); }
+.app-shell #page #fp-threshold-form .fp-thresholds { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+@media (max-width: 900px) { .app-shell #page #fp-threshold-form { grid-template-columns: 1fr; } .app-shell #page #fp-threshold-form .fp-thresholds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

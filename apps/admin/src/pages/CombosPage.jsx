@@ -25,8 +25,8 @@ function ComboCard({ combo: c, onSave, onDirty }) {
       <label>Giá combo (đ)<input type="number" data-price="" min="1" max={c.total - 1} step="1" value={price} placeholder="Nhập giá ưu đãi" onChange={event => { onDirty(); setPrice(event.target.value); }} /></label>
       <p data-saving="">{saving}</p>
       <p>{live(c) ? 'Đang hiển thị cho khách' : 'Chưa hiển thị · cần giá ưu đãi hợp lệ và duyệt combo'}</p>
-      <button className="btn primary" data-key={c.id} data-approve="true" onClick={event => onSave(event.currentTarget, c.id, true, value)}>{c.approved ? 'Lưu giá combo' : 'Duyệt và áp dụng giá'}</button>
-      {c.approved ? <button className="btn secondary" data-key={c.id} data-approve="false" onClick={event => onSave(event.currentTarget, c.id, false)}>Ngừng hiển thị</button> : null}
+      <div className="combo-actions"><button className="btn primary" data-key={c.id} data-approve="true" onClick={event => onSave(event.currentTarget, c.id, true, value)}>{c.approved ? 'Lưu giá combo' : 'Duyệt và áp dụng giá'}</button>
+      {c.approved ? <button className="btn secondary" data-key={c.id} data-approve="false" onClick={event => onSave(event.currentTarget, c.id, false)}>Ngừng hiển thị</button> : null}</div>
     </section>
   );
 }

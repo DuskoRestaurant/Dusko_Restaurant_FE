@@ -57,7 +57,7 @@ export function ForecastPage({ engine }) {
         })}</div>
         <div className="ai-summary"><span><b>{number(summary.portions)}</b>{` suất dự kiến / ${summary.dishes} món`}</span><span>{`${summary.learned} món dùng mô hình · ${summary.historical} món dùng lịch sử`}</span></div>
         <ForecastNextStep rows={dishes} dateLabel={dateLabel} />
-      </> : <div className="forecast-placeholder"><h2>{results ? 'Chưa đủ dữ liệu bán hàng' : 'Chưa có dự báo'}</h2>{results ? <p>Không có lịch sử bán hàng phù hợp cho ngày đã chọn.</p> : null}</div>}
+      </> : <div className="forecast-placeholder"><h2>{results ? 'Chưa đủ dữ liệu bán hàng' : 'Chưa có dự báo'}</h2><p>{results ? 'Không có lịch sử bán hàng phù hợp cho ngày đã chọn.' : 'Chọn nguồn dữ liệu và ngày cần chuẩn bị, rồi bấm Ước tính nhu cầu món.'}</p></div>}
     </section>
     <Baskets engine={engine} />
     {engine.access(['ADMIN']) ? <div id="forecast-training"><ForecastTraining request={engine.api} branchId={state.branch} products={products} /></div> : null}
