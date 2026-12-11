@@ -7,7 +7,7 @@
 - `apps/staff/`: PWA phục vụ độc lập, `npm run dev:staff` ở `http://localhost:5175`.
 - `packages/ui` (`@dusko/ui`): tokens, CSS nền và component dùng chung; `packages/core` (`@dusko/core`): API, live events, lưu trữ, quyền; `packages/features` (`@dusko/features`): phục vụ, bếp, giỏ, hóa đơn, đăng nhập dùng chung admin + staff.
 
-Chỉ chạy `npm ci` một lần ở thư mục gốc. Build vẫn ra `dist`, `staff-app/dist`, `customer-web/dist` để giữ cấu hình Vercel. Kế hoạch chuyển sang React: `docs/frontend/react-migration.md`.
+Chỉ chạy `npm ci` một lần ở thư mục gốc. Build ra `apps/admin/dist`, `apps/staff/dist`, `apps/customer/dist` (Output Directory của từng project Vercel). Kế hoạch chuyển sang React: `docs/frontend/react-migration.md`.
 
 Hai app gọi BE ở `http://localhost:8080` theo mặc định. Khi triển khai, đặt `VITE_API_BASE_URL` ở từng app và `CUSTOMER_WEB_URL` ở BE trước khi in QR. Không in QR chứa `localhost` cho bàn thật. `POST /api/catalog/branches/:branchId/tables/:id/qr` luôn trả QR cố định của bàn để in lại khi cần; `/qr/reissue` chỉ dùng khi phải thu hồi mã cũ. Món khách gửi chỉ chuyển xuống bếp sau khi nhân viên tới bàn và bấm xác nhận trong Staff PWA.
 
