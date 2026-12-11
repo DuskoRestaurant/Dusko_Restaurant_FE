@@ -28,14 +28,13 @@ export function LoginPage({ staff = false, submit, message = '' }) {
       <header><a className="entry-brand" href={managementUrl}><img className="dusko-logo" src="/dusko-logo-v1.png" alt="" />Dusko Restaurant</a>
         <nav className="entry-destinations" aria-label="Khu vực đăng nhập"><a href={managementUrl} aria-current={!staff ? 'page' : undefined}>Quản lý</a><a href={staffUrl} aria-current={staff ? 'page' : undefined}>Nhân viên</a></nav></header>
       <section className="entry-form-panel"><div className="entry-form-box">
-        <h1>{`Đăng nhập ${staff ? 'nhân viên' : 'quản lý'}`}</h1><p>Nhập tài khoản để bắt đầu làm việc.</p>
+        <h1>{`Đăng nhập ${staff ? 'nhân viên' : 'quản lý'}`}</h1>
         <form onSubmit={onSubmit}>
           <label>Tên đăng nhập<input name="username" autoComplete="username" required placeholder="Nhập tên đăng nhập" autoCapitalize="none" spellCheck="false" /></label>
           <label>Mật khẩu<div className="entry-password"><input name="password" type={shown ? 'text' : 'password'} autoComplete="current-password" required placeholder="Nhập mật khẩu" /><button type="button" data-password="" aria-label={shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setShown(s => !s)}>{shown ? 'Ẩn' : 'Hiện'}</button></div></label>
           <p className="entry-error" role="status" aria-live="polite" data-kind={error.kind}>{error.text}</p>
           <button className="entry-submit" type="submit" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
         </form>
-        <div className="entry-account-help">Chưa có tài khoản hoặc quên mật khẩu?<br />Liên hệ quản lý nhà hàng để được hỗ trợ.</div>
       </div></section>
     </main>
   );

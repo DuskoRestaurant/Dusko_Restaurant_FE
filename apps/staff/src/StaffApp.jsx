@@ -11,7 +11,7 @@ import { CustomerLookup } from '@dusko/features/receipt/CustomerLookup.jsx';
 import { ReceiptManager } from '@dusko/features/receipt/ReceiptManager.jsx';
 import { createServiceStore } from '@dusko/features/service/service-store.js';
 import { ServiceWorkspace } from '@dusko/features/service/ServiceWorkspace.jsx';
-import { shellDescriptions, shellLabels, staffShellsFor } from './role-picker.js';
+import { shellLabels, staffShellsFor } from './role-picker.js';
 
 const ROLE_NAMES = { ADMIN: 'Quản trị viên', MANAGER: 'Quản lý', CASHIER: 'Thu ngân', WAITER: 'Nhân viên phục vụ', CHEF: 'Bếp' };
 const readAuth = () => { try { return JSON.parse(sessionStorage.getItem('dusko-auth') || 'null'); } catch { return null; } };
@@ -29,7 +29,7 @@ function RolePicker({ user, shells, onPick, onLogout }) {
       <div className="role-picker-header"><img className="dusko-logo" src="/dusko-logo-v1.png" alt="Dusko Restaurant" /><button type="button" data-picker-logout="" onClick={onLogout}>Đăng xuất</button></div>
       <h1>Chọn khu vực làm việc</h1><p>{user.fullName}</p>
       <div className="role-picker-grid">{shells.map(id => (
-        <button key={id} type="button" className="role-card" data-shell={id} disabled={selecting} onClick={() => pick(id)}><strong>{shellLabels[id]}</strong><span>{shellDescriptions[id]}</span><span className="role-card-enter">Vào khu vực</span></button>
+        <button key={id} type="button" className="role-card" data-shell={id} disabled={selecting} onClick={() => pick(id)}><strong>{shellLabels[id]}</strong><span className="role-card-enter">Vào khu vực</span></button>
       ))}</div>
       <p role="status" data-picker-error="">{error}</p>
     </main>

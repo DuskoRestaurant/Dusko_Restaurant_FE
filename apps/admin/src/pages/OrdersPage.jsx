@@ -74,7 +74,7 @@ function OrderList({ engine }) {
     <section className="panel">
       <div className="panel-head"><div><h2>Danh sách đơn</h2><p>{`${orders.length} đơn gần đây`}</p></div><select id="order-filter" value={filter} onChange={event => setFilter(event.target.value)}><option value="">Tất cả</option><option value="PENDING">Chờ thanh toán</option><option value="PAID">Đã thanh toán</option></select></div>
       {pending.length ? (
-        <div className="offline-panel"><strong>{`${pending.length} đơn chờ đồng bộ`}</strong><p>Đơn đã lưu trên máy này. Kiểm tra trạng thái bàn và giá trước khi đồng bộ.</p><Btn label="Đồng bộ đơn" action="sync-orders" kind="secondary" />
+        <div className="offline-panel"><strong>{`${pending.length} đơn chờ đồng bộ`}</strong><Btn label="Đồng bộ đơn" action="sync-orders" kind="secondary" />
           {pending.map(o => <div key={o.id} className="offline-item"><code>{o.id.slice(0, 8)}</code>{` · ${o.items.length} món`}{o.error ? <>{' · '}<span>{o.error}</span></> : null}{' '}<Btn label="Xóa" action="remove-pending" kind="text" data-id={o.id} /></div>)}
         </div>
       ) : null}

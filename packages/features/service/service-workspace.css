@@ -256,8 +256,8 @@
 }
 
 /* Round 5: on wide screens the table board fills each row instead of stopping at
-   fixed 240px columns; with four or more columns each card stays at or under 241px. */
+   fixed 240px columns; cards stay between 200px and about 265px wide. */
 .service-workspace .sw-table-grid{align-items:stretch}
-@media(min-width:1100px){.service-workspace .sw-table-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}
+@media(min-width:1100px){.service-workspace .sw-table-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 .service-workspace [data-sw="refresh"]{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2)}
 .service-workspace [data-sw="refresh"] svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

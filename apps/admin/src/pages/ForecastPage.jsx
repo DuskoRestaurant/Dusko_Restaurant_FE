@@ -39,7 +39,7 @@ export function ForecastPage({ engine }) {
   const summary = forecastSummary(dishes);
   const dateLabel = state.forecastResultDate ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(new Date(`${state.forecastResultDate}T12:00:00+07:00`)) : '';
   return <>
-    <PageTitle heading="Dự báo & combo" text="Ước tính số suất từng món và nhóm món thường mua cùng để chuẩn bị nguyên liệu." />
+    <PageTitle heading="Dự báo & combo" />
     <section id="ai-prepare" className="panel forecast-controls"><header className="ai-section-head"><div><h2>Dự báo nhu cầu</h2></div></header>
       <div className="forecast-toolbar">
         <Field label="Nguồn dữ liệu"><select id="forecast-scope" value={scope} onChange={event => { state.forecastScope = event.target.value; engine.forecast(); }}><option value="REAL">Dữ liệu vận hành · Đơn thật</option><option value="DEMO">Xem thử · Đơn mô phỏng</option></select></Field>

@@ -67,7 +67,7 @@ export function LocationsPage({ engine }) {
   const { state } = engine;
   const admin = engine.access(['ADMIN']);
   return <>
-    <PageTitle heading="Chi nhánh, bàn và QR" text="Quản lý chi nhánh, bàn và mã QR gọi món tại bàn." tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
+    <PageTitle heading="Chi nhánh, bàn và QR" tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
     <LocationsManager key={state.branch} branches={admin ? state.data.branches : state.data.branches.filter(b => b.id === state.branch)} tables={state.data.tables} qr={state.data.qr || []}
       branchId={state.branch} admin={admin} canManageQr={engine.access(['ADMIN', 'MANAGER'])} />
   </>;

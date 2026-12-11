@@ -19,7 +19,7 @@ test('all tabs retain one overview with four metrics; unsupported settings never
   assert.equal((html.match(/data-backup="create"/g)||[]).length,1);
  }
  const settings=backupStatusHtml(data,{tab:'settings'});
- assert.ok(settings.includes('Chưa có tự động xóa bản cũ'));assert.ok(settings.includes('chưa tích hợp gửi backup'));
+ assert.ok(settings.includes('Dọn thủ công'));assert.ok(settings.includes('Sao lưu ra ngoài máy chủ'));
  assert.equal((settings.match(/role="switch"/g)||[]).length,1,'only the real schedule toggle is a switch');assert.ok(settings.includes('role="switch" data-backup-filter="scheduleEnabled"'));assert.ok(!settings.includes('value="30"'));
 });
 test('audit details render only public fields and safely escape server messages',()=>{
@@ -27,7 +27,6 @@ test('audit details render only public fields and safely escape server messages'
  const html=backupStatusHtml({jobs:[job]},{tab:'activity',auditDetailId:'<job>'});
  assert.ok(html.includes('&lt;actor&gt;'));assert.ok(html.includes('&lt;script&gt;bad&lt;/script&gt;'));
  assert.ok(!html.includes('SECRET_TOKEN'));assert.ok(!html.includes('<script>'));
- assert.ok(html.includes('tối đa 10 tác vụ gần nhất'));
 });
 test('backup age shows explicit minutes/hours/days instead of ambiguous zero-hour wording',()=>{
  const createdAt='2026-11-01T05:20:00Z',start=Date.parse(createdAt);
@@ -55,7 +54,7 @@ test('archive summary separates server usage from backup footprint and escapes m
  assert.equal((html.match(/data-backup="create"/g)||[]).length,1);
  assert.ok(!html.includes('bk-workspace'));assert.ok(!html.includes('class="bk-activity"'));
  const settings=backupStatusHtml(data,{tab:'settings'});
- for(const text of ['15 GB / 50 GB','Riêng kho backup: 1 GB','Chưa cấu hình','ADMIN chính','tất cả chi nhánh','Không gồm source code'])assert.ok(settings.includes(text),text);
+ for(const text of ['15 GB / 50 GB','Kho sao lưu','>1 GB<','Chưa cấu hình','ADMIN chính','tất cả chi nhánh','PostgreSQL, MongoDB, uploads local'])assert.ok(settings.includes(text),text);
  const detail=backupStatusHtml(data,{detailId:'archive'});assert.ok(detail.includes('Không gồm ảnh cloud'));assert.ok(detail.includes('SAFETY'));
 });
 test('active progress and failures are shown without a blanket safety claim',()=>{

@@ -112,7 +112,6 @@ function ConfirmPanel({ store, s, v, image }) {
   const [rejecting, setRejecting] = useState({}), [reasons, setReasons] = useState({});
   return <>
     <h3>Kiểm tra yêu cầu với khách tại bàn</h3>
-    <p className="sw-help sw-operational-help">Đọc lại món và ghi chú với khách trước khi nhận. Món cần chế biến sẽ được chuyển vào bếp.</p>
     {v.waiting.length ? v.waiting.map(order => (
       <article key={order.id} className="sw-order">
         <div className="sw-order-head"><strong>{`Khách gửi lúc ${time(order.createdAt)}`}</strong><small>{`Lượt ${shortCode(order)}`}</small></div>
@@ -207,7 +206,7 @@ function BillPanel({ store, s, v }) {
     ? <><div className="sw-checkout-block" id="sw-checkout-reason" role="note"><strong>Chưa thể thanh toán</strong><p>{waiting ? `Cần xác nhận hoặc từ chối ${waiting} yêu cầu của khách trước.` : `Cần mang đủ ${quantities(remaining)} món còn lại ra bàn trước.`}</p>{waiting && remaining.length ? <p>{`Sau đó kiểm tra ${quantities(remaining)} món chưa mang ra.`}</p> : null}</div><SwButton action="tab" primary data-tab={waiting ? 'confirm' : 'ready'} onClick={() => actions.selectTab(waiting ? 'confirm' : 'ready')}>{waiting ? 'Xử lý yêu cầu' : 'Xem món đang phục vụ'}</SwButton>{mayPay ? <SwButton action="checkout" locked aria-describedby="sw-checkout-reason">Thanh toán</SwButton> : null}</>
     : v.active.length
       ? mayPay
-        ? <div className="sw-payment"><label>Phương thức thanh toán<select data-sw-input="payment" value={s.paymentMethod} onChange={event => actions.setPayment(event.target.value)}>{[['CASH', 'Tiền mặt'], ['QR_BANKING', 'VNPay'], ['POS_CARD', 'Thẻ']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><p className="sw-help">Với tiền mặt hoặc thẻ, xác nhận sau khi đã nhận đủ tiền. VNPay đang dùng môi trường thử nghiệm.</p><SwButton action="checkout" primary onClick={actions.checkout}>Thanh toán</SwButton></div>
+        ? <div className="sw-payment"><label>Phương thức thanh toán<select data-sw-input="payment" value={s.paymentMethod} onChange={event => actions.setPayment(event.target.value)}>{[['CASH', 'Tiền mặt'], ['QR_BANKING', 'VNPay'], ['POS_CARD', 'Thẻ']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><SwButton action="checkout" primary onClick={actions.checkout}>Thanh toán</SwButton></div>
         : <p className="sw-alert">Bàn đã phục vụ đủ món. Báo thu ngân để nhận tiền và đóng bàn.</p>
       : closeButton;
   return <>

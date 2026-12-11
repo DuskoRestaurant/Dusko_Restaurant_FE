@@ -20,7 +20,6 @@ function ComboCard({ combo: c, onSave, onDirty }) {
       <details className="ai-evidence"><summary>Vì sao đề xuất nhóm món này?</summary>
         {c.explanation ? <><p>{`Đơn đã thanh toán, tạo từ ${c.explanation.from} đến ${c.explanation.to} (UTC+7). A: ${c.explanation.rule.antecedents.join(' + ')}; B: ${c.explanation.rule.consequents.join(' + ')}.`}</p><RuleEvidence rule={c.explanation.rule} /></>
           : <p>Combo đã lưu không có căn cứ từ bộ dữ liệu hiện tại; không coi tỷ lệ cũ là thống kê mới.</p>}
-        <p>Chỉ chọn món còn bán và còn hàng. Giá combo do quản trị viên đặt, không phải giá do thuật toán dự báo.</p>
       </details>
       <label>Giá combo (đ)<input type="number" data-price="" min="1" max={c.total - 1} step="1" value={price} placeholder="Nhập giá ưu đãi" onChange={event => { onDirty(); setPrice(event.target.value); }} /></label>
       <p data-saving="">{saving}</p>
@@ -74,11 +73,11 @@ export function ComboApproval({ request, branchId, registerLiveRefresh }) {
   else {
     const { combos, saved } = state.data;
     content = <>
-      <div className="page-head"><div><h1>Giá và ưu đãi combo</h1><p>Đặt giá ưu đãi thấp hơn tổng giá lẻ rồi duyệt để hiển thị cho khách.</p></div></div>
+      <div className="page-head"><div><h1>Giá và ưu đãi combo</h1></div></div>
       <MetricGrid className="three-metrics">
-        <MetricCard label="Đề xuất combo" value={String(combos.length)} description="Từ bộ dữ liệu FP-Growth" icon={<Icon name="tag" />} layout="badge" tint="teal" />
-        <MetricCard label="Đang hiển thị" value={String(combos.filter(live).length)} description="Khách đang thấy" icon={<Icon name="eye" />} layout="badge" tint="green" />
-        <MetricCard label="Chờ duyệt" value={String(combos.filter(c => !live(c)).length)} description="Cần giá ưu đãi hợp lệ" icon={<Icon name="alert" />} layout="badge" tint="amber" />
+        <MetricCard label="Đề xuất combo" value={String(combos.length)} icon={<Icon name="tag" />} layout="badge" tint="teal" />
+        <MetricCard label="Đang hiển thị" value={String(combos.filter(live).length)} icon={<Icon name="eye" />} layout="badge" tint="green" />
+        <MetricCard label="Chờ duyệt" value={String(combos.filter(c => !live(c)).length)} icon={<Icon name="alert" />} layout="badge" tint="amber" />
       </MetricGrid>
       <p role="status" className="combo-status">{status}</p>
       <div className="combo-grid">{combos.length ? combos.map(c => <ComboCard key={`${c.id}:${state.version}`} combo={c} onSave={save} onDirty={() => { flags.current.dirty = true; }} />)

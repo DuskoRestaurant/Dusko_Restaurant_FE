@@ -83,7 +83,7 @@ export function TablePage({ store, token, request, api }) {
         <div className="customer-layout"><Menu state={state} store={store} api={api} />{cart.open ? null : panel}</div>
         <Recognition token={token} request={request} sessionId={state.data.sessionId} store={store} />
       </div>
-      <section id="customer-history-view" hidden={!view.history}><div className="guest-history-header"><button type="button" data-close-history="" onClick={view.back}>← Thực đơn</button><h1 tabIndex={-1}>Lịch sử gọi món</h1><p>Các lượt gọi trong phiên phục vụ hiện tại</p></div><div id="customer-order-history"><OrderHistory orders={state.orders} /></div></section>
+      <section id="customer-history-view" hidden={!view.history}><div className="guest-history-header"><button type="button" data-close-history="" onClick={view.back}>← Thực đơn</button><h1 tabIndex={-1}>Lịch sử gọi món</h1></div><div id="customer-order-history"><OrderHistory orders={state.orders} /></div></section>
     </main>
     <div className="customer-action-dock"><Help token={token} request={request} /><CartDock count={cartItemCount(items)} total={money(customerBasketPricing(state.cart).total)} busy={state.busy || state.cartPending > 0} expanded={cart.open} onOpen={cart.show} /></div>
     <CartDialog cart={cart}>{panel}</CartDialog>

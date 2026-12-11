@@ -59,7 +59,7 @@ export function InventoryPage({ engine }) {
   const planRows = (plan || []).map(p => [p.ingredient.name, `${number(p.grossDemand)} ${p.ingredient.unit}`, `${number(p.suggestedOrderQty)} ${p.ingredient.unit}`, `${number(p.receivedQuantity || 0)} ${p.ingredient.unit}`,
     !p.approvedByUser ? <Btn label="Duyệt đề xuất" action="approve" kind="small" data-id={p.id} /> : admin && p.suggestedOrderQty > (p.receivedQuantity || 0) ? <Btn label="Nhập hàng đã giao" action="receive-stock" kind="small" data-id={p.ingredientId} data-plan={p.id} /> : 'Đã nhận đủ']);
   return <>
-    <PageTitle heading="Kho hiện tại" text="Kho chung · Tất cả chi nhánh" tools={<>{admin ? <><Btn label="Nhập Excel" action="open-inventory-import" kind="secondary" /><Btn label="Thêm nguyên liệu" action="new-ingredient" /></> : null}<Btn label="Làm mới" action="reload" kind="secondary" /></>} />
+    <PageTitle heading="Kho hiện tại" tools={<>{admin ? <><Btn label="Nhập Excel" action="open-inventory-import" kind="secondary" /><Btn label="Thêm nguyên liệu" action="new-ingredient" /></> : null}<Btn label="Làm mới" action="reload" kind="secondary" /></>} />
     <section className="panel inventory-panel">
       <div className="panel-head"><div><h2>Hàng đang có trong kho</h2><p>{`${items.length} nguyên liệu`}</p></div></div>
       <div className="mod-filters">

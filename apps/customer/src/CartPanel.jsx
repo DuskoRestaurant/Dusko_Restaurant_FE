@@ -27,7 +27,7 @@ export function CartLines({ entries, productById = () => null, busy = false, com
           <div className="guest-cart-item-heading"><Photo product={productById(combo.items[0].productId)} api={api} /><div><span className="guest-badge guest-badge-popular">Giá combo</span><strong>{combo.name}</strong></div><button type="button" data-combo-remove={combo.key} className="cart-remove guest-cart-delete" aria-label={`Bỏ ${combo.name} khỏi giỏ`} disabled={busy} onClick={() => onComboChange?.(combo.key, -1000, combo.price)}><Trash /></button></div>
           <p className="guest-combo-contents">{combo.items.map(item => `${item.name} × 1`).join(' · ') + ' / gói'}</p>
           <div className="guest-cart-item-controls"><div className="cart-stepper" role="group" aria-label={`Số gói ${combo.name}`}><button type="button" data-combo-minus={combo.key} aria-label={`Giảm ${combo.name}`} disabled={busy} onClick={() => onComboChange?.(combo.key, -1, combo.price)}>−</button><span>{combo.quantity}</span><button type="button" data-combo-plus={combo.key} aria-label={`Tăng ${combo.name}`} disabled={busy} onClick={() => onComboChange?.(combo.key, 1, combo.price)}>+</button></div><strong>{money(combo.lineTotal)}</strong></div>
-          <details className="guest-combo-notes"><summary>Ghi chú từng món</summary><small>Ghi chú dùng chung cho các suất cùng món trong giỏ.</small>{combo.items.map(item => <label key={item.productId}>{item.name}<NoteInput item={item} product={productById(item.productId)} busy={busy} onSave={onNote} /></label>)}</details>
+          <details className="guest-combo-notes"><summary>Ghi chú từng món</summary>{combo.items.map(item => <label key={item.productId}>{item.name}<NoteInput item={item} product={productById(item.productId)} busy={busy} onSave={onNote} /></label>)}</details>
         </article>
       ))}
       {grouped.items.map(item => (
@@ -64,7 +64,6 @@ export function CartPanel({ state, store, api }) {
         <div className="total">Tạm tính <b>{money(pricing.total)}</b></div>
         <button id="submit" className="primary" disabled={!canSend} onClick={store.checkout}>{state.busy ? 'Đang gửi…' : busy ? 'Đang cập nhật…' : 'Gửi yêu cầu cho nhân viên'}</button>
         {blocking.length ? <small className="cart-warning">Giỏ có món thiếu nguyên liệu hoặc vượt số suất còn lại. Hãy điều chỉnh trước khi gửi.</small> : null}
-        <small>Thanh toán tại quầy hoặc qua nhân viên.</small>
       </div>
     </section>
   );

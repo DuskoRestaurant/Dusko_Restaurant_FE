@@ -61,7 +61,6 @@ function BackupOperation({ dispose, live: l, kind, selected, tone, destructive, 
       <label className="field" data-hour-field="" hidden={frequency === 'HOURLY' || frequency === 'OFF'}><span>Giờ (UTC+7)</span><input name="hour" type="number" min="0" max="23" defaultValue={Number(selected.hour ?? 2)} required /></label>
       <label className="field" data-minute-field="" hidden={frequency === 'OFF'}><span>Phút</span><input name="minute" type="number" min="0" max="59" defaultValue={Number(selected.minute ?? 0)} required /></label>
     </div>
-    <p className="form-help">Theo giờ Việt Nam (UTC+7). Khi máy chủ ngừng hoạt động, lịch quá hạn được chạy một lần khi dịch vụ trở lại.</p>
   </> : null;
   return (
     <ModalDialog dialogRef={ref} className={`app-confirm app-confirm--${tone} backup-confirm`} aria-labelledby="backup-confirm-title" focus={destructive ? '[name=confirmation]' : '[name=code]'}
@@ -83,11 +82,11 @@ function BackupOperation({ dispose, live: l, kind, selected, tone, destructive, 
 function RestoreMonitor({ job }) {
   const percent = Math.min(100, Math.max(0, Number(job.progress) || 0)), complete = job.state === 'COMPLETED', ended = ENDED.includes(job.state);
   return (
-    <div className="backup-console"><div className="page-head"><div><span className="eyebrow">KHÔI PHỤC DỮ LIỆU</span><h1>{complete ? 'Đã khôi phục dữ liệu' : ended ? 'Khôi phục cần kiểm tra' : 'Đang khôi phục dữ liệu'}</h1></div></div>
+    <div className="backup-console"><div className="page-head"><div><h1>{complete ? 'Đã khôi phục dữ liệu' : ended ? 'Khôi phục cần kiểm tra' : 'Đang khôi phục dữ liệu'}</h1></div></div>
       <section className="bk-card bk-running" aria-live="polite">
         <div className="bk-running-head"><strong>{backupStates[job.state] || 'Đang xử lý'}</strong><b>{`${percent}%`}</b></div>
         <progress className="bk-meter" value={percent} max="100" aria-label="Tiến độ khôi phục">{`${percent}%`}</progress>
-        <p>{RESTORE_PHASES[job.phase] || 'Chuẩn bị'}</p><small>Tiến độ theo công đoạn · tác vụ chạy nền</small>
+        <p>{RESTORE_PHASES[job.phase] || 'Chuẩn bị'}</p>
         {job.message ? <p className={complete ? '' : 'bk-error'}>{job.message}</p> : null}
         {complete ? <button className="btn primary" data-backup="relogin">Đăng nhập lại</button>
           : ended && !job.maintenance ? <button className="btn secondary" data-backup="return">Quay lại kho sao lưu</button>

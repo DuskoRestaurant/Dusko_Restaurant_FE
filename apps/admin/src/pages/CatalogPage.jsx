@@ -78,7 +78,7 @@ export function MenuCatalog({ categories, products, admin, chef, viewState = {} 
 export function CatalogPage({ engine }) {
   const { state } = engine;
   return <>
-    <PageTitle heading="Món & nhóm món" text="Thêm, sửa món và nhóm món; bật/tắt bán và định lượng nguyên liệu." tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
+    <PageTitle heading="Món & nhóm món" tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
     <MenuCatalog key={`${state.user?.id}:${state.branch}`} categories={state.data.categories} products={state.data.products} admin={engine.access(['ADMIN'])} chef={engine.access(['ADMIN', 'MANAGER', 'CHEF'])} viewState={engine.catalogView()} />
   </>;
 }

@@ -22,7 +22,6 @@ export function CustomerLookup({ request, branchId }) {
   return (
     <section className="customer-lookup">
       <h2>Khách hàng</h2>
-      <p>Tra cứu hoặc đăng ký khách. Để áp dụng ưu đãi tại bàn, vào chi tiết bàn và chọn Gắn khách hàng.</p>
       <form onSubmit={submit(false)}><label>Số điện thoại<input name="phone" type="tel" autoComplete="tel" required maxLength={20} placeholder="09xx xxx xxx" /></label><button type="submit" disabled={pending.lookup}>Tra cứu</button></form>
       <div data-customer-result="" role="status">{result}</div>
       <details><summary>Đăng ký khách mới</summary><form data-register="" onSubmit={submit(true)}><label>Họ tên<input name="fullName" required maxLength={100} autoComplete="name" /></label><label>Số điện thoại<input name="phone" type="tel" required maxLength={20} autoComplete="tel" /></label><button type="submit" disabled={pending.register}>Đăng ký</button></form></details>

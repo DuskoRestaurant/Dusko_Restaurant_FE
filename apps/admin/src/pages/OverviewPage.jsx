@@ -12,7 +12,7 @@ function OrderCode({ code }) {
 export function OverviewPage({ engine }) {
   const { dashboard: d, orders, batches } = engine.state.data;
   return <>
-    <PageTitle heading="Tổng quan vận hành" text="Doanh thu, đơn hàng, bếp và kho của chi nhánh trong ngày." tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
+    <PageTitle heading="Tổng quan vận hành" tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
     <MetricGrid className="overview-metrics">
       <MetricCard label="Doanh thu đơn tạo hôm nay" value={money(d.todayRevenue)} description={`${number(d.totalOrdersCount)} đơn đã thanh toán · ngày tạo đơn UTC+7`} icon={<Icon name="wallet" />} layout="badge" tint="teal" />
       <MetricCard label="Đơn chờ thanh toán" value={String(orders.filter(o => o.status === 'PENDING').length)} description="Cần thu ngân xử lý" icon={<Icon name="receipt" />} layout="badge" tone="warning" />
