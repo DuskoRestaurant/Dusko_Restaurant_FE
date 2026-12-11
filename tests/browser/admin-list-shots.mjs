@@ -10,7 +10,7 @@ const out=path.resolve('../output/ui-round2',label);await mkdir(out,{recursive:t
 const now=new Date('2026-12-09T05:00:00Z').getTime();
 const user={id:1,role:'ADMIN',roles:['ADMIN'],fullName:'Quản trị kiểm thử',branchId:1,username:'admin'};
 const branches=Array.from({length:3},(_,i)=>({id:i+1,code:'CN'+(i+1),name:['Dusko Quận 1','Dusko Gò Vấp','Dusko Thủ Đức'][i],address:'120 Nguyễn Văn Bảo, TP. Hồ Chí Minh',phone:'0901234567'}));
-const tables=Array.from({length:12},(_,i)=>({id:i+1,tableName:'Bàn '+String(i+1).padStart(2,'0'),seatingCapacity:4,status:['EMPTY','SERVING','RESERVED'][i%3],...(i%3===1?{partySize:[2,3,4,2][(i-1)/3],sessionOpenedAt:new Date(now-(25+i*9)*60000).toISOString(),billRequested:i===1,serviceRequestCount:i===1||i===4?1:0,unconfirmedOrderCount:i===7?2:0,readyQuantity:i===10?3:0}:{})}));
+const tables=Array.from({length:12},(_,i)=>({id:i+1,tableName:'Bàn '+String(i+1).padStart(2,'0'),seatingCapacity:4,status:['EMPTY','SERVING','RESERVED'][i%3],...(i%3===1?{partySize:[2,3,4,2][(i-1)/3],sessionOpenedAt:new Date(now-(25+i*9)*60000).toISOString(),billRequested:i===1,serviceRequestCount:i===1||i===4?1:0,unconfirmedOrderCount:i===7?2:0,readyQuantity:i===10?3:0,sessionTotal:[385000,1240000,96000,512000][(i-1)/3]}:{})}));
 const qr=tables.map(t=>({...t,qrToken:{isActive:true,lastUsedAt:new Date(now-1800000).toISOString()}}));
 const categories=['Món chính','Đồ uống','Món khai vị'].map((name,i)=>({id:i+1,code:'NH'+i,name}));
 const names=['Cơm chiên hải sản','Trà đào cam sả','Gỏi ngó sen tôm thịt','Bò lúc lắc khoai tây','Nước ép dưa hấu','Chả giò rế','Lẩu thái chua cay','Cà phê sữa đá','Súp cua trứng bắc thảo'];

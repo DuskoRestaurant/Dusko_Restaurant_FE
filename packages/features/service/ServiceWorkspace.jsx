@@ -33,17 +33,22 @@ function FoodPhoto({ product, image }) {
   return <span className="sw-line-photo">{url ? <img src={url} alt={product?.name || 'Món ăn'} loading="lazy" /> : null}</span>;
 }
 
+// Every card has the same five slots in the same place, whatever the table's state: name and
+// badge on top, people/seats then seated time, the running bill on the right, the next step at
+// the bottom. A slot without data stays empty so the grid reads row by row.
 function TableCard({ table, mayPay, opening, onOpen }) {
   const status = tableStatus(table, mayPay), task = tableTask(table, mayPay);
   const seated = table.status === 'SERVING' ? seatedFor(table.sessionOpenedAt) : '';
   const people = table.partySize ? `${table.partySize} khách` : table.seatingCapacity ? `${table.seatingCapacity} chỗ` : '';
   const total = Number(table.sessionTotal ?? table.currentTotal);
-  const info = [seated, people].filter(Boolean).join(' · ');
+  const info = opening ? 'Đang mở bàn…' : [people, seated].filter(Boolean).join(' · ');
   return (
     <SwButton action="table" className={`sw-table ui-tone--${status.tone}`} data-state={table.status} data-status={status.key} data-id={table.id} title={table.tableName} onClick={onOpen}>
-      <span className="sw-table-head"><strong>{table.tableName}</strong><ToneBadge tone={status.tone}>{status.label}</ToneBadge></span>
-      <span className="sw-table-info"><span>{opening ? 'Đang mở bàn…' : info}</span>{Number.isFinite(total) && total > 0 ? <b>{money(total)}</b> : null}</span>
-      <span className="sw-table-task">{task || (table.status === 'RESERVED' ? 'Khách đã đặt bàn' : table.status === 'EMPTY' ? 'Sẵn sàng đón khách' : 'Không có việc chờ')}</span>
+      <strong className="sw-table-name" data-slot="name">{table.tableName}</strong>
+      <ToneBadge tone={status.tone} data-slot="status">{status.label}</ToneBadge>
+      <span className="sw-table-info" data-slot="info">{info}</span>
+      <b className="sw-table-total" data-slot="total">{Number.isFinite(total) && total > 0 ? money(total) : ''}</b>
+      <span className="sw-table-task" data-slot="task">{task || (table.status === 'RESERVED' ? 'Khách đã đặt bàn' : table.status === 'EMPTY' ? 'Sẵn sàng đón khách' : 'Không có việc chờ')}</span>
     </SwButton>
   );
 }
