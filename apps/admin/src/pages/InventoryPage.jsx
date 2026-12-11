@@ -31,9 +31,9 @@ export function InventoryPage({ engine }) {
     return {
       key: i.id, filtered: !(i.name.toLocaleLowerCase('vi').includes(query) && (filter !== 'low' || isLow)),
       props: { 'data-inventory-row': '', 'data-name': i.name.toLocaleLowerCase('vi'), 'data-low': String(isLow) },
-      cellClass: [, , , , 'mod-actions-cell'],
+      cellClass: [, 'mod-desktop-only', , 'mod-desktop-only', 'mod-actions-cell'],
       cells: [
-        <><strong>{i.name}</strong><small className="cell-sub">{`${i.unit} · Mức nhắc bổ sung ${number(i.minStock)} ${i.unit}`}</small></>,
+        <><strong>{i.name}</strong><small className="cell-sub mod-desktop-meta">{`Mức nhắc bổ sung ${number(i.minStock)} ${i.unit}`}</small><span className="mod-mobile-only">{`Còn ${number(i.currentStock)} ${i.unit} · nhắc ở ${number(i.minStock)} ${i.unit}`}</span></>,
         <strong>{`${number(i.currentStock)} ${i.unit}`}</strong>,
         isLow ? <StatusBadge tone="warning">Cần kiểm tra</StatusBadge> : <StatusBadge tone="success">Đủ theo mức đặt</StatusBadge>,
         <details><summary>{`${i.recipes?.length || 0} món`}</summary>{(i.recipes || []).map(r => <div key={r.product.id} className="inventory-recipe-link"><Btn plain kind="text" action="inventory-recipe" data-id={r.product.id} label={r.product.name} /><small>{`${number(r.quantity)} ${i.unit}/suất`}</small></div>)}</details>,
@@ -46,11 +46,15 @@ export function InventoryPage({ engine }) {
     };
   });
   const visible = rows.filter(row => !row.filtered).length;
-  const reserved = items.filter(i => Number(i.committedStock) > 0 || Number(i.shortage) > 0).map(i => [
-    <strong>{i.name}</strong>, <strong>{`${number(i.committedStock)} ${i.unit}`}</strong>, `Tồn kho: ${number(i.currentStock)} ${i.unit}`,
-    <><strong>{`${number(i.availableStock)} ${i.unit}`}</strong>{i.shortage ? <small className="cell-sub">{`Thiếu ${number(i.shortage)} ${i.unit}`}</small> : null}</>,
-    i.shortage ? <StatusBadge tone="danger" className="stock-status shortage">Thiếu hàng</StatusBadge> : <StatusBadge tone="success" className="stock-status">Đủ giữ đơn</StatusBadge>,
-  ]);
+  const reserved = items.filter(i => Number(i.committedStock) > 0 || Number(i.shortage) > 0).map(i => ({
+    key: i.id, cellClass: [, 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only'],
+    cells: [
+      <><strong>{i.name}</strong><span className="mod-mobile-only">{`Giữ ${number(i.committedStock)} ${i.unit} · còn ${number(i.availableStock)} ${i.unit}${i.shortage ? ` · thiếu ${number(i.shortage)} ${i.unit}` : ''}`}</span></>,
+      <strong>{`${number(i.committedStock)} ${i.unit}`}</strong>, `${number(i.currentStock)} ${i.unit}`,
+      <><strong>{`${number(i.availableStock)} ${i.unit}`}</strong>{i.shortage ? <small className="cell-sub">{`Thiếu ${number(i.shortage)} ${i.unit}`}</small> : null}</>,
+      i.shortage ? <StatusBadge tone="danger" className="stock-status shortage">Thiếu hàng</StatusBadge> : <StatusBadge tone="success" className="stock-status">Đủ giữ đơn</StatusBadge>,
+    ],
+  }));
   const history = (state.data.history || []).map(log => historyRow(log, items));
   const planRows = (plan || []).map(p => [p.ingredient.name, `${number(p.grossDemand)} ${p.ingredient.unit}`, `${number(p.suggestedOrderQty)} ${p.ingredient.unit}`, `${number(p.receivedQuantity || 0)} ${p.ingredient.unit}`,
     !p.approvedByUser ? <Btn label="Duyệt đề xuất" action="approve" kind="small" data-id={p.id} /> : admin && p.suggestedOrderQty > (p.receivedQuantity || 0) ? <Btn label="Nhập hàng đã giao" action="receive-stock" kind="small" data-id={p.ingredientId} data-plan={p.id} /> : 'Đã nhận đủ']);
@@ -64,12 +68,12 @@ export function InventoryPage({ engine }) {
         <button type="button" className="mod-clear" id="inventory-clear" disabled={!search.trim() && filter === 'all'} onClick={() => { setSearch(''); setFilter('all'); }}>Xóa bộ lọc</button>
       </div>
       {items.length ? <>
-        <PagedTable headers={['Nguyên liệu', 'Tồn trong kho', 'Mức tồn', 'Món dùng', '']} rows={rows} resetKey={`${query}|${filter}`} />
+        <PagedTable compact headers={['Nguyên liệu', 'Tồn trong kho', 'Mức tồn', 'Món dùng', '']} rows={rows} resetKey={`${query}|${filter}`} />
         <p id="inventory-no-results" className="inventory-no-results" hidden={visible > 0}>Không tìm thấy nguyên liệu phù hợp.</p>
       </> : <Empty title="Chưa có nguyên liệu" detail="Thêm nguyên liệu rồi dùng Nhập hàng để ghi số lượng nhận được." />}
     </section>
     <section className="panel space-top"><div className="panel-head"><div><h2>Đã giữ cho đơn chưa thanh toán</h2></div></div>
-      {reserved.length ? <SimpleTable headers={['Nguyên liệu', 'Đang giữ cho đơn', 'Tồn trước khi trừ', 'Còn sau khi giao', 'Tình trạng']} rows={reserved} /> : <Empty title="Chưa có nguyên liệu giữ cho đơn" detail="Khi có đơn chờ thanh toán, định lượng món sẽ hiện tại đây." />}
+      {reserved.length ? <PagedTable compact headers={['Nguyên liệu', 'Đang giữ cho đơn', 'Tồn trước khi trừ', 'Còn sau khi giao', 'Tình trạng']} rows={reserved} /> : <Empty title="Chưa có nguyên liệu giữ cho đơn" detail="Khi có đơn chờ thanh toán, định lượng món sẽ hiện tại đây." />}
     </section>
     <details className="inventory-advanced"><summary>Tính lượng cần mua theo dự báo</summary>
       {plan ? <section className="panel space-top"><div className="panel-head"><div><h2>Dự trù cần mua</h2></div></div><PlanTools date={state.date} />

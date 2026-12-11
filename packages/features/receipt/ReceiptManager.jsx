@@ -3,14 +3,14 @@
 import './receipt.css';
 import './receipt-manager.css';
 import { useEffect, useRef, useState } from 'react';
-import { Pager } from '@dusko/ui/react/components.jsx';
+import { Icon, Pager } from '@dusko/ui/react/components.jsx';
 import { showReceipt } from './receipt.jsx';
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
-const date = value => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+const date = value => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' });
 const EMPTY = { q: '', from: '', to: '' };
 
-export function ReceiptManager({ request, branchId }) {
+export function ReceiptManager({ request, branchId, branchName = '' }) {
   const [filters, setFilters] = useState(EMPTY);
   const [form, setForm] = useState(EMPTY);
   const [page, setPage] = useState(1);
@@ -29,7 +29,7 @@ export function ReceiptManager({ request, branchId }) {
         if (!current) return;
         const pages = Math.max(1, Math.ceil(data.total / data.pageSize));
         if (page > pages) { setPage(pages); return; }
-        setResult({ loading: false, items: data.items, total: data.total, pageSize: data.pageSize, pages, status: `${data.total} hóa đơn${filters.q || filters.from || filters.to ? ' phù hợp bộ lọc' : ''} · Chi nhánh ${branchId}` });
+        setResult({ loading: false, items: data.items, total: data.total, pageSize: data.pageSize, pages, status: `${data.total} hóa đơn${filters.q || filters.from || filters.to ? ' phù hợp bộ lọc' : ''} · ${branchName || `Chi nhánh ${branchId}`}` });
       } catch (error) {
         if (current) setResult(r => ({ ...r, loading: false, failed: true, status: `Không tải được hóa đơn: ${error.message}. Nhấn Làm mới để thử lại.` }));
       }
@@ -50,7 +50,7 @@ export function ReceiptManager({ request, branchId }) {
   const { loading, items, total, pageSize, pages, failed } = result;
   return (
     <div className="rm-manager">
-      <div className="rm-heading"><div><h2>Quản lý hóa đơn</h2></div><button type="button" data-rm-refresh="" onClick={() => setReload(n => n + 1)}>Làm mới</button></div>
+      <div className="rm-heading"><div><h2>Quản lý hóa đơn</h2></div><button type="button" data-rm-refresh="" onClick={() => setReload(n => n + 1)}><Icon name="refresh" />Làm mới</button></div>
       <form className="rm-filters" onSubmit={submit}>
         <label>Tìm hóa đơn<input name="q" type="search" maxLength={100} placeholder="Mã hóa đơn hoặc tên bàn" value={form.q} onChange={edit} /></label>
         <label>Từ ngày<input name="from" type="date" aria-describedby="receipt-date-error" aria-invalid={String(dateError)} value={form.from} onChange={edit} /></label>
