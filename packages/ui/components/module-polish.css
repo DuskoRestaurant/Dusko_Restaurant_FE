@@ -188,6 +188,22 @@
 @media (max-width: 850px) { .app-shell #page #menu-admin .ma-product { grid-template-columns: minmax(0, 1fr) auto; } .app-shell #page #menu-admin .ma-group { min-width: 170px; } }
 @media (max-width: 850px) { .app-shell #page #menu-admin .ma-product { position: relative; padding-right: 52px; } .app-shell #page #menu-admin .ma-product-actions { position: absolute; top: 8px; right: 4px; grid-column: auto; padding: 0; margin: 0; } .app-shell #page #menu-admin .ma-product-actions .mod-row-menu summary { width: 44px; height: 44px; } }
 
+/* Thực đơn, round 2: two-line dish rows (name, then group · code · prep), a drawn
+   placeholder instead of "Chưa có ảnh" text, 40px group rows, a real plus icon. */
+.app-shell #page #menu-admin .ma-action { display: inline-flex; align-items: center; gap: 6px; }
+.app-shell #page #menu-admin .ma-action svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.app-shell #page #menu-admin .ma-group { padding: 2px 0; }
+.app-shell #page #menu-admin .ma-group-filter { min-height: 40px; padding: var(--space-2) var(--space-3); }
+.app-shell #page #menu-admin .ma-photo { width: 48px; height: 48px; min-width: 48px; border-radius: var(--radius-control); }
+.app-shell #page #menu-admin .ma-photo.no-photo { position: relative; padding: 0; font-size: 0; color: transparent; }
+.app-shell #page #menu-admin .ma-photo.no-photo::before { content: ""; position: absolute; inset: 14px; background: var(--muted); opacity: .55;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21'/%3E%3C/svg%3E") center / contain no-repeat; }
+.app-shell #page #menu-admin .ma-product { min-height: 72px; }
+.app-shell #page #menu-admin .ma-product-name p { margin: 2px 0 0; }
+.app-shell #page #menu-admin .ma-product-status small { margin-top: var(--space-1); }
+@media (max-width: 600px) { .app-shell #page #menu-admin .ma-product-status { padding-left: 60px; } }
+
 /* Chi nhánh & bàn: inline primary QR action + ⋮ menu, shared footer. */
 .app-shell #page .location-table .manage-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .app-shell #page .location-actions { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
@@ -224,3 +240,16 @@
   .app-shell #page .ui-metric-grid.overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
   .app-shell #page .overview-metrics > .ui-metric:first-child, .app-shell #page .overview-metrics > .ui-metric:last-child { grid-column: 1 / -1; }
 }
+
+/* Round 2, module KPIs on phones (not Overview, not Sao lưu): one compact row per
+   figure, label and note on the left, the value on the right, instead of four
+   full cards stacked ~600px above the list. */
+@media (max-width: 600px) {
+  .app-shell #page .ui-metric-grid:not(.overview-metrics):not(.backup-console .ui-metric-grid) { grid-template-columns: 1fr; gap: var(--space-2); }
+  .app-shell #page .ui-metric-grid:not(.overview-metrics):not(.backup-console .ui-metric-grid) > .ui-metric--badge { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+  .app-shell #page .ui-metric-grid:not(.overview-metrics):not(.backup-console .ui-metric-grid) > .ui-metric--badge > .ui-metric-head { grid-column: 1; grid-row: 1; }
+  .app-shell #page .ui-metric-grid:not(.overview-metrics):not(.backup-console .ui-metric-grid) > .ui-metric--badge > small { grid-column: 1; grid-row: 2; padding-left: 44px; }
+  .app-shell #page .ui-metric-grid:not(.overview-metrics):not(.backup-console .ui-metric-grid) > .ui-metric--badge > strong { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: var(--fs-h2); text-align: right; overflow-wrap: normal; white-space: nowrap; }
+}
+/* Hiệu quả thực đơn: the export panel touched the KPI row. */
+.app-shell #page .revenue-export { margin-bottom: var(--space-5); }

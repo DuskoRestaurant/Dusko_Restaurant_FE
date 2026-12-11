@@ -3,20 +3,20 @@
 import { useRef, useState } from 'react';
 import { money } from '@dusko/core/api.js';
 import { normalizePageSize } from '@dusko/ui/components/admin-components.js';
-import { Pager, RowMenu } from '@dusko/ui/react/components.jsx';
+import { Icon, Pager, RowMenu } from '@dusko/ui/react/components.jsx';
 import { ProductPhoto } from '@dusko/features/service/ProductPhoto.jsx';
 import { catalogStatus, selectCatalog } from '../catalog-manager.js';
 import { Btn, PageTitle } from './kit.jsx';
 
 const STATUS_LABEL = { ready: 'Sẵn sàng bán', inactive: 'Ngừng bán', recipe: 'Chưa có công thức', stock: 'Thiếu nguyên liệu' };
-const Action = ({ label, action, extra = '' }) => <Btn plain type="button" className={`ma-action ${extra}`} action={action} data-id="" label={label} />;
+const Action = ({ label, action, extra = '' }) => <Btn plain type="button" className={`ma-action ${extra}`} action={action} data-id="" label={<><Icon name="plus" />{label}</>} />;
 const withId = id => ({ 'data-id': id });
 
 function ProductRow({ product: p, admin, chef }) {
   const status = catalogStatus(p);
   return (
     <article className="ma-product" data-product-id={p.id}>
-      <div className="ma-product-name"><ProductPhoto product={p} className="product-photo ma-photo" /><div><h3>{p.name}</h3><p>{p.category?.name || 'Chưa phân nhóm'}</p><small>{`${p.code} · ${p.requiresPreparation ? 'Cần chế biến' : 'Phục vụ trực tiếp'}`}</small></div></div>
+      <div className="ma-product-name"><ProductPhoto product={p} className="product-photo ma-photo" /><div><h3>{p.name}</h3><p>{`${p.category?.name || 'Chưa phân nhóm'} · ${p.code} · ${p.requiresPreparation ? 'Cần chế biến' : 'Phục vụ trực tiếp'}`}</p></div></div>
       <strong className="ma-price">{money(p.sellingPrice)}</strong>
       <div className="ma-product-status"><span className={`ma-status ma-${status}`}>{STATUS_LABEL[status]}</span>{status === 'ready' ? <small>{`Tối đa ${p.maxOrderQuantity ?? '—'} suất`}</small> : null}</div>
       <div className="ma-product-actions">{admin || chef ? <RowMenu label={`Thao tác cho ${p.name}`} items={[
@@ -49,7 +49,7 @@ export function MenuCatalog({ categories, products, admin, chef, viewState = {} 
     <div id="menu-admin">
       <div className="ma-summary"><div><strong>{products.length}</strong><span>Món trong thực đơn</span></div><div><strong>{ready}</strong><span>Sẵn sàng phục vụ</span></div><div><strong>{categories.length}</strong><span>Nhóm món</span></div><div className={missing ? 'ma-attention' : ''}><strong>{missing}</strong><span>Cần thêm công thức</span></div></div>
       <div className="ma-layout">
-        <aside className="ma-groups"><header><h2>Nhóm món</h2>{admin ? <Action label="+ Thêm" action="new-category" /> : null}</header>
+        <aside className="ma-groups"><header><h2>Nhóm món</h2>{admin ? <Action label="Thêm" action="new-category" /> : null}</header>
           {group('all', 'Tất cả món', products.length)}
           <div className="ma-group-list">{categories.length ? categories.map(c => (
             <div key={c.id} className="ma-group">{group(c.id, c.name, count(c))}{admin ? <div className="ma-group-actions"><RowMenu label={`Thao tác cho nhóm ${c.name}`} items={[
@@ -58,7 +58,7 @@ export function MenuCatalog({ categories, products, admin, chef, viewState = {} 
             ]} /></div> : null}</div>
           )) : <p className="ma-empty">Chưa có nhóm món.</p>}</div>
         </aside>
-        <section className="ma-products"><header><div><h2 id="catalog-heading" ref={heading}>{categories.find(c => String(c.id) === view.category)?.name || 'Tất cả món'}</h2></div>{admin ? <Action label="+ Thêm món" action="new-product" extra="ma-primary" /> : null}</header>
+        <section className="ma-products"><header><div><h2 id="catalog-heading" ref={heading}>{categories.find(c => String(c.id) === view.category)?.name || 'Tất cả món'}</h2></div>{admin ? <Action label="Thêm món" action="new-product" extra="ma-primary" /> : null}</header>
           <div className="ma-toolbar">
             <label><span>Tìm món</span><input id="catalog-search" type="search" placeholder="Tên hoặc mã món…" autoComplete="off" value={view.search} onChange={event => change({ search: event.target.value })} /></label>
             <label><span>Tình trạng</span><select id="catalog-filter" value={view.status} onChange={event => change({ status: event.target.value })}><option value="all">Tất cả trạng thái</option><option value="ready">Sẵn sàng bán</option><option value="recipe">Chưa có công thức</option><option value="stock">Thiếu nguyên liệu</option><option value="inactive">Ngừng bán</option></select></label>

@@ -131,6 +131,14 @@ function AdminShell({ engine, shell, view }) {
     if (!view.navOpen && wasOpen.current && view.returnFocus) toggle.current?.focus();
     wasOpen.current = view.navOpen;
   }, [view.navOpen, view.returnFocus]);
+  // The page list scrolls inside the sidebar; keep the current page in view (e.g. Tài khoản under Hệ thống at 900px tall).
+  useEffect(() => {
+    const list = sidebar.current?.querySelector('#management-navigation'), item = list?.querySelector('.nav-item.active');
+    if (!item || list.scrollHeight <= list.clientHeight) return;
+    const box = list.getBoundingClientRect(), at = item.getBoundingClientRect();
+    if (at.top < box.top) list.scrollTop -= box.top - at.top + 8;
+    else if (at.bottom > box.bottom) list.scrollTop += at.bottom - box.bottom + 8;
+  }, [state.page]);
   useEffect(() => {
     const onKey = event => { if (event.key === 'Escape' && shell.getSnapshot().navOpen) shell.setNavigation(false, { returnFocus: true }); };
     document.addEventListener('keydown', onKey);

@@ -113,3 +113,14 @@
 .service-layout .service-page-heading .page-head{margin-bottom:var(--space-4)}
 .service-layout .service-page-heading h1{margin:0}
 @media(max-width:760px){.service-layout .topbar{padding:var(--space-2) var(--space-4)}}
+
+/* Kho hiện tại, round 2: phones get two-line rows (name, then stock · reorder level)
+   like the customer and account lists; "Món dùng" and the two optional sections use
+   one drawn chevron instead of the browser's triangle. */
+@media(max-width:600px){.app-shell #page .inventory-panel .mod-desktop-meta{display:none}}
+.inventory-panel td details:not(.mod-row-menu)>summary,.inventory-advanced>summary{list-style:none;display:inline-flex;align-items:center;gap:var(--space-2);cursor:pointer}
+.inventory-panel td details:not(.mod-row-menu)>summary::-webkit-details-marker,.inventory-advanced>summary::-webkit-details-marker{display:none}
+.inventory-panel td details:not(.mod-row-menu)>summary{color:var(--primary-ink);font-weight:600}
+.inventory-panel td details:not(.mod-row-menu)>summary::before,.inventory-advanced>summary::before{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s ease-out;flex:none}
+.inventory-panel td details:not(.mod-row-menu)[open]>summary::before,.inventory-advanced[open]>summary::before{transform:rotate(45deg)}
+.inventory-advanced>summary{min-height:var(--control-height);width:100%}
