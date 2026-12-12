@@ -30,7 +30,7 @@ try{
   assert.equal(await page.locator('.ma-product').count(),10);
   await page.locator('#catalog-search').fill('bo luc lac');await page.getByText('Tổng: 14 dòng',{exact:true}).waitFor();checks++;
   await page.locator('#catalog-search').fill('');await page.locator('[data-menu-category="2"]').click();assert.equal(await page.locator('#catalog-heading').innerText(),'Đồ uống');checks++;
-  await page.locator('[data-menu-category="all"]').click();await page.getByRole('button',{name:'Trang sau',exact:true}).click();assert.equal(await page.locator('#catalog-pager [aria-current=page]').innerText(),'2');assert.equal(await page.locator('#catalog-pager [data-menu-goto]:not([aria-label^="Trang t"]):not([aria-label^="Trang s"])').count(),3);checks++;
+  await page.locator('[data-menu-category="all"]').click();await page.getByRole('button',{name:'Trang sau',exact:true}).click();assert.equal(await page.locator('#catalog-pager [aria-current=page]').innerText(),'2');assert.equal(await page.locator('#catalog-pager [data-menu-goto]:not([aria-label^="Trang t"]):not([aria-label^="Trang s"]):not([data-pager-edge])').count(),3);checks++;
   await page.getByRole('button',{name:'Trang trước',exact:true}).click();assert.equal(await page.locator('#catalog-pager [aria-current=page]').innerText(),'1');
   for(const width of [1440,1024,390]){
     await page.setViewportSize({width,height:1000});

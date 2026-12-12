@@ -214,7 +214,7 @@ export function BackupView({ data, view = {}, failed = false, frozen = false, on
     <section className="bk-archives" aria-label="Danh sách bản sao lưu">
       <div className="bk-list-toolbar">
         <SearchField className="bk-list-search" label="Tìm bản sao lưu" placeholder="Tìm theo mã bản sao, người tạo" data-backup-filter="query" value={view.query || ''} onChange={value => onFilter('query', value)} />
-        <FilterSelect label="Loại sao lưu" data-backup-filter="type" value={view.type || ''} onChange={event => onFilter('type', event.target.value)}>{[['', 'Tất cả loại sao lưu'], ['MANUAL', 'Thủ công'], ['AUTO', 'Tự động'], ['SAFETY', 'Trước khôi phục']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</FilterSelect>
+        <FilterSelect className="bk-list-type" label="Loại sao lưu" data-backup-filter="type" value={view.type || ''} onChange={event => onFilter('type', event.target.value)}>{[['', 'Tất cả loại sao lưu'], ['MANUAL', 'Thủ công'], ['AUTO', 'Tự động'], ['SAFETY', 'Trước khôi phục']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</FilterSelect>
         <DateRangeField label="Khoảng ngày sao lưu" value={{ from: view.from || '', to: view.to || '' }} onChange={range => onFilter(range)} /><ClearFiltersButton className="bk-clear-filters" {...b('clear-filters', !(view.query || view.type || view.from || view.to))} />
         <button className="btn secondary bk-refresh" {...b('refresh')}>Làm mới</button>
       </div>

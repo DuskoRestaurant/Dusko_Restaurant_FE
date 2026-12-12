@@ -25,7 +25,7 @@ function Baskets({ engine }) {
   </>;
   return (
     <section id="ai-combos" className="panel ai-section"><header className="ai-section-head"><div><h2>Món thường mua cùng</h2></div></header>
-      <div className="forecast-toolbar"><DateRangeField label="Khoảng ngày phân tích mua kèm" fromId="basket-from" toId="basket-to" defaultValue={{ from: ai.from || aiDay(-60), to: ai.to || aiDay(-1) }} required clearable /><Btn label="Tìm nhóm món phù hợp" action="analyze-baskets" /></div>
+      <div className="forecast-toolbar filter-row"><DateRangeField label="Khoảng ngày phân tích mua kèm" fromId="basket-from" toId="basket-to" defaultValue={{ from: ai.from || '', to: ai.to || '' }} required clearable /><Btn label="Tìm nhóm món phù hợp" action="analyze-baskets" className="btn primary filter-row-end" /></div>
       <div className="ai-output" aria-live="polite">{output}</div>
     </section>
   );
@@ -42,10 +42,10 @@ export function ForecastPage({ engine }) {
   return <>
     <PageTitle heading="Dự báo & combo" />
     <section id="ai-prepare" className="panel forecast-controls"><header className="ai-section-head"><div><h2>Dự báo nhu cầu</h2></div></header>
-      <div className="forecast-toolbar">
+      <div className="forecast-toolbar filter-row">
         <FilterSelect label="Nguồn dữ liệu" id="forecast-scope" value={scope} onChange={event => { state.forecastScope = event.target.value; engine.forecast(); }}><option value="REAL">Dữ liệu vận hành · Đơn thật</option><option value="DEMO">Xem thử · Đơn mô phỏng</option></FilterSelect>
         <Field label="Ngày cần chuẩn bị"><input type="date" id="forecast-date" defaultValue={state.date} /></Field>
-        <Btn label="Ước tính nhu cầu món" action="run-forecast" />
+        <Btn label="Ước tính nhu cầu món" action="run-forecast" className="btn primary filter-row-end" />
       </div>
     </section>
     <section className="panel forecast-main" aria-live="polite">

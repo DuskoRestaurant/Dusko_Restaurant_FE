@@ -1,14 +1,14 @@
 // Hiệu quả thực đơn: food cost per dish and the revenue report export (engine action).
+import { useState } from 'react';
 import { money, number } from '@dusko/core/api.js';
 import { Icon, MetricCard, MetricGrid, StatusBadge, DateRangeField } from '@dusko/ui/react/components.jsx';
 import { Btn, Empty, PageTitle, PagedTable } from './kit.jsx';
 
-const pad = n => String(n).padStart(2, '0');
 
 export function AnalyticsPage({ engine }) {
-  const products = engine.state.data.products, today = new Date();
-  const to = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
-  const from = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-01`;
+  const products = engine.state.data.products;
+  // No range is chosen for the user; export stays off until one is applied.
+  const [range, setRange] = useState({ from: '', to: '' });
   const rows = products.map((p, index) => ({ key: p.productId ?? index, cells: [
     <strong>{p.productName}</strong>, money(p.sellingPrice), p.costPrice === null ? 'Chưa nhập giá vốn' : money(p.costPrice), p.grossProfit === null ? '—' : money(p.grossProfit),
     p.foodCostRatioPct === null ? '—' : <StatusBadge tone={p.isHighFoodCost ? 'warning' : 'success'} className={`ratio ${p.isHighFoodCost ? 'high' : ''}`}>{`${number(p.foodCostRatioPct)}%`}</StatusBadge>,
@@ -16,7 +16,7 @@ export function AnalyticsPage({ engine }) {
   return <>
     <PageTitle heading="Hiệu quả thực đơn" tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
     <section className="panel revenue-export"><div className="panel-head"><div><h2>Xuất báo cáo doanh thu</h2></div></div>
-      <div className="inventory-toolbar"><DateRangeField label="Khoảng ngày báo cáo doanh thu" fromId="revenue-from" toId="revenue-to" defaultValue={{ from, to }} required clearable /><Btn label="Xuất file Excel" action="export-revenue" kind="primary" /></div>
+      <div className="inventory-toolbar filter-row"><DateRangeField label="Khoảng ngày báo cáo doanh thu" fromId="revenue-from" toId="revenue-to" value={range} onChange={setRange} required clearable /><Btn label="Xuất file Excel" action="export-revenue" kind="primary" className="btn primary filter-row-end" disabled={!range.from || !range.to} /></div>
     </section>
     <MetricGrid className="two-metrics">
       <MetricCard label="Số món đang phân tích" value={String(products.length)} icon={<Icon name="chart" />} layout="badge" tint="teal" />

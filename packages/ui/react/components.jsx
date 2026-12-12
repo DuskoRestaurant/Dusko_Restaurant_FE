@@ -189,11 +189,14 @@ export function Pager({ page, pages, total, size, onPage, onSize, sizes = PAGE_S
         <span data-pager-total="">{`Tổng: ${total} ${unit}`}</span>
       </div>
       <nav aria-label="Phân trang">
+        {/* Same controls as the backup table: first, previous, numbers, next, last. */}
+        <button type="button" {...at(1)} data-pager-edge="first" aria-label="Trang đầu" disabled={disabled || page <= 1} onClick={() => onPage?.(1)}>«</button>
         <button type="button" {...at(page - 1)} aria-label="Trang trước" disabled={disabled || page <= 1} onClick={() => onPage?.(page - 1)}><Icon name="back" /></button>
         {pageList(page, pages).map((n, index) => n === '…'
           ? <span key={'gap' + index} aria-hidden="true">…</span>
           : <button key={n} type="button" {...at(n)} aria-label={`Trang ${n}`} aria-current={n === page ? 'page' : undefined} disabled={disabled || undefined} onClick={() => n !== page && onPage?.(n)}>{n}</button>)}
         <button type="button" {...at(page + 1)} aria-label="Trang sau" disabled={disabled || page >= pages} onClick={() => onPage?.(page + 1)}><Icon name="next" /></button>
+        <button type="button" {...at(pages)} data-pager-edge="last" aria-label="Trang cuối" disabled={disabled || page >= pages} onClick={() => onPage?.(pages)}>»</button>
       </nav>
     </Frame>
   );

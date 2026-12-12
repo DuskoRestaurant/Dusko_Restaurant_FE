@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { BusyButton } from './kit.jsx';
 import { OverviewPage } from './OverviewPage.jsx';
@@ -158,7 +158,10 @@ test('FP-Growth restores the last result of the open dataset and offers to relax
   const result = { patternCount: 2, ruleCount: 0, patterns: [], rules: [], elapsedMs: 1, source: 'MongoDB', datasetId: 'ds-1', transactions: 1, thresholds: { support: 0.5, confidence: 0.5, lift: 1, maxLength: 3 } };
   const request = vi.fn(async path => path.includes('/datasets') ? { datasets: [] } : { dataset });
   const { findByText, container } = render(<FpPipeline request={request} branchId={1} retained={{ datasetId: 'ds-1', result }} />);
-  await findByText('Đã tải bộ dữ liệu gần nhất.');
+  await waitFor(() => expect(container.querySelector('#fp-mine').disabled).toBe(false));
+  // No auto-chosen range and no "loaded" status line.
+  expect(container.querySelector('#fp-form input[name=from]').value).toBe('');
+  expect(container.textContent).not.toMatch(/Đã tải bộ dữ liệu/);
   expect(container.querySelector('.fp-empty')).toBeTruthy();
   expect(container.querySelector('[data-relax="all"]')).toBeTruthy();
   expect(container.querySelector('#fp-mine').disabled).toBe(false);

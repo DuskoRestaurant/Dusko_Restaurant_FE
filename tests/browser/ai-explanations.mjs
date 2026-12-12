@@ -5,6 +5,7 @@ import {mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {assertSurfaceContrast} from './theme-contrast.mjs';
+import {selectDateRange} from './date-range.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({channel:'msedge',headless:true});
@@ -34,6 +35,7 @@ try{
  await page.locator('[data-action=run-forecast]').click();await page.getByText('Nguồn dự báo',{exact:true}).click();
  await page.getByText(/60 suất đã bán · 2 ngày có bán/).waitFor();checks++;
  assert.equal(await page.getByText(/đầu ra thô|Ngày đặc trưng|Phép tính kết quả/).count(),0);checks++;
+ {const day=o=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date(Date.now()+o*864e5));await selectDateRange(page,'Khoảng ngày phân tích mua kèm',day(-30),day(-1));} // no range is pre-selected
  await page.locator('[data-action=analyze-baskets]').click();await page.getByText('Căn cứ gợi ý',{exact:true}).click();await page.getByText(/2 \/ 2 hóa đơn.*100%/).waitFor();checks++;
  // Opening the plan retains exact recipe quantities and never invokes receiving stock.
  await page.locator('[data-action=ai-plan]').click();await page.locator('.ai-action-dialog').waitFor();await page.locator('.ai-action-dialog .ai-evidence summary').click();await page.getByText(/30 suất × 0,2 kg\/suất ÷/).waitFor();checks++;

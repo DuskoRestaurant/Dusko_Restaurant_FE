@@ -2,7 +2,7 @@
 button.ui-clear-filters { flex-shrink: 0; min-height: var(--control-height); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--primary-ink); font: inherit; font-weight: 600; cursor: pointer; }
 button.ui-clear-filters:disabled { opacity: .5; cursor: default; }
 .rm-manager button.ui-clear-filters { border: 0; background: transparent; color: var(--primary-ink); }
-.ui-date-range { min-width: 0; width: 280px; max-width: 100%; }
+.ui-date-range { flex: 0 0 auto; min-width: 0; width: 248px; max-width: 100%; }
 .ui-date-trigger { position: relative; }
 .ui-date-trigger svg { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 1.8; pointer-events: none; }
 .ui-date-trigger input { box-sizing: border-box; width: 100%; min-height: var(--control-height); padding: var(--space-2) var(--space-3) var(--space-2) 40px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--input-font); cursor: pointer; }
@@ -26,3 +26,7 @@ button.ui-clear-filters:disabled { opacity: .5; cursor: default; }
 .ui-range-dialog button:disabled { opacity: .5; cursor: default; }
 .ui-range-dialog footer { margin-top: var(--space-3); border-top: 1px solid var(--line); padding-top: var(--space-2); flex-wrap: wrap; }
 @media (max-width: 600px) { .ui-date-range { flex-basis: 100%; width: 100%; } }
+/* A filter row: filters on the left, the page's main action pushed to the right on the same line. */
+.filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.filter-row > .filter-row-end { margin-left: auto; }
+@media (max-width: 600px) { .filter-row > .filter-row-end { margin-left: 0; flex: 1 1 100%; } }

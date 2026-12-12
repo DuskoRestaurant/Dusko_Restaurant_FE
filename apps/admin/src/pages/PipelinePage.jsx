@@ -21,11 +21,11 @@ function Table({ headers, rows }) {
  * options: { canApproveCombos, goToCombos }
  */
 export function FpPipeline({ request, branchId, retained = {}, canApproveCombos = false, goToCombos }) {
-  const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
   const [s, setS] = useState(() => ({
     dataset: null, result: null, page: 0, busy: true, snapshots: [], message: 'Đang tìm bộ dữ liệu đã lưu của chi nhánh…',
     thresholds: { ...DEFAULT_THRESHOLDS, ...(retained.thresholds || {}) }, sort: { key: 'lift', dir: 'desc' },
-    from: new Date(Date.parse(today) - 59 * 86400000).toISOString().slice(0, 10), to: today,
+    // No range is chosen for the user: a new dataset starts from the range they apply.
+    from: '', to: '',
   }));
   const current = useRef(s); current.current = s;
   const mounted = useRef(true);
@@ -40,9 +40,9 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
         const snapshotsLoad = loadSnapshots();
         const data = await request(`/api/fp-pipeline?branchId=${branchId}&page=1`);
         patch.dataset = data.dataset;
-        if (data.dataset) { patch.from = data.dataset.from; patch.to = data.dataset.to; if (String(retained.datasetId) === String(data.dataset._id)) patch.result = retained.result || null; }
+        if (data.dataset && String(retained.datasetId) === String(data.dataset._id)) patch.result = retained.result || null;
         patch.snapshots = await snapshotsLoad;
-        patch.message = data.dataset ? 'Đã tải bộ dữ liệu gần nhất.' : 'Chưa có bộ dữ liệu.';
+        patch.message = data.dataset ? '' : 'Chưa có bộ dữ liệu.';
       } catch (err) { patch.message = `Không kết nối được: ${err.message}`; }
       set({ ...patch, busy: false });
     })();
@@ -118,11 +118,11 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
     <div id="fp-root"><div className="fp-pipeline"><header className="page-head"><div><h1>Phân tích mua kèm</h1></div></header>
       <section className="panel">
         {/* Uncontrolled like before: the dates are read when the form is sent; remounted when they change. */}
-        <form id="fp-form" key={`${from}|${to}`} onSubmit={event => { event.preventDefault(); const form = new FormData(event.target); run('refine', { from: form.get('from'), to: form.get('to') }); }}>
+        <form id="fp-form" className="filter-row" key={`${from}|${to}`} onSubmit={event => { event.preventDefault(); const form = new FormData(event.target); run('refine', { from: form.get('from'), to: form.get('to') }); }}>
           <DateRangeField label="Khoảng ngày tạo bộ dữ liệu" fromName="from" toName="to" defaultValue={{ from, to }} required clearable disabled={busy} />
-          <button className="btn primary" disabled={busy}>Tạo bộ dữ liệu</button><button type="button" className="btn secondary" id="fp-mine" disabled={busy || !dataset} onClick={() => run('mine')}>Phân tích</button>
+          <div className="filter-row-end fp-form-actions"><button className="btn primary" disabled={busy}>Tạo bộ dữ liệu</button><button type="button" className="btn secondary" id="fp-mine" disabled={busy || !dataset} onClick={() => run('mine')}>Phân tích</button></div>
         </form>
-        <p role="status" aria-live="polite">{message}</p>
+        <p role="status" aria-live="polite" hidden={!message}>{message}</p>
       </section>
       {dataset ? <><div className="fp-summary"><strong>{`${number(totalRows)} hóa đơn`}</strong><strong>{`${number(dataset.columns.length)} cột món`}</strong>{minCount ? <strong>{`Ngưỡng thực tế: ít nhất ${number(minCount)} giỏ`}</strong> : null}</div><p>Bộ dữ liệu: <code>{dataset._id}</code>{` · Ngày bán ${dataset.from} → ${dataset.to} · Bỏ ${number(dataset.emptyOrders)} hóa đơn rỗng`}</p></> : null}
 

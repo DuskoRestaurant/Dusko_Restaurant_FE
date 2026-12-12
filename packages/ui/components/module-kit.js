@@ -86,7 +86,7 @@ export function pageList(page, pages) {
 // (pass sizes: null to hide it when the server fixes the page size).
 export function pagerMarkup({ page, pages, total, size, pageAttr = 'data-pager-page', sizeAttrs = 'data-pager-size', sizes = PAGE_SIZE_OPTIONS, unit = 'dòng' }) {
   return `<div class="mod-pager-meta">${sizes ? `<label>Số dòng mỗi trang <select ${sizeAttrs} aria-label="Số dòng mỗi trang">${sizes.map(n => `<option value="${n}" ${n === size ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}<span data-pager-total>Tổng: ${total} ${unit}</span></div>`
-    + `<nav aria-label="Phân trang"><button type="button" ${pageAttr}="${page - 1}" aria-label="Trang trước" ${page <= 1 ? 'disabled' : ''}>${icon('back')}</button>`
+    + `<nav aria-label="Phân trang"><button type="button" ${pageAttr}="1" data-pager-edge="first" aria-label="Trang đầu" ${page <= 1 ? 'disabled' : ''}>«</button><button type="button" ${pageAttr}="${page - 1}" aria-label="Trang trước" ${page <= 1 ? 'disabled' : ''}>${icon('back')}</button>`
     + pageList(page, pages).map(n => n === '…' ? '<span aria-hidden="true">…</span>' : `<button type="button" ${pageAttr}="${n}" aria-label="Trang ${n}" ${n === page ? 'aria-current="page"' : ''}>${n}</button>`).join('')
-    + `<button type="button" ${pageAttr}="${page + 1}" aria-label="Trang sau" ${page >= pages ? 'disabled' : ''}>${icon('next')}</button></nav>`;
+    + `<button type="button" ${pageAttr}="${page + 1}" aria-label="Trang sau" ${page >= pages ? 'disabled' : ''}>${icon('next')}</button><button type="button" ${pageAttr}="${pages}" data-pager-edge="last" aria-label="Trang cuối" ${page >= pages ? 'disabled' : ''}>»</button></nav>`;
 }

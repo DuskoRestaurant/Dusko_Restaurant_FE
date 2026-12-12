@@ -73,8 +73,20 @@ export function CustomersPage({ engine }) {
 
 export function TiersPage({ engine }) {
   const items = engine.state.data.tiers || [];
+  const [search, setSearch] = useState(''), [status, setStatus] = useState('');
   const sorted = [...items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const top = sorted.at(-1);
+  const q = search.trim().toLocaleLowerCase('vi');
+  // Same list pattern as the other pages: search, status filter, then the shared paged table.
+  const rows = sorted.map(t => {
+    const active = t.isActive !== false;
+    const match = `${t.code || ''} ${t.name || ''}`.toLocaleLowerCase('vi').includes(q) && (!status || (status === 'ACTIVE') === active);
+    return {
+      key: t.id ?? t.code, filtered: !match, cellClass: [, , 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only'],
+      props: { 'data-tier-row': t.code || t.id },
+      cells: [<><span className="mod-code">{t.code}</span><span className="mod-mobile-only">{`Từ ${money(t.minSpent)} · ${t.minOrders} đơn · ${t.minVisits} lượt`}</span></>, <StatusBadge tone="info">{t.name}</StatusBadge>, money(t.minSpent), String(t.minOrders), String(t.minVisits), t.discountPercent ? `${t.discountPercent}%` : '—', active ? <StatusBadge tone="success">Đang áp dụng</StatusBadge> : <StatusBadge tone="neutral">Ngừng áp dụng</StatusBadge>],
+    };
+  });
   return <>
     <PageTitle heading="Quản lý hạng khách hàng" tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
     <MetricGrid className="three-metrics">
@@ -82,10 +94,14 @@ export function TiersPage({ engine }) {
       <MetricCard label="Hạng cao nhất" value={top?.name || '—'} description={top ? `Từ ${money(top.minSpent)}` : 'Chưa có hạng'} icon={<Icon name="shield" />} layout="badge" tint="violet" />
       <MetricCard label="Chi tiêu tối thiểu cao nhất" value={money(Math.max(0, ...items.map(t => Number(t.minSpent) || 0)))} icon={<Icon name="wallet" />} layout="badge" tint="amber" />
     </MetricGrid>
-    {items.length ? <PagedTable compact headers={['Mã', 'Tên hạng', 'Chi tiêu tối thiểu', 'Số đơn tối thiểu', 'Lượt tối thiểu', 'Thứ tự']} rows={sorted.map(t => ({
-      key: t.id ?? t.code, cellClass: [, , 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only'],
-      cells: [<><span className="mod-code">{t.code}</span><span className="mod-mobile-only">{`Từ ${money(t.minSpent)} · ${t.minOrders} đơn · ${t.minVisits} lượt`}</span></>, <StatusBadge tone="info">{t.name}</StatusBadge>, money(t.minSpent), String(t.minOrders), String(t.minVisits), String(t.sortOrder)],
-    }))} /> : <Empty title="Chưa có hạng thành viên" detail="Hạng do quản trị viên cấu hình ở máy chủ sẽ xuất hiện ở đây." />}
+    {items.length ? <>
+      <div className="mod-filters">
+        <SearchField id="tier-search" label="Tìm hạng" placeholder="Tìm theo mã, tên hạng" value={search} onChange={setSearch} />
+        <FilterSelect label="Lọc theo trạng thái" id="tier-status" value={status} onChange={event => setStatus(event.target.value)}><option value="">Tất cả trạng thái</option><option value="ACTIVE">Đang áp dụng</option><option value="OFF">Ngừng áp dụng</option></FilterSelect>
+        <ClearFiltersButton className="mod-clear" id="tier-clear" disabled={!q && !status} onClick={() => { setSearch(''); setStatus(''); }} />
+      </div>
+      <PagedTable compact headers={['Mã', 'Tên hạng', 'Chi tiêu tối thiểu', 'Số đơn tối thiểu', 'Lượt tối thiểu', 'Ưu đãi', 'Trạng thái']} rows={rows} resetKey={`${q}|${status}`} />
+    </> : <Empty title="Chưa có hạng thành viên" detail="Hạng do quản trị viên cấu hình ở máy chủ sẽ xuất hiện ở đây." />}
   </>;
 }
 
@@ -163,8 +179,8 @@ export function PromotionsPage({ engine }) {
     </MetricGrid>
     <div className="mod-filters catalog-filters">
       <SearchField id="promo-search" placeholder="Tìm theo mã, tên khuyến mãi" value={filter.search} onChange={value => apply({ search: value.trim() })} />
-      <FilterSelect label="Lọc theo loại" id="promo-type" defaultValue={filter.type} onChange={event => apply({ type: event.target.value })}><option value="">Tất cả loại</option>{TYPE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</FilterSelect>
-      <FilterSelect label="Lọc theo trạng thái" id="promo-active" defaultValue={filter.isActive} onChange={event => apply({ isActive: event.target.value })}><option value="">Tất cả trạng thái</option><option value="true">Đang chạy</option><option value="false">Đã tắt</option></FilterSelect>
+      <FilterSelect label="Lọc theo loại" id="promo-type" value={filter.type} onChange={event => apply({ type: event.target.value })}><option value="">Tất cả loại</option>{TYPE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</FilterSelect>
+      <FilterSelect label="Lọc theo trạng thái" id="promo-active" value={filter.isActive} onChange={event => apply({ isActive: event.target.value })}><option value="">Tất cả trạng thái</option><option value="true">Đang chạy</option><option value="false">Đã tắt</option></FilterSelect>
       <ClearFiltersButton id="promo-clear" disabled={!filtered} onClick={() => apply({ search: '', type: '', isActive: '' })} />
     </div>
     {promos.length ? <PagedTable compact headers={['Mã', 'Tên', 'Loại', 'Giá trị', 'Đơn tối thiểu', 'Hiệu lực', 'Lượt dùng / Tổng giảm', 'Trạng thái', '']} rows={rows} />
