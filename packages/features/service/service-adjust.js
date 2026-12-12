@@ -50,3 +50,50 @@ export function partyValue(value) {
   const count = Number(value);
   return Number.isInteger(count) && count >= 1 && count <= 200 ? count : null;
 }
+
+export const TENDER_LABELS = { CASH: 'Tiền mặt', POS_CARD: 'Thẻ' };
+
+/** Equal shares rounded down to 1.000đ; the first guest pays the rounding. */
+export function splitEvenly(due, count, method = 'CASH') {
+  const n = Math.max(1, Math.min(8, Math.floor(count) || 1));
+  const unit = due >= n * 1000 ? 1000 : 1;
+  const share = Math.floor(due / n / unit) * unit;
+  return Array.from({ length: n }, (_, i) => ({ method, amount: i ? share : due - share * (n - 1), tendered: '' }));
+}
+
+/** Totals of the payment lines being entered, and whether they settle exactly what is due. */
+export function paymentState(lines, due) {
+  const amount = line => Number(line.amount) || 0;
+  const total = lines.reduce((sum, line) => sum + amount(line), 0);
+  const tenderedOk = line => line.method !== 'CASH' || line.tendered === '' || line.tendered == null || Number(line.tendered) >= amount(line);
+  const change = lines.reduce((sum, line) => sum + (line.method === 'CASH' && Number(line.tendered) > amount(line) ? Number(line.tendered) - amount(line) : 0), 0);
+  const valid = lines.length > 0 && lines.length <= 8 && lines.every(line => Number.isSafeInteger(Number(line.amount)) && amount(line) > 0 && tenderedOk(line)) && total === due;
+  return { total, left: due - total, change, valid };
+}
+
+/** Lines as the server expects them: whole numbers, cash handed over only when entered. */
+export const paymentBody = lines => lines.map(line => ({ method: line.method, amount: Number(line.amount), ...(line.method === 'CASH' && line.tendered !== '' && line.tendered != null ? { tendered: Number(line.tendered) } : {}) }));
+
+/** Served, confirmed lines that guests can pay for on their own. */
+export const payableLines = session => adjustableLines(session).filter(item => item.kdsStatus === 'DONE' && item.servedAt);
+
+/**
+ * What the selected dishes cost, as the server bills them: an order taken whole
+ * keeps its own discounts, a part of an order is billed at its line prices.
+ */
+export function selectionDue(lines, picked) {
+  const byOrder = new Map();
+  for (const item of lines) if (picked[item.id]) byOrder.set(item.order.id, item.order);
+  let due = 0;
+  for (const order of byOrder.values()) {
+    const whole = order.items.every(item => (picked[item.id] || 0) === item.quantity);
+    due += whole ? order.finalAmount : order.items.reduce((sum, item) => sum + (picked[item.id] || 0) * item.price, 0);
+  }
+  return due;
+}
+
+/** Tables that can join this bill: empty ones, or tables with guests of their own. */
+export function mergeTargets(tables, sessionId) {
+  return tables.filter(table => table.currentSessionId !== sessionId && (table.status === 'EMPTY' && !table.currentSessionId && !Number(table.pendingOrderCount) || table.status === 'SERVING' && table.currentSessionId))
+    .sort((a, b) => a.tableName.localeCompare(b.tableName, 'vi', { numeric: true }));
+}

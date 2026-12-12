@@ -26,17 +26,17 @@ const session = {
   ], itemVoids: [] }],
 };
 
-function workspace(role, handlers = {}) {
+function workspace(role, handlers = {}, options = {}) {
   const calls = [];
-  const request = vi.fn(async (path, options = {}) => {
-    calls.push({ path, body: options.body });
-    for (const [pattern, reply] of Object.entries(handlers)) if (path.includes(pattern)) return typeof reply === 'function' ? reply(options.body) : reply;
+  const request = vi.fn(async (path, init = {}) => {
+    calls.push({ path, body: init.body });
+    for (const [pattern, reply] of Object.entries(handlers)) if (path.includes(pattern)) return typeof reply === 'function' ? reply(init.body) : reply;
     if (path.startsWith('/api/catalog/branches/1/tables')) return tables;
-    if (path.includes('/session?')) return { table: tables[0], session, serviceRequests: [] };
+    if (path.includes('/session?')) return { table: tables[0], session: options.session || session, serviceRequests: [] };
     if (path.includes('/promotions')) return [];
     return {};
   });
-  const store = createServiceStore({ request, role, userId: 'test', branchId: 1, initialData: { tables, products: [] }, toast: { error() {}, info() {}, warning() {} }, storage: { getItem: () => null, setItem() {}, removeItem() {} } });
+  const store = createServiceStore({ request, role, userId: 'test', branchId: 1, initialData: { tables, products: [] }, toast: { error() {}, info() {}, warning() {} }, storage: { getItem: () => null, setItem() {}, removeItem() {} }, ...options });
   const view = render(<ServiceWorkspace store={store} />);
   return { ...view, store, calls };
 }
@@ -113,4 +113,81 @@ test('dishes can move to an open table or open an empty one with its own guest c
   await act(async () => { fireEvent.change(dialog().querySelector('[data-adjust="party-size"]'), { target: { value: '2' } }); });
   await click(dialog().querySelector('[data-confirm="accept"]'));
   expect(view.calls.find(call => call.path.endsWith('/items/move')).body).toEqual({ branchId: 1, sessionId: 'session', toTableId: 2, items: [{ itemId: 11, quantity: 2 }], partySize: 2, allowOverCapacity: false });
+});
+
+const served = {
+  ...session, linkedTables: [{ id: 1, tableName: 'Bàn 1', seatingCapacity: 4 }, { id: 4, tableName: 'Bàn 4', seatingCapacity: 4 }], settlements: [],
+  orders: [{ id: 'paid', status: 'PENDING', createdAt: new Date().toISOString(), totalAmount: 140000, discountAmount: 0, finalAmount: 140000, items: [
+    { id: 21, quantity: 2, price: 50000, kdsStatus: 'DONE', servedAt: new Date().toISOString(), product: product(1, 'Cơm chiên') },
+    { id: 22, quantity: 1, price: 40000, kdsStatus: 'DONE', servedAt: new Date().toISOString(), product: product(2, 'Lẩu') },
+  ], itemVoids: [] }],
+};
+const setValue = async (element, value) => { await act(async () => { fireEvent.change(element, { target: { value } }); }); };
+
+test('a cashier splits the bill between two guests, one paying cash with change', async () => {
+  const receipt = vi.fn();
+  const view = workspace('CASHIER', { '/checkout': { settlementId: 'set-1', change: 30000 } }, { session: served, receipt });
+  await openBill(view);
+  expect(view.container.querySelector('.sw-title-meta').textContent).toMatch(/Gộp với Bàn 4/);
+  await click(view.container.querySelector('[data-sw="checkout"]'));
+  expect(dialog().querySelector('[data-pay="amount"]').value).toBe('140000');
+  await setValue(dialog().querySelector('[data-pay="people"]'), '2');
+  await click(dialog().querySelector('[data-pay="split"]'));
+  const rows = () => [...dialog().querySelectorAll('[data-pay-line]')];
+  expect(rows().map(row => row.querySelector('[data-pay="amount"]').value)).toEqual(['70000', '70000']);
+  await setValue(rows()[1].querySelector('[data-pay="method"]'), 'POS_CARD');
+  await setValue(rows()[0].querySelector('[data-pay="tendered"]'), '100000');
+  expect(dialog().querySelector('[data-pay-change]').textContent).toMatch(/30\.000/);
+  await click(dialog().querySelector('[data-confirm="accept"]'));
+  expect(view.calls.find(call => call.path.endsWith('/checkout')).body).toEqual({ branchId: 1, sessionId: 'session', payments: [{ method: 'CASH', amount: 70000, tendered: 100000 }, { method: 'POS_CARD', amount: 70000 }] });
+  expect(receipt).toHaveBeenCalledWith(expect.any(Function), 'settlement', 'set-1');
+});
+
+test('a guest pays for one dish apart; the amount follows the selection', async () => {
+  const receipt = vi.fn();
+  const view = workspace('CASHIER', { '/pay-items': { settlementId: 'set-2', amount: 50000, change: 0, closed: false } }, { session: served, receipt });
+  await openBill(view);
+  await click(view.container.querySelector('[data-sw="pay-items"]'));
+  expect(dialog().querySelector('[data-confirm="accept"]').disabled).toBe(true);
+  await click(dialog().querySelector('[aria-label="Thêm Cơm chiên"]'));
+  expect(dialog().querySelector('[data-pay="amount"]').value).toBe('50000');
+  await click(dialog().querySelector('[data-confirm="accept"]'));
+  expect(view.calls.find(call => call.path.endsWith('/pay-items')).body).toEqual({ branchId: 1, sessionId: 'session', items: [{ itemId: 21, quantity: 1 }], payments: [{ method: 'CASH', amount: 50000 }] });
+  expect(receipt).toHaveBeenCalledWith(expect.any(Function), 'settlement', 'set-2');
+});
+
+test('a cashier adds a service fee; a discount needs a manager; waiters do not take money', async () => {
+  const view = workspace('CASHIER', { '/adjustment': { adjustment: { surcharge: { amount: 7000 } } } }, { session: served });
+  await openBill(view);
+  await click(view.container.querySelector('[data-sw="adjust-bill"]'));
+  expect(dialog().querySelector('[data-adjust-group="Giảm giá"]').disabled).toBe(true);
+  const fee = dialog().querySelector('[data-adjust-group="Phụ thu"]');
+  await setValue(fee.querySelector('[data-adjust="mode"]'), 'PERCENT');
+  await setValue(fee.querySelector('[data-adjust="value"]'), '5');
+  await setValue(fee.querySelector('[data-adjust="reason"]'), 'Phí phục vụ');
+  expect(dialog().textContent).toMatch(/Phụ thu\+7\.000/);
+  await click(dialog().querySelector('[data-confirm="accept"]'));
+  expect(view.calls.find(call => call.path.endsWith('/adjustment')).body).toEqual({ branchId: 1, sessionId: 'session', discount: null, surcharge: { mode: 'PERCENT', value: 5, reason: 'Phí phục vụ' } });
+  cleanup(); document.body.innerHTML = '';
+  const waiter = workspace('WAITER', {}, { session: served });
+  await openBill(waiter);
+  expect(waiter.container.querySelector('[data-sw="pay-items"]')).toBeNull();
+  expect(waiter.container.querySelector('[data-sw="adjust-bill"]')).toBeNull();
+});
+
+test('merging lists tables with guests and empty ones; a joined table can be released', async () => {
+  const view = workspace('WAITER', { '/merge': { table: 'Bàn 1', other: 'Bàn 3' }, '/detach': { detached: { id: 4, name: 'Bàn 4' } } }, { session: served });
+  await openBill(view);
+  await click(view.container.querySelector('[data-sw="merge"]'));
+  await act(async () => {});
+  expect([...dialog().querySelector('[data-adjust="target"]').options].map(option => option.textContent)).toEqual(['Chọn bàn', 'Bàn 2 · Trống · 2 chỗ', 'Bàn 3 · Đang phục vụ · 0 khách']);
+  expect(dialog().querySelector('[data-linked-table="4"]')).toBeTruthy();
+  await click(dialog().querySelector('[data-adjust="detach"]'));
+  expect(view.calls.find(call => call.path.endsWith('/detach')).body).toEqual({ branchId: 1, sessionId: 'session', detachTableId: 4 });
+  expect(dialog()).toBeNull();
+  await click(view.container.querySelector('[data-sw="merge"]'));
+  await act(async () => {});
+  await setValue(dialog().querySelector('[data-adjust="target"]'), '3');
+  await click(dialog().querySelector('[data-confirm="accept"]'));
+  expect(view.calls.find(call => call.path.endsWith('/merge')).body).toEqual({ branchId: 1, sessionId: 'session', withTableId: 3 });
 });

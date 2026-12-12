@@ -209,6 +209,25 @@ export function createServiceStore({
       }, result => `Đã chuyển khách từ ${result.fromTable.name} sang ${result.toTable.name}.`);
     },
     updatePartySize: (partySize, allowOverCapacity = false) => adjust(() => sessionPost('/party-size', { partySize, allowOverCapacity }), result => `Đã cập nhật ${result.partySize} khách.`),
+    /** Whole bill in one or more money lines; the receipt of this payment opens afterwards. */
+    checkoutWith(payments) {
+      if (!mayPay) return Promise.reject(Error('Chỉ thu ngân được thanh toán.'));
+      return adjust(async () => {
+        const result = await sessionPost('/checkout', { payments });
+        set({ table: null, session: null });
+        receipt(request, 'settlement', result.settlementId);
+        return result;
+      }, result => result.change ? `Thanh toán thành công. Tiền thối ${money(result.change)}.` : 'Thanh toán thành công. Bàn đã trở về trạng thái trống.');
+    },
+    payItems: (items, payments) => adjust(async () => {
+      const result = await sessionPost('/pay-items', { items, payments });
+      if (result.closed) set({ table: null, session: null });
+      receipt(request, 'settlement', result.settlementId);
+      return result;
+    }, result => `${result.closed ? 'Đã thu hết, bàn đã trống' : `Đã thu riêng ${money(result.amount)}`}${result.change ? `. Tiền thối ${money(result.change)}` : ''}.`),
+    adjustBill: body => adjust(() => sessionPost('/adjustment', body), result => result.adjustment ? 'Đã cập nhật giảm giá và phụ thu.' : 'Đã bỏ giảm giá và phụ thu.'),
+    mergeTable: withTableId => adjust(() => sessionPost('/merge', { withTableId }), result => `Đã gộp ${result.other} vào ${result.table}.`),
+    detachTable: detachTableId => adjust(() => sessionPost('/detach', { detachTableId }), result => `Đã tách ${result.detached.name}; món của bàn đó vẫn tính vào hóa đơn chung.`),
     preBill: () => mutation(async () => { const result = await sessionPost('/prebill'); bill({ snapshot: result.snapshot }); }, 'Đã tạo phiếu tạm tính.'),
     confirmOrder: id => mutation(() => post(`/api/staff/orders/${id}/confirm`), 'Đã nhận yêu cầu. Món được chuyển đúng khu vực phục vụ.'),
     reject(id, reason) {
@@ -308,7 +327,7 @@ export function createServiceStore({
       'table.session.moved': () => { if (message.tableId === message.fromTableId) toast.info(`${tableName}: khách đã chuyển sang ${message.toTableName || 'bàn khác'}`); },
       'inventory.changed': () => { productsAt = 0; },
     };
-    const quiet = ['customer.verified', 'order.confirmed', 'order.rejected', 'order.served', 'service.resolved', 'order.items.cancelled', 'order.items.moved', 'table.session.updated'];
+    const quiet = ['customer.verified', 'order.confirmed', 'order.rejected', 'order.served', 'service.resolved', 'order.items.cancelled', 'order.items.moved', 'table.session.updated', 'table.session.merged', 'table.session.detached', 'order.paid'];
     if (!notices[message.action] && !quiet.includes(message.action)) return;
     notices[message.action]?.();
     polling = true;

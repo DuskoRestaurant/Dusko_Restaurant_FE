@@ -8,8 +8,8 @@ import { DispatchNotice } from '../kitchen/DispatchNotice.jsx';
 import { tableDispatchStatus } from '../kitchen/kitchen-dispatch.js';
 import { serviceMenuPage } from './service-menu.js';
 import { filterServiceTables, seatedFor, serviceTableFilters, tableStatus, tableTask } from './service-tables.js';
-import { money, quantities, sessionView, shortCode, statusText, time } from './service-store.js';
-import { openCancelItems, openMoveItems, openMoveTable, openPartySize } from './AdjustDialogs.jsx';
+import { money, PAYMENT_LABELS, quantities, sessionView, shortCode, statusText, time } from './service-store.js';
+import { openAdjustBill, openCancelItems, openMerge, openMoveItems, openMoveTable, openPartySize, openPayItems, openPayment } from './AdjustDialogs.jsx';
 
 const Busy = createContext(false);
 
@@ -49,7 +49,7 @@ function TableCard({ table, mayPay, opening, onOpen }) {
       <ToneBadge tone={status.tone} data-slot="status">{status.label}</ToneBadge>
       <span className="sw-table-info" data-slot="info">{info}</span>
       <b className="sw-table-total" data-slot="total">{Number.isFinite(total) && total > 0 ? money(total) : ''}</b>
-      <span className="sw-table-task" data-slot="task">{task || (table.status === 'RESERVED' ? 'Khách đã đặt bàn' : table.status === 'EMPTY' ? 'Sẵn sàng đón khách' : 'Không có việc chờ')}</span>
+      <span className="sw-table-task" data-slot="task">{table.mergedIntoTableName ? `Gộp với ${table.mergedIntoTableName}` : task || (table.status === 'RESERVED' ? 'Khách đã đặt bàn' : table.status === 'EMPTY' ? 'Sẵn sàng đón khách' : 'Không có việc chờ')}</span>
     </SwButton>
   );
 }
@@ -189,19 +189,21 @@ function BillPanel({ store, s, v, onCustomer }) {
   const orders = s.session.orders || [];
   const rejected = orders.filter(order => order.status === 'CANCELLED' && !(order.itemVoids || []).length);
   const voids = orders.flatMap(order => order.itemVoids || []);
+  const settlements = s.session.settlements || [];
+  const adjustment = s.session.checkoutAdjustment, surcharge = v.active.reduce((sum, o) => sum + (o.surchargeAmount || 0), 0);
   const gross = v.active.reduce((sum, o) => sum + o.totalAmount, 0), discount = v.active.reduce((sum, o) => sum + (o.discountAmount || 0), 0);
   const closeButton = <SwButton action="close" title="Đóng bàn chưa gọi món" onClick={actions.close}>Đóng bàn</SwButton>;
   const action = waiting || remaining.length
     ? <><div className="sw-checkout-block" id="sw-checkout-reason" role="note"><strong>Chưa thể thanh toán</strong><p>{waiting ? `Cần xác nhận hoặc từ chối ${waiting} yêu cầu của khách trước.` : `Cần mang đủ ${quantities(remaining)} món còn lại ra bàn trước.`}</p></div><SwButton action="tab" primary data-tab={waiting ? 'confirm' : 'ready'} onClick={() => actions.selectTab(waiting ? 'confirm' : 'ready')}>{waiting ? 'Xử lý yêu cầu' : 'Xem món đang phục vụ'}</SwButton>{mayPay ? <SwButton action="checkout" locked aria-describedby="sw-checkout-reason">Thanh toán</SwButton> : null}</>
     : v.active.length
       ? mayPay
-        ? <div className="sw-payment"><label>Phương thức thanh toán<select data-sw-input="payment" value={s.paymentMethod} onChange={event => actions.setPayment(event.target.value)}>{[['CASH', 'Tiền mặt'], ['QR_BANKING', 'VNPay'], ['POS_CARD', 'Thẻ']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><SwButton action="checkout" primary onClick={actions.checkout}>Thanh toán</SwButton></div>
+        ? <div className="sw-payment"><label>Phương thức thanh toán<select data-sw-input="payment" value={s.paymentMethod} onChange={event => actions.setPayment(event.target.value)}>{[['CASH', 'Tiền mặt'], ['QR_BANKING', 'VNPay'], ['POS_CARD', 'Thẻ']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><SwButton action="checkout" primary onClick={() => s.paymentMethod === 'QR_BANKING' ? actions.checkout() : openPayment(store)}>Thanh toán</SwButton></div>
         : <p className="sw-alert">Bàn đã phục vụ đủ món. Báo thu ngân để nhận tiền và đóng bàn.</p>
       : closeButton;
   return (
     <div className="sw-bill-layout">
       <section className="sw-bill-orders" aria-label="Các lượt gọi món đã nhận">
-        {v.active.length ? <div className="sw-bill-tools"><SwButton action="cancel-items" onClick={() => openCancelItems(store)}>Hủy món</SwButton><SwButton action="move-items" onClick={() => openMoveItems(store)}>Chuyển món</SwButton></div> : null}
+        {v.active.length ? <div className="sw-bill-tools"><SwButton action="cancel-items" onClick={() => openCancelItems(store)}>Hủy món</SwButton><SwButton action="move-items" onClick={() => openMoveItems(store)}>Chuyển món</SwButton>{mayPay ? <SwButton action="pay-items" onClick={() => openPayItems(store)}>Thanh toán riêng</SwButton> : null}</div> : null}
         {v.active.length ? <table className="sw-bill-table">
           <thead><tr><th scope="col">Món</th><th scope="col">SL</th><th scope="col">Thành tiền</th></tr></thead>
           {v.active.map(order => (
@@ -212,13 +214,15 @@ function BillPanel({ store, s, v, onCustomer }) {
             </tbody>
           ))}
         </table> : <Empty text="Chưa có món đã nhận" />}
+        {settlements.length ? <details className="sw-history" data-sw-settlements=""><summary>{`Đã thanh toán riêng (${settlements.length})`}</summary>{settlements.map(row => <p key={row.id}>{`${time(row.createdAt)} · ${money(row.amount)} · ${row.payments.map(line => PAYMENT_LABELS[line.method] || line.method).join(' + ')}`}</p>)}</details> : null}
         {voids.length ? <details className="sw-history" data-sw-voids=""><summary>{`Món đã hủy (${quantities(voids)})`}</summary>{voids.map(row => <p key={row.id}>{`${time(row.createdAt)} · ${row.product?.name || 'Món'} × ${row.quantity} · ${row.reason}${row.wasted ? ' · hao hụt' : ''}`}</p>)}</details> : null}
         {rejected.length ? <details className="sw-history"><summary>{`Yêu cầu đã từ chối (${rejected.length})`}</summary>{rejected.map(order => <p key={order.id}>{`Lượt ${time(order.createdAt)}: ${order.note || 'Đã từ chối'}`}</p>)}</details> : null}
       </section>
       <aside className="sw-checkout" aria-label="Thanh toán của bàn">
-        <dl className="sw-bill-sum"><div><dt>Tiền món</dt><dd>{money(gross)}</dd></div>{discount ? <div><dt>Ưu đãi</dt><dd>{`−${money(discount)}`}</dd></div> : null}</dl>
+        <dl className="sw-bill-sum"><div><dt>Tiền món</dt><dd>{money(gross)}</dd></div>{discount ? <div><dt>Ưu đãi</dt><dd>{`−${money(discount)}`}</dd></div> : null}{surcharge ? <div data-sw-surcharge=""><dt>{`Phụ thu${adjustment?.surcharge?.reason ? ` · ${adjustment.surcharge.reason}` : ''}`}</dt><dd>{`+${money(surcharge)}`}</dd></div> : null}{adjustment?.discount ? <div data-sw-manual-discount=""><dt>{`Giảm giá tay · ${adjustment.discount.reason}`}</dt><dd>{`−${money(adjustment.discount.amount)}`}</dd></div> : null}</dl>
         <div className="sw-bill-total"><span>Tổng thanh toán</span><strong>{money(v.total)}</strong></div>
         {mayPay && v.active.length ? <PromotionPanel store={store} s={s} onCustomer={onCustomer} /> : null}
+        {mayPay && v.active.length ? <SwButton action="adjust-bill" className="sw-button sw-prebill" onClick={() => openAdjustBill(store)}>{adjustment ? 'Sửa giảm giá, phụ thu' : 'Giảm giá, phụ thu'}</SwButton> : null}
         {action}
         {v.active.length ? <SwButton action="prebill" className="sw-button sw-prebill" onClick={actions.preBill}>In tạm tính</SwButton> : null}
       </aside>
@@ -238,12 +242,13 @@ function TableView({ store, s }) {
   const blocked = table.status === 'RESERVED' || table.pendingOrderCount;
   const status = s.session ? (tableStatus(table, store.mayPay).key === 'empty' ? { label: 'Đang phục vụ', tone: 'primary' } : tableStatus(table, store.mayPay)) : table.status === 'RESERVED' ? { label: 'Đặt trước', tone: 'info' } : { label: 'Trống', tone: 'neutral' };
   const seated = s.session ? seatedFor(s.session.openedAt || table.sessionOpenedAt) : '';
-  const meta = s.session ? [s.session.partySize ? `${s.session.partySize} khách` : '', seated ? `Đã ngồi ${seated}` : ''].filter(Boolean).join(' · ') : '';
+  const joined = (s.session?.linkedTables || []).filter(row => row.id !== table.id).map(row => row.tableName);
+  const meta = s.session ? [s.session.partySize ? `${s.session.partySize} khách` : '', joined.length ? `Gộp với ${joined.join(', ')}` : '', seated ? `Đã ngồi ${seated}` : ''].filter(Boolean).join(' · ') : '';
   return <>
     <button type="button" className="sw-back" data-sw="back" disabled={s.busy} onClick={actions.back}><Icon name="back" />Quay lại</button>
     <div className="sw-heading sw-table-heading">
       <div className="sw-title"><h2>{table.tableName}</h2><ToneBadge tone={status.tone}>{status.label}</ToneBadge>{meta ? <span className="sw-title-meta">{meta}</span> : null}</div>
-      <div className="sw-actions sw-table-actions"><SwButton action="view-qr" onClick={actions.viewQr}>Xem QR</SwButton>{s.session?.status === 'OPEN' ? <><SwButton action="party-size" onClick={() => openPartySize(store)}>Số khách</SwButton><SwButton action="move-table" onClick={() => openMoveTable(store)}>Chuyển bàn</SwButton></> : null}<span data-sw-empty-close="">{mayClose ? <SwButton action="close" title="Đóng bàn chưa gọi món" onClick={actions.close}>Đóng bàn</SwButton> : null}</span><SwButton action="refresh" onClick={actions.refresh}><Icon name="refresh" />{s.refreshing ? 'Đang cập nhật…' : 'Làm mới'}</SwButton></div>
+      <div className="sw-actions sw-table-actions"><SwButton action="view-qr" onClick={actions.viewQr}>Xem QR</SwButton>{s.session?.status === 'OPEN' ? <><SwButton action="party-size" onClick={() => openPartySize(store)}>Số khách</SwButton><SwButton action="move-table" onClick={() => openMoveTable(store)}>Chuyển bàn</SwButton><SwButton action="merge" onClick={() => openMerge(store)}>Gộp bàn</SwButton></> : null}<span data-sw-empty-close="">{mayClose ? <SwButton action="close" title="Đóng bàn chưa gọi món" onClick={actions.close}>Đóng bàn</SwButton> : null}</span><SwButton action="refresh" onClick={actions.refresh}><Icon name="refresh" />{s.refreshing ? 'Đang cập nhật…' : 'Làm mới'}</SwButton></div>
     </div>
     {s.session ? <>
       <div data-sw-calls="">{(s.serviceRequests || []).map(call => <div key={call.id} className="sw-service-call"><div><strong>{call.kind === 'BILL' ? 'Khách yêu cầu thanh toán' : 'Khách cần nhân viên hỗ trợ'}</strong><small>{`Gửi lúc ${time(call.createdAt)}`}</small></div><SwButton action="resolve-call" data-id={call.id} onClick={() => actions.resolveCall(call.id)}>Đã hỗ trợ</SwButton></div>)}</div>
