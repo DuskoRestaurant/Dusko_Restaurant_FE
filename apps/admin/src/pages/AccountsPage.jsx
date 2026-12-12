@@ -49,7 +49,7 @@ function AccountList({ users, branchName, open, revoke }) {
       <MetricCard label="Quản trị & quản lý" value={String(users.filter(user => ['ADMIN', 'MANAGER'].includes(user.role)).length)} icon={<Icon name="shield" />} layout="badge" tint="violet" />
     </MetricGrid>
     <div className="mod-filters">
-      <SearchField id="account-search" placeholder="Tìm tên đăng nhập hoặc họ tên" value={search} onChange={setSearch} />
+      <SearchField id="account-search" placeholder="Tìm theo tên đăng nhập, họ tên" value={search} onChange={setSearch} />
       <select id="account-role" aria-label="Lọc theo vai trò" value={role} onChange={event => setRole(event.target.value)}><option value="">Tất cả vai trò</option>{Object.entries(ROLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
       <select id="account-active" aria-label="Lọc theo trạng thái" value={active} onChange={event => setActive(event.target.value)}><option value="">Tất cả trạng thái</option><option value="true">Hoạt động</option><option value="false">Đã khóa</option></select>
       <button type="button" className="mod-clear" id="account-clear" disabled={!q && !role && !active} onClick={() => { setSearch(''); setRole(''); setActive(''); }}>Xóa bộ lọc</button>

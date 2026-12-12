@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { number } from '@dusko/core/api.js';
 import { normalizePageSize } from '@dusko/ui/components/admin-components.js';
-import { Pager, RowMenu } from '@dusko/ui/react/components.jsx';
+import { Pager, RowMenu, SearchField } from '@dusko/ui/react/components.jsx';
 import { Btn, PageTitle } from './kit.jsx';
 
 const STATUS = { EMPTY: 'Trống', SERVING: 'Đang phục vụ', RESERVED: 'Đã đặt' };
@@ -50,8 +50,8 @@ export function LocationsManager({ branches, tables, qr = [], branchId, admin, c
       <section className="panel">
         <div className="panel-head"><h2>{`Bàn và QR · ${branch?.name || 'Chi nhánh ' + branchId}`}</h2><Small label="Thêm bàn" action="new-table" id="" /></div>
         <div className="location-toolbar">
-          <label>Tìm bàn<input type="search" data-location-search="" placeholder="Tên bàn…" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} /></label>
-          <label>Trạng thái<select data-location-status="" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}><option value="ALL">Tất cả trạng thái</option><option value="EMPTY">Trống</option><option value="SERVING">Đang phục vụ</option><option value="RESERVED">Đã đặt</option></select></label>
+          <SearchField label="Tìm bàn" placeholder="Tìm theo tên bàn" data-location-search="" value={query} onChange={value => { setQuery(value); setPage(1); }} />
+          <label><span className="ui-sr-only">Trạng thái</span><select data-location-status="" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}><option value="ALL">Tất cả trạng thái</option><option value="EMPTY">Trống</option><option value="SERVING">Đang phục vụ</option><option value="RESERVED">Đã đặt</option></select></label>
         </div>
         <p data-location-count="" role="status">{`${matches.length} / ${tables.length} bàn`}</p>
         <div className="location-table-list" data-location-list="">{tables.map(t => <TableCard key={t.id} table={t} token={qr.find(q => q.id === t.id)?.qrToken} canManageQr={canManageQr} hidden={!shown.has(t)} />)}</div>

@@ -3,7 +3,7 @@
 import './receipt.css';
 import './receipt-manager.css';
 import { useEffect, useRef, useState } from 'react';
-import { Icon, Pager } from '@dusko/ui/react/components.jsx';
+import { Icon, Pager, SearchField } from '@dusko/ui/react/components.jsx';
 import { showReceipt } from './receipt.jsx';
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
@@ -52,7 +52,7 @@ export function ReceiptManager({ request, branchId, branchName = '' }) {
     <div className="rm-manager">
       <div className="rm-heading"><div><h2>Quản lý hóa đơn</h2></div><button type="button" data-rm-refresh="" onClick={() => setReload(n => n + 1)}><Icon name="refresh" />Làm mới</button></div>
       <form className="rm-filters" onSubmit={submit}>
-        <label>Tìm hóa đơn<input name="q" type="search" maxLength={100} placeholder="Mã hóa đơn hoặc tên bàn" value={form.q} onChange={edit} /></label>
+        <SearchField className="rm-search" label="Tìm hóa đơn" placeholder="Tìm theo mã hóa đơn, tên bàn" name="q" maxLength={100} value={form.q} onChange={value => edit({ target: { name: 'q', value } })} />
         <label>Từ ngày<input name="from" type="date" aria-describedby="receipt-date-error" aria-invalid={String(dateError)} value={form.from} onChange={edit} /></label>
         <label>Đến ngày<input name="to" type="date" aria-describedby="receipt-date-error" aria-invalid={String(dateError)} value={form.to} onChange={edit} /></label>
         <p id="receipt-date-error" className="rm-date-error" role="alert" hidden={!dateError}>{dateError ? 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.' : ''}</p>

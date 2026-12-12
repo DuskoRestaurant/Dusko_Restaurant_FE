@@ -112,9 +112,9 @@ export function PageSizeSelect({ value, onChange, ...rest }) {
   );
 }
 
-export function SearchField({ id, placeholder = 'Tìm kiếm', label = placeholder, value, onChange, ...rest }) {
+export function SearchField({ id, placeholder = 'Tìm kiếm', label = placeholder, value, onChange, className = '', ...rest }) {
   return (
-    <label className="mod-search ui-search-field">
+    <label className={`mod-search ui-search-field${className ? ` ${className}` : ''}`}>
       <span className="ui-sr-only">{label}</span><Icon name="search" />
       <input id={id} type="search" placeholder={placeholder} value={value} onChange={event => onChange?.(event.target.value)} autoComplete="off" {...rest} />
     </label>

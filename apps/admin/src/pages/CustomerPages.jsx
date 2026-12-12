@@ -61,7 +61,7 @@ export function CustomersPage({ engine }) {
     </MetricGrid>
     {items.length ? <>
       <div className="mod-filters">
-        <SearchField id="customer-search" placeholder="Tìm tên hoặc số điện thoại" value={search} onChange={setSearch} />
+        <SearchField id="customer-search" placeholder="Tìm theo tên, số điện thoại" value={search} onChange={setSearch} />
         <select id="customer-tier" aria-label="Lọc theo hạng" value={tier} onChange={event => setTier(event.target.value)}><option value="">Tất cả hạng</option>{tierNames.map(n => <option key={n} value={n}>{n}</option>)}</select>
         <select id="customer-status" aria-label="Lọc theo trạng thái" value={status} onChange={event => setStatus(event.target.value)}><option value="">Tất cả trạng thái</option><option value="ACTIVE">Hoạt động</option><option value="OTHER">Đã khóa / ngừng</option></select>
         <button type="button" className="mod-clear" id="customer-clear" disabled={!q && !tier && !status} onClick={() => { setSearch(''); setTier(''); setStatus(''); }}>Xóa bộ lọc</button>
@@ -168,7 +168,7 @@ export function PromotionsPage({ engine }) {
       <MetricCard label="Tổng tiền đã giảm" value={money(promos.reduce((sum, p) => sum + (Number(p.totalDiscount) || 0), 0))} description={`${promos.reduce((sum, p) => sum + (Number(p.usageCount) || 0), 0)} lượt dùng`} icon={<Icon name="wallet" />} layout="badge" tint="amber" />
     </MetricGrid>
     <div className="mod-filters catalog-filters" ref={searchBox}>
-      <SearchField id="promo-search" placeholder="Tìm mã hoặc tên khuyến mãi" defaultValue={filter.search} value={undefined} onChange={value => { clearTimeout(timer.current); timer.current = setTimeout(() => apply({ search: value.trim() }, true), 400); }} />
+      <SearchField id="promo-search" placeholder="Tìm theo mã, tên khuyến mãi" defaultValue={filter.search} value={undefined} onChange={value => { clearTimeout(timer.current); timer.current = setTimeout(() => apply({ search: value.trim() }, true), 400); }} />
       <select id="promo-type" aria-label="Lọc theo loại" defaultValue={filter.type} onChange={event => apply({ type: event.target.value })}><option value="">Tất cả loại</option>{TYPE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
       <select id="promo-active" aria-label="Lọc theo trạng thái" defaultValue={filter.isActive} onChange={event => apply({ isActive: event.target.value })}><option value="">Tất cả trạng thái</option><option value="true">Đang chạy</option><option value="false">Đã tắt</option></select>
       <button type="button" className="mod-clear" id="promo-clear" disabled={!filtered} onClick={() => apply({ search: '', type: '', isActive: '' })}>Xóa bộ lọc</button>

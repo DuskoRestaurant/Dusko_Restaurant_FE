@@ -5,6 +5,7 @@ import { categoryAtReadingLine } from './customer-category-spy.js';
 import { customerDishBadges } from './customer-dish-details.js';
 import { cartItemsById, comboSelectionsFromCart } from '@dusko/features/cart/cart-view.js';
 import { DishDialog } from './DishDialog.jsx';
+import { SearchField } from '@dusko/ui/react/components.jsx';
 import { imageSrc, money } from './api.js';
 
 const motion = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
@@ -132,7 +133,7 @@ export function Menu({ state, store, api }) {
 
   return (
     <section className="customer-menu" id="customer-menu" ref={root}>
-      <div className="guest-menu-heading"><h2>Thực đơn</h2><label className="guest-menu-search">Tìm món ăn<input type="search" aria-label="Tìm món ăn" placeholder="Tìm món ăn…" value={query} onChange={event => setQuery(event.target.value)} /></label></div>
+      <div className="guest-menu-heading"><h2>Thực đơn</h2><SearchField className="guest-menu-search" label="Tìm món ăn" placeholder="Tìm theo tên món" value={query} onChange={setQuery} /></div>
       {tags.length ? <div className="guest-tag-filters" role="group" aria-label="Đặc trưng món ăn"><button type="button" data-tag="" aria-pressed={currentTag === ''} onClick={() => setTag('')}>Tất cả</button>{tags.map(badge => <button key={badge.key} type="button" data-tag={badge.key} aria-pressed={currentTag === badge.key} onClick={() => setTag(badge.key)}>{badge.label}</button>)}</div> : null}
       <div className="guest-menu-layout">
         <nav className="guest-categories" aria-label="Danh mục món ăn" ref={nav}>{groups.map((group, index) => <button key={index} type="button" id={`guest-category-tab-${index}`} data-category={index} aria-controls={`guest-category-${index}`} aria-current={active.index === index ? 'true' : undefined} onClick={() => go(index)}><span>{group.name}</span></button>)}</nav>

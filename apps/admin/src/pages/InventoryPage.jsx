@@ -63,7 +63,7 @@ export function InventoryPage({ engine }) {
     <section className="panel inventory-panel">
       <div className="panel-head"><div><h2>Hàng đang có trong kho</h2><p>{`${items.length} nguyên liệu`}</p></div></div>
       <div className="mod-filters">
-        <SearchField id="inventory-search" placeholder="Gõ tên nguyên liệu" label="Tìm nguyên liệu" value={search} onChange={setSearch} />
+        <SearchField id="inventory-search" placeholder="Tìm theo tên nguyên liệu" label="Tìm nguyên liệu" value={search} onChange={setSearch} />
         <select id="inventory-filter" aria-label="Hiển thị" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Tất cả nguyên liệu</option><option value="low">Cần bổ sung</option></select>
         <button type="button" className="mod-clear" id="inventory-clear" disabled={!search.trim() && filter === 'all'} onClick={() => { setSearch(''); setFilter('all'); }}>Xóa bộ lọc</button>
       </div>
