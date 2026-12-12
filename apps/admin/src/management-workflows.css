@@ -144,4 +144,3 @@
 .inventory-panel .inventory-plan-date{flex:0 0 180px;height:36px;min-height:36px;padding:0 var(--space-3);border:1px solid var(--mod-input-line,var(--line));border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit}
 .inventory-panel .inventory-short{display:block;color:var(--danger);font-weight:600}
 @media(max-width:700px){.inventory-panel .inventory-plan-date{flex:1 1 100%}}
-.inventory-panel .ui-table th{white-space:nowrap}

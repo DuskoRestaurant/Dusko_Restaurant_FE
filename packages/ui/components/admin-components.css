@@ -70,3 +70,4 @@
 .ui-metric--badge-violet .ui-metric-icon { background: var(--tint-violet); color: var(--tint-violet-ink); }
 .ui-metric--badge-rose .ui-metric-icon { background: var(--tint-rose); color: var(--tint-rose-ink); }
 .ui-metric--badge-green .ui-metric-icon { background: var(--tint-green); color: var(--tint-green-ink); }
+.ui-table th:last-child { white-space: nowrap; }
