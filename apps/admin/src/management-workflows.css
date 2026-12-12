@@ -137,3 +137,11 @@
 .takeaway-summary .cart-item>span{grid-column:2;grid-row:2;justify-self:end;white-space:nowrap;font-weight:600}
 .takeaway-summary .cart-item button{grid-column:2;grid-row:1;justify-self:end;min-width:40px;min-height:40px;margin:-8px -8px -8px 0;line-height:1}
 .location-toolbar .ui-search-field{max-width:360px}
+/* Kho (round 8): cards, tabs, then one panel with the shared filter row and table. */
+.inventory-tabs{margin:var(--space-4) 0 0}
+.inventory-panel{display:grid;gap:var(--space-3);padding:var(--space-3) 0 0}
+.inventory-panel>.mod-filters{margin:0}
+.inventory-panel .inventory-plan-date{flex:0 0 180px;height:36px;min-height:36px;padding:0 var(--space-3);border:1px solid var(--mod-input-line,var(--line));border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit}
+.inventory-panel .inventory-short{display:block;color:var(--danger);font-weight:600}
+@media(max-width:700px){.inventory-panel .inventory-plan-date{flex:1 1 100%}}
+.inventory-panel .ui-table th{white-space:nowrap}

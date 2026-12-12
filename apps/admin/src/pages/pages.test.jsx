@@ -126,6 +126,12 @@ test('inventory filters low stock, pages ten rows and keeps engine actions on th
   expect(container.querySelector('[data-inventory-row]:not([hidden]) [data-action="adjust-stock"]').dataset.id).toBe('1');
   fireEvent.click(container.querySelector('#inventory-clear'));
   expect(container.querySelector('.mod-pager [data-pager-total]').textContent).toBe('Tổng: 14 dòng');
+  // Purchase plan and history live in their own tabs; the chosen tab survives a page reload.
+  fireEvent.click(container.querySelector('#inventory-tab-plan'));
+  expect(container.querySelector('#plan-date').value).toBe('2026-12-10');
+  expect(engine.state.inventoryTab).toBe('plan');
+  fireEvent.click(container.querySelector('#inventory-tab-history'));
+  expect(container.textContent).toContain('Chưa có giao dịch');
 });
 
 test('forecast only offers the purchase plan for verified real data', () => {

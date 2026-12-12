@@ -446,7 +446,7 @@ if(action==='receive-stock'||action==='adjust-stock') {
     const forecastRunId=state.data.forecast?.[0]?.runId;
     if(!forecastRunId||state.data.forecast.some(row=>row.runId!==forecastRunId))return toast('Hãy chạy lại dự báo để lập dự trù từ đúng kết quả đang xem.','warning');
     const plan=await perform(()=>api('/api/inventory/plan',{method:'POST',body:{targetDate:day,branchId:branch,forecastRunId}}));
-    if(plan&&state.branch===branch)openAiActionDialog({title:'Dự trù nguyên liệu cho '+day,intro:'Kho chung · Nhu cầu chi nhánh đang chọn',content:createElement(IngredientPlan,{rows:plan}),onNext:()=>{state.date=day;goTo('inventory');},nextLabel:'Mở kho để xem và duyệt'});return;
+    if(plan&&state.branch===branch)openAiActionDialog({title:'Dự trù nguyên liệu cho '+day,intro:'Kho chung · Nhu cầu chi nhánh đang chọn',content:createElement(IngredientPlan,{rows:plan}),onNext:()=>{state.date=day;state.inventoryTab='plan';goTo('inventory');},nextLabel:'Mở kho để xem và duyệt'});return;
   }
   if(action==='ai-prepare-combos') {
     const baskets=state.aiAnalysis?.baskets,branch=state.branch;if(!baskets||baskets.branchId!==branch)return toast('Hãy phân tích lại cho chi nhánh đang chọn.','warning');if(document.querySelector('#basket-from').value!==baskets.from||document.querySelector('#basket-to').value!==baskets.to)return toast('Khoảng ngày đã đổi. Hãy tìm lại nhóm món trước khi chuẩn bị combo.','warning');
