@@ -3,7 +3,7 @@
 import './service-styles.js';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { FilterChips, Icon, MetricCard, MetricGrid, SearchField, Tabs, ToneBadge } from '@dusko/ui/react/components.jsx';
+import { FilterChips, Icon, MetricCard, MetricGrid, SearchField, Tabs, ToneBadge, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { DispatchNotice } from '../kitchen/DispatchNotice.jsx';
 import { tableDispatchStatus } from '../kitchen/kitchen-dispatch.js';
 import { serviceMenuPage } from './service-menu.js';
@@ -60,6 +60,7 @@ function ListView({ store, s }) {
     <div className="sw-table-controls">
       <SearchField placeholder="Tìm theo tên bàn" label="Tìm bàn" data-sw-input="table-search" value={s.search} onChange={actions.setSearch} />
       <FilterChips label="Lọc bàn theo trạng thái" items={serviceTableFilters(store.mayPay)} value={s.filter} onChange={actions.setFilter} chipProps={id => ({ 'data-sw-filter': id })} />
+      <ClearFiltersButton disabled={!s.search && s.filter === 'ALL'} onClick={() => { actions.setSearch(''); actions.setFilter('ALL'); }} />
       <SwButton action="refresh" className="sw-button sw-refresh" onClick={actions.refresh}><Icon name="refresh" />{s.refreshing ? 'Đang cập nhật…' : 'Làm mới'}</SwButton>
     </div>
     <div className="sw-tables">
@@ -149,7 +150,7 @@ function MenuPanel({ store, s, image }) {
   return <>
     {s.draft ? <aside className="sw-draft"><strong>Chưa xác nhận gửi thành công</strong><p>{s.draft.items.map(item => `${s.products.find(p => p.id === item.productId)?.name || 'Món'} × ${item.quantity}`).join(' · ')}</p>{s.draft.sessionId === s.session.id ? <SwButton action="retry" onClick={actions.retry}>Thử gửi lại</SwButton> : <p>Bản nháp thuộc phiên bàn trước, không được gửi cho khách mới.</p>}<SwButton action="discard" onClick={actions.discard}>Xóa bản nháp</SwButton></aside> : null}
     <h3 id="sw-menu" className="ui-sr-only" tabIndex={-1}>Chọn món cho bàn</h3>
-    <div className="sw-filters"><SearchField placeholder="Tìm theo tên món" label="Tìm món" data-sw-input="menu-search" value={s.menuSearch} onChange={actions.setMenuSearch} /><select data-sw-input="category" aria-label="Nhóm món" value={s.category} onChange={event => actions.setCategory(event.target.value)}><option value="ALL">Tất cả nhóm món</option>{categories.map(name => <option key={name}>{name}</option>)}</select></div>
+    <div className="sw-filters"><SearchField placeholder="Tìm theo tên món" label="Tìm món" data-sw-input="menu-search" value={s.menuSearch} onChange={actions.setMenuSearch} /><FilterSelect label="Nhóm món" data-sw-input="category" value={s.category} onChange={event => actions.setCategory(event.target.value)}><option value="ALL">Tất cả nhóm món</option>{categories.map(name => <option key={name}>{name}</option>)}</FilterSelect><ClearFiltersButton disabled={!s.menuSearch && s.category === 'ALL'} onClick={() => { actions.setMenuSearch(''); actions.setCategory('ALL'); }} /></div>
     <div className="sw-menu-layout">
       <div className="sw-menu-results">
         <div className="sw-products" data-sw-products="" role="region" aria-label="Các món trong thực đơn" tabIndex={0} ref={products}>{result.items.length ? result.items.map(p => { const quantity = s.cart.get(p.id) || 0, url = image(p); return (

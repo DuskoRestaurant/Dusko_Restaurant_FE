@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { money } from '@dusko/core/api.js';
 import { normalizePageSize } from '@dusko/ui/components/admin-components.js';
-import { Icon, Pager, RowMenu } from '@dusko/ui/react/components.jsx';
+import { Icon, Pager, RowMenu, SearchField, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { ProductPhoto } from '@dusko/features/service/ProductPhoto.jsx';
 import { catalogStatus, selectCatalog } from '../catalog-manager.js';
 import { Btn, PageTitle } from './kit.jsx';
@@ -60,8 +60,9 @@ export function MenuCatalog({ categories, products, admin, chef, viewState = {} 
         </aside>
         <section className="ma-products"><header><div><h2 id="catalog-heading" ref={heading}>{categories.find(c => String(c.id) === view.category)?.name || 'Tất cả món'}</h2></div>{admin ? <Action label="Thêm món" action="new-product" extra="ma-primary" /> : null}</header>
           <div className="ma-toolbar">
-            <label><span>Tìm món</span><input id="catalog-search" type="search" placeholder="Tên hoặc mã món…" autoComplete="off" value={view.search} onChange={event => change({ search: event.target.value })} /></label>
-            <label><span>Tình trạng</span><select id="catalog-filter" value={view.status} onChange={event => change({ status: event.target.value })}><option value="all">Tất cả trạng thái</option><option value="ready">Sẵn sàng bán</option><option value="recipe">Chưa có công thức</option><option value="stock">Thiếu nguyên liệu</option><option value="inactive">Ngừng bán</option></select></label>
+            <SearchField id="catalog-search" label="Tìm món" placeholder="Tìm theo tên hoặc mã món" value={view.search} onChange={search => change({ search })} />
+            <FilterSelect label="Tình trạng" id="catalog-filter" value={view.status} onChange={event => change({ status: event.target.value })}><option value="all">Tất cả trạng thái</option><option value="ready">Sẵn sàng bán</option><option value="recipe">Chưa có công thức</option><option value="stock">Thiếu nguyên liệu</option><option value="inactive">Ngừng bán</option></FilterSelect>
+            <ClearFiltersButton disabled={!view.search && view.status === 'all' && view.category === 'all'} onClick={() => change({ search: '', status: 'all', category: 'all' })} />
           </div>
           <div className="ma-table-head" aria-hidden="true"><span>Món ăn</span><span>Giá bán</span><span>Tình trạng</span><span></span></div>
           <div id="catalog-results">{selected.items.map(p => <ProductRow key={p.id} product={p} admin={admin} chef={chef} />)}</div>

@@ -1,7 +1,7 @@
 // Màn hình bếp: batches by state and station, live updates, start/finish actions (handled by the engine).
 import { useEffect, useState } from 'react';
 import { number } from '@dusko/core/api.js';
-import { Alert } from '@dusko/ui/react/components.jsx';
+import { Alert, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { DispatchNotice } from '@dusko/features/kitchen/DispatchNotice.jsx';
 import { KitchenScheduleNotice, KitchenTiming } from '@dusko/features/kitchen/KitchenSchedule.jsx';
 import { KitchenPolicy } from '@dusko/features/kitchen/KitchenPolicy.jsx';
@@ -74,13 +74,15 @@ function KitchenPolicyPanel({ engine }) {
 
 export function KitchenPage({ engine }) {
   const { state } = engine;
+  const [filters, setFilters] = useState({ kitchenStatus: state.kitchenStatus, kitchenStation: state.kitchenStation });
+  const filter = patch => { setFilters(current => ({ ...current, ...patch })); engine.setKitchenFilters(patch); };
   return <>
     <PageTitle heading="Màn hình bếp" tools={<><Btn label="Toàn màn hình" action="kitchen-fullscreen" kind="secondary" /><Btn label="Làm mới" action="reload" kind="secondary" /></>} />
     <KitchenPolicyPanel engine={engine} />
-    {/* Uncontrolled: the engine reads the change event and refreshes the panel. */}
     <div className="kitchen-controls">
-      <label>Hiển thị<select id="kitchen-status" defaultValue={state.kitchenStatus}><option value="ALL">Tất cả món</option><option value="SCHEDULED">Chờ nấu</option><option value="COOKING">Đang nấu</option><option value="STALE">Chờ lâu · cần kiểm tra</option></select></label>
-      <label>Khu vực<select id="kitchen-station" defaultValue={state.kitchenStation}><option value="ALL">Tất cả khu vực</option>{Object.entries(STATIONS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+      <FilterSelect label="Hiển thị" id="kitchen-status" value={filters.kitchenStatus} onChange={event => filter({ kitchenStatus: event.target.value })}><option value="ALL">Tất cả món</option><option value="SCHEDULED">Chờ nấu</option><option value="COOKING">Đang nấu</option><option value="STALE">Chờ lâu · cần kiểm tra</option></FilterSelect>
+      <FilterSelect label="Khu vực" id="kitchen-station" value={filters.kitchenStation} onChange={event => filter({ kitchenStation: event.target.value })}><option value="ALL">Tất cả khu vực</option>{Object.entries(STATIONS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</FilterSelect>
+      <ClearFiltersButton disabled={filters.kitchenStatus === 'ALL' && filters.kitchenStation === 'ALL'} onClick={() => filter({ kitchenStatus: 'ALL', kitchenStation: 'ALL' })} />
       <span>Tự cập nhật mỗi 15 giây</span>
     </div>
     <div id="kds-live" aria-live="polite">

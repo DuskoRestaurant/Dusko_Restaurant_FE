@@ -180,7 +180,7 @@ body:has(.customer-layout) .guest-cart-items .cart-item{padding:var(--space-3);b
 .guest-detail-stepper button{width:var(--control-height);min-width:44px;min-height:var(--control-height);height:var(--control-height);border:0;border-radius:0;font-size:var(--fs-h1)}
 .guest-detail-stepper output{min-width:44px;font-size:var(--fs-lead)}.guest-detail-body textarea{min-height:70px;padding:var(--space-2)}
 
-.guest-menu-search{display:grid;gap:var(--space-2);width:100%;font-size:var(--fs-body);color:var(--ink)}.guest-menu-heading input{min-height:var(--control-height);border-radius:var(--radius-control)}
+.guest-menu-search{width:100%;font-size:var(--fs-body);color:var(--ink)}.guest-menu-heading input{min-height:var(--control-height);border-radius:var(--radius-control)}
 
 .guest-menu-heading input{height:var(--control-height);padding:var(--space-2) var(--space-3);font-size:var(--input-font)}.guest-dish{gap:var(--space-4);padding:var(--space-4)}.guest-detail-top h2{font-size:var(--fs-h2)}.guest-detail-body textarea{min-height:88px}
 

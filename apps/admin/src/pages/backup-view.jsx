@@ -3,7 +3,7 @@
 // (one delegated handler reads data-backup, as the console always has).
 import { Fragment } from 'react';
 import { dateTime } from '@dusko/core/api.js';
-import { Alert, MetricCard, MetricGrid, PageSizeSelect, StatusBadge, Table, TableFrame } from '@dusko/ui/react/components.jsx';
+import { Alert, MetricCard, MetricGrid, PageSizeSelect, SearchField, StatusBadge, Table, TableFrame, FilterSelect, ClearFiltersButton, DateRangeField } from '@dusko/ui/react/components.jsx';
 import { backupAgeLabel, backupArchiveView, backupCode, backupSize, backupStates, backupTriggerLabel as triggerLabel } from '../backup-console.js';
 import { auditOperations, auditStates, backupAuditView, scheduleDraft, scheduleFrequencies } from '../backup-management.js';
 
@@ -81,10 +81,10 @@ function Activity({ b, jobs, view, onFilter }) {
     <section className="bk-activity" aria-label="Nhật ký hoạt động">
       <div className="bk-section-head"><div><h2>Nhật ký hoạt động</h2></div><div className="bk-inline-actions"><button className="btn secondary" {...b('export-audit', !result.total)}>Xuất CSV</button></div></div>
       <div className="bk-audit-filters" role="search" aria-label="Lọc nhật ký">
-        <label className="bk-audit-search ui-search"><span className="bk-sr-only">Tìm sự kiện, người thực hiện</span><span className="ui-search__icon" aria-hidden="true">⌕</span><input type="search" data-backup-filter="auditQuery" value={view.auditQuery || ''} onChange={event => onFilter('auditQuery', event.target.value)} placeholder="Tìm sự kiện, người thực hiện…" /></label>
-        <label className="bk-audit-select"><span className="bk-sr-only">Loại sự kiện</span><select data-backup-filter="auditOperation" value={view.auditOperation || ''} onChange={event => onFilter('auditOperation', event.target.value)}><option value="">Tất cả sự kiện</option>{Object.entries(auditOperations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label className="bk-audit-select"><span className="bk-sr-only">Kết quả sự kiện</span><select data-backup-filter="auditState" value={view.auditState || ''} onChange={event => onFilter('auditState', event.target.value)}><option value="">Tất cả trạng thái</option>{Object.entries(auditStates).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <button className="btn text bk-clear-filters" {...b('clear-audit', !filtered)}>Xóa bộ lọc</button>
+        <SearchField className="bk-audit-search" label="Tìm sự kiện" placeholder="Tìm theo sự kiện, người thực hiện" data-backup-filter="auditQuery" value={view.auditQuery || ''} onChange={value => onFilter('auditQuery', value)} />
+        <FilterSelect label="Loại sự kiện" data-backup-filter="auditOperation" value={view.auditOperation || ''} onChange={event => onFilter('auditOperation', event.target.value)}><option value="">Tất cả sự kiện</option>{Object.entries(auditOperations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</FilterSelect>
+        <FilterSelect label="Kết quả sự kiện" data-backup-filter="auditState" value={view.auditState || ''} onChange={event => onFilter('auditState', event.target.value)}><option value="">Tất cả trạng thái</option>{Object.entries(auditStates).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</FilterSelect>
+        <ClearFiltersButton className="btn text bk-clear-filters" {...b('clear-audit', !filtered)} />
         <button className="btn secondary bk-refresh" {...b('refresh')}>Làm mới</button>
       </div>
       <TableFrame className="bk-table-frame" footer={<Pagination b={b} result={result} prefix="Nhật ký " label="Phân trang nhật ký" filter="auditPageSize" onFilter={onFilter} attr={{ 'data-audit-page': result.page }} previous="audit-previous" next="audit-next" gotoKind="audit-goto" pageLabel="Nhật ký trang " />}>
@@ -213,9 +213,9 @@ export function BackupView({ data, view = {}, failed = false, frozen = false, on
   const archives = (
     <section className="bk-archives" aria-label="Danh sách bản sao lưu">
       <div className="bk-list-toolbar">
-        <label className="bk-list-search ui-search"><span className="bk-sr-only">Tìm bản sao lưu</span><span className="ui-search__icon" aria-hidden="true">⌕</span><input type="search" data-backup-filter="query" value={view.query || ''} onChange={event => onFilter('query', event.target.value)} placeholder="Tìm mã bản sao, người tạo…" /></label>
-        <label className="bk-list-type"><span className="bk-sr-only">Loại sao lưu</span><select data-backup-filter="type" value={view.type || ''} onChange={event => onFilter('type', event.target.value)}>{[['', 'Tất cả loại sao lưu'], ['MANUAL', 'Thủ công'], ['AUTO', 'Tự động'], ['SAFETY', 'Trước khôi phục']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <div className="bk-date-filters"><div className="bk-filters" role="search" aria-label="Lọc theo thời gian"><label><span className="bk-sr-only">Từ ngày</span><input type="date" data-backup-filter="from" value={view.from || ''} onChange={event => onFilter('from', event.target.value)} title="Từ ngày" /></label><span className="bk-date-sep" aria-hidden="true">–</span><label><span className="bk-sr-only">Đến ngày</span><input type="date" data-backup-filter="to" value={view.to || ''} onChange={event => onFilter('to', event.target.value)} title="Đến ngày" /></label><button className="btn text bk-clear-filters" {...b('clear-filters')}>Xóa bộ lọc</button></div></div>
+        <SearchField className="bk-list-search" label="Tìm bản sao lưu" placeholder="Tìm theo mã bản sao, người tạo" data-backup-filter="query" value={view.query || ''} onChange={value => onFilter('query', value)} />
+        <FilterSelect label="Loại sao lưu" data-backup-filter="type" value={view.type || ''} onChange={event => onFilter('type', event.target.value)}>{[['', 'Tất cả loại sao lưu'], ['MANUAL', 'Thủ công'], ['AUTO', 'Tự động'], ['SAFETY', 'Trước khôi phục']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</FilterSelect>
+        <DateRangeField label="Khoảng ngày sao lưu" value={{ from: view.from || '', to: view.to || '' }} onChange={range => onFilter(range)} /><ClearFiltersButton className="bk-clear-filters" {...b('clear-filters', !(view.query || view.type || view.from || view.to))} />
         <button className="btn secondary bk-refresh" {...b('refresh')}>Làm mới</button>
       </div>
       {data.truncated ? <p className="bk-footnote">Bộ lọc chỉ áp dụng cho các bản đã tải; kho còn bản chưa được liệt kê.</p> : null}

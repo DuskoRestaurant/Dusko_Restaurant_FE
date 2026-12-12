@@ -3,7 +3,7 @@
 // Backend enforces ADMIN for tiers/promotions, ADMIN/MANAGER for customer reads. No birthday fields.
 import { useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
-import { DetailList, Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge } from '@dusko/ui/react/components.jsx';
+import { DetailList, Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { promotionForm } from './promotion-form.js';
 import { Btn, Empty, PageTitle, PagedTable } from './kit.jsx';
 
@@ -61,10 +61,10 @@ export function CustomersPage({ engine }) {
     </MetricGrid>
     {items.length ? <>
       <div className="mod-filters">
-        <SearchField id="customer-search" placeholder="Tìm tên hoặc số điện thoại" value={search} onChange={setSearch} />
-        <select id="customer-tier" aria-label="Lọc theo hạng" value={tier} onChange={event => setTier(event.target.value)}><option value="">Tất cả hạng</option>{tierNames.map(n => <option key={n} value={n}>{n}</option>)}</select>
-        <select id="customer-status" aria-label="Lọc theo trạng thái" value={status} onChange={event => setStatus(event.target.value)}><option value="">Tất cả trạng thái</option><option value="ACTIVE">Hoạt động</option><option value="OTHER">Đã khóa / ngừng</option></select>
-        <button type="button" className="mod-clear" id="customer-clear" disabled={!q && !tier && !status} onClick={() => { setSearch(''); setTier(''); setStatus(''); }}>Xóa bộ lọc</button>
+        <SearchField id="customer-search" placeholder="Tìm theo tên, số điện thoại" value={search} onChange={setSearch} />
+        <FilterSelect label="Lọc theo hạng" id="customer-tier" value={tier} onChange={event => setTier(event.target.value)}><option value="">Tất cả hạng</option>{tierNames.map(n => <option key={n} value={n}>{n}</option>)}</FilterSelect>
+        <FilterSelect label="Lọc theo trạng thái" id="customer-status" value={status} onChange={event => setStatus(event.target.value)}><option value="">Tất cả trạng thái</option><option value="ACTIVE">Hoạt động</option><option value="OTHER">Đã khóa / ngừng</option></FilterSelect>
+        <ClearFiltersButton className="mod-clear" id="customer-clear" disabled={!q && !tier && !status} onClick={() => { setSearch(''); setTier(''); setStatus(''); }} />
       </div>
       <PagedTable compact headers={['Họ tên', 'Số điện thoại', 'Hạng', 'Lượt / Đơn / Chi tiêu', 'Lần cuối', 'Trạng thái', '']} rows={rows} resetKey={`${q}|${tier}|${status}`} />
     </> : <Empty title="Chưa có khách hàng" detail="Khách đăng ký từ QR hoặc do nhân viên tạo sẽ xuất hiện ở đây." />}
@@ -134,6 +134,7 @@ const TYPE_OPTIONS = [['PERCENTAGE', 'Giảm %'], ['FIXED', 'Giảm tiền'], ['
 export function PromotionsPage({ engine }) {
   const { state } = engine;
   const filter = engine.promotionFilter();
+  const [draftSearch, setDraftSearch] = useState(filter.search || '');
   const searchBox = useRef(null), timer = useRef(null);
   useEffect(() => {
     // Typing in the search reloads the page; the caret goes back into the box.
@@ -143,8 +144,8 @@ export function PromotionsPage({ engine }) {
   if (state.detailId) return <PromotionDetail engine={engine} />;
   const promos = state.data.promotions || [];
   const running = promos.filter(p => p.isActive).length;
-  const filtered = filter.search || filter.type || filter.isActive;
-  const apply = (patch, focus = false) => engine.setPromotionFilter({ ...filter, ...patch, focus });
+  const filtered = draftSearch || filter.search || filter.type || filter.isActive;
+  const apply = (patch, focus = false) => { clearTimeout(timer.current); return engine.setPromotionFilter({ ...filter, search: draftSearch.trim(), ...patch, focus }); };
   const open = id => engine.goTo('promotions', { detailId: id });
   const rows = promos.map(p => ({
     key: p.id, cellClass: [, 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', , 'mod-actions-cell'],
@@ -168,10 +169,10 @@ export function PromotionsPage({ engine }) {
       <MetricCard label="Tổng tiền đã giảm" value={money(promos.reduce((sum, p) => sum + (Number(p.totalDiscount) || 0), 0))} description={`${promos.reduce((sum, p) => sum + (Number(p.usageCount) || 0), 0)} lượt dùng`} icon={<Icon name="wallet" />} layout="badge" tint="amber" />
     </MetricGrid>
     <div className="mod-filters catalog-filters" ref={searchBox}>
-      <SearchField id="promo-search" placeholder="Tìm mã hoặc tên khuyến mãi" defaultValue={filter.search} value={undefined} onChange={value => { clearTimeout(timer.current); timer.current = setTimeout(() => apply({ search: value.trim() }, true), 400); }} />
-      <select id="promo-type" aria-label="Lọc theo loại" defaultValue={filter.type} onChange={event => apply({ type: event.target.value })}><option value="">Tất cả loại</option>{TYPE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-      <select id="promo-active" aria-label="Lọc theo trạng thái" defaultValue={filter.isActive} onChange={event => apply({ isActive: event.target.value })}><option value="">Tất cả trạng thái</option><option value="true">Đang chạy</option><option value="false">Đã tắt</option></select>
-      <button type="button" className="mod-clear" id="promo-clear" disabled={!filtered} onClick={() => apply({ search: '', type: '', isActive: '' })}>Xóa bộ lọc</button>
+      <SearchField id="promo-search" placeholder="Tìm theo mã, tên khuyến mãi" value={draftSearch} onChange={value => { setDraftSearch(value); clearTimeout(timer.current); timer.current = setTimeout(() => apply({ search: value.trim() }, true), 400); }} />
+      <FilterSelect label="Lọc theo loại" id="promo-type" defaultValue={filter.type} onChange={event => apply({ type: event.target.value })}><option value="">Tất cả loại</option>{TYPE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</FilterSelect>
+      <FilterSelect label="Lọc theo trạng thái" id="promo-active" defaultValue={filter.isActive} onChange={event => apply({ isActive: event.target.value })}><option value="">Tất cả trạng thái</option><option value="true">Đang chạy</option><option value="false">Đã tắt</option></FilterSelect>
+      <ClearFiltersButton id="promo-clear" disabled={!filtered} onClick={() => { setDraftSearch(''); apply({ search: '', type: '', isActive: '' }); }} />
     </div>
     {promos.length ? <PagedTable compact headers={['Mã', 'Tên', 'Loại', 'Giá trị', 'Đơn tối thiểu', 'Hiệu lực', 'Lượt dùng / Tổng giảm', 'Trạng thái', '']} rows={rows} />
       : <Empty title="Chưa có khuyến mãi" detail={filtered ? 'Không có khuyến mãi khớp bộ lọc.' : 'Tạo khuyến mãi đầu tiên bằng nút ở trên.'} />}
