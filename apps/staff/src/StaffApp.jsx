@@ -4,12 +4,13 @@ import { jsonRequest } from '@dusko/core/json-request.js';
 import { canAdminister, canManage } from '@dusko/core/permissions.js';
 import { sharedToast } from '@dusko/ui/components/toast.js';
 import { authenticatorLogin, reconfigureAuthenticator } from '@dusko/features/auth/mfa-login.js';
-import { passwordDialog } from '@dusko/features/auth/accounts.js';
+import { approvalPinDialog, passwordDialog } from '@dusko/features/auth/accounts.js';
 import { managementUrl } from '@dusko/features/auth/entry-urls.js';
 import { LoginPage } from '@dusko/features/auth/LoginPage.jsx';
 import { KitchenWorkspace } from '@dusko/features/kitchen/KitchenWorkspace.jsx';
 import { CustomerLookup } from '@dusko/features/receipt/CustomerLookup.jsx';
 import { ReceiptManager } from '@dusko/features/receipt/ReceiptManager.jsx';
+import { DailyReport } from '@dusko/features/receipt/DailyReport.jsx';
 import { createServiceStore } from '@dusko/features/service/service-store.js';
 import { ServiceWorkspace } from '@dusko/features/service/ServiceWorkspace.jsx';
 import { shellLabels, staffShellsFor } from './role-picker.js';
@@ -38,15 +39,16 @@ function RolePicker({ user, shells, onPick, onLogout }) {
 }
 
 // Waiter or cashier tables; the cashier also gets receipts and customer lookup.
-function ServiceArea({ request, branchId, cashier, userId, imageBase }) {
-  const [store] = useState(() => createServiceStore({ request, branchId, role: cashier ? 'CASHIER' : 'WAITER', userId, imageBase, toast: sharedToast() }));
+function ServiceArea({ request, branchId, cashier, userId, imageBase, manager }) {
+  const [store] = useState(() => createServiceStore({ request, branchId, role: cashier ? 'CASHIER' : 'WAITER', userId, imageBase, toast: sharedToast(), manager }));
   const [view, setView] = useState('service');
   return <>
-    {cashier ? <nav className="staff-work-nav" aria-label="Không gian làm việc">{[['service', 'Bàn chờ thanh toán'], ['receipts', 'Hóa đơn'], ['customers', 'Khách hàng']].map(([id, label]) => <button key={id} type="button" data-view={id} aria-pressed={String(view === id)} onClick={() => setView(id)}>{label}</button>)}</nav> : null}
+    {cashier ? <nav className="staff-work-nav" aria-label="Không gian làm việc">{[['service', 'Bàn chờ thanh toán'], ['receipts', 'Hóa đơn'], ['daily', 'Tổng kết ngày'], ['customers', 'Khách hàng']].map(([id, label]) => <button key={id} type="button" data-view={id} aria-pressed={String(view === id)} onClick={() => setView(id)}>{label}</button>)}</nav> : null}
     <div id="service-workspace" className="staff-app-surface">
       <ServiceWorkspace store={store} data-service-pane="" hidden={view !== 'service'} />
       <div data-other-pane="" hidden={view === 'service'}>
-        {view === 'receipts' ? <ReceiptManager request={request} branchId={branchId} /> : null}
+        {view === 'receipts' ? <ReceiptManager request={request} branchId={branchId} canAdjust manager={manager} onNotice={message => sharedToast().success(message)} /> : null}
+        {view === 'daily' ? <DailyReport request={request} branchId={branchId} /> : null}
         {view === 'customers' ? <CustomerLookup request={request} branchId={branchId} /> : null}
       </div>
     </div>
@@ -57,7 +59,7 @@ function Workspace({ user, shell, branches, request, api, onSwitch, onPassword, 
   const [branchId, setBranchId] = useState(Number(user.branchId || branches[0].id));
   return <>
     <header className="staff-app-header"><b><img className="dusko-logo" src="/dusko-logo-v1.png" alt="Dusko Restaurant" /><span>DUSKO<small>{shellLabels[shell]}</small></span></b>
-      <div>{canManage(user) ? <a href={managementUrl}>Trang quản lý ↗</a> : null}{canAdminister(user) ? <button id="mfa-settings" onClick={onMfa}>Authenticator</button> : null}<button id="switch-role" onClick={onSwitch}>Đổi khu vực</button><button id="password" onClick={onPassword}>Đổi mật khẩu</button><button id="logout" onClick={onLogout}>Đăng xuất</button></div></header>
+      <div>{canManage(user) ? <a href={managementUrl}>Trang quản lý ↗</a> : null}{canAdminister(user) ? <button id="mfa-settings" onClick={onMfa}>Authenticator</button> : null}{canManage(user) ? <button id="approval-pin" onClick={() => approvalPinDialog(request, () => sharedToast().success?.('Đã lưu mã PIN duyệt'))}>Mã PIN duyệt</button> : null}<button id="switch-role" onClick={onSwitch}>Đổi khu vực</button><button id="password" onClick={onPassword}>Đổi mật khẩu</button><button id="logout" onClick={onLogout}>Đăng xuất</button></div></header>
     <main className="staff-main">
       <div className="staff-toolbar">
         <p className="staff-identity"><span className="staff-avatar">{(user.fullName || 'N').slice(0, 1).toLocaleUpperCase('vi')}</span><span><strong>{user.fullName}</strong><small>{ROLE_NAMES[user.role]}</small></span></p>
@@ -65,7 +67,7 @@ function Workspace({ user, shell, branches, request, api, onSwitch, onPassword, 
       </div>
       {shell === 'kitchen'
         ? <div id="service-workspace" className="staff-app-surface"><KitchenWorkspace key={branchId} request={request} branchId={branchId} /></div>
-        : <ServiceArea key={branchId} request={request} branchId={branchId} cashier={shell === 'cashier'} userId={user.id} imageBase={api} />}
+        : <ServiceArea key={branchId} request={request} branchId={branchId} cashier={shell === 'cashier'} userId={user.id} imageBase={api} manager={canManage(user)} />}
     </main>
   </>;
 }

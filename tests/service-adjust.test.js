@@ -55,3 +55,26 @@ test('a provisional bill prints as unpaid and never as a receipt', () => {
   assert.match(html, /Món chưa mang ra/);
   assert.doesNotMatch(html, /HÓA ĐƠN THANH TOÁN|Hình thức/);
 });
+
+test('equal split rounds to 1.000đ and the first share takes the rest', async () => {
+  const { splitEvenly, paymentState, paymentBody } = await import('../packages/features/service/service-adjust.js');
+  assert.deepEqual(splitEvenly(122850, 3).map(line => line.amount), [42850, 40000, 40000]);
+  assert.deepEqual(splitEvenly(2500, 2).map(line => line.amount), [1500, 1000]);
+  assert.deepEqual(splitEvenly(1500, 2).map(line => line.amount), [750, 750], 'bills under 1.000đ a head split to the đồng');
+  const lines = [{ method: 'CASH', amount: 100000, tendered: 200000 }, { method: 'POS_CARD', amount: '22850', tendered: '' }];
+  assert.deepEqual(paymentState(lines, 122850), { total: 122850, left: 0, change: 100000, valid: true });
+  assert.equal(paymentState(lines, 130000).valid, false);
+  assert.equal(paymentState([{ method: 'CASH', amount: 50000, tendered: 20000 }], 50000).valid, false);
+  assert.deepEqual(paymentBody(lines), [{ method: 'CASH', amount: 100000, tendered: 200000 }, { method: 'POS_CARD', amount: 22850 }]);
+});
+
+test('a whole order keeps its discounted total when paid apart, a part is billed at line prices', async () => {
+  const { selectionDue, payableLines, mergeTargets } = await import('../packages/features/service/service-adjust.js');
+  const order = { id: 'a', status: 'PENDING', finalAmount: 90000, items: [{ id: 1, quantity: 1, price: 60000, kdsStatus: 'DONE', servedAt: 'x' }, { id: 2, quantity: 1, price: 40000, kdsStatus: 'DONE', servedAt: 'x' }] };
+  const lines = payableLines({ orders: [order, { id: 'b', status: 'PENDING', items: [{ id: 3, quantity: 1, price: 1, kdsStatus: 'COOKING' }] }] });
+  assert.deepEqual(lines.map(line => line.id), [1, 2]);
+  assert.equal(selectionDue(lines, { 1: 1, 2: 1 }), 90000);
+  assert.equal(selectionDue(lines, { 1: 1 }), 60000);
+  const tables = [{ id: 1, tableName: 'Bàn 1', status: 'SERVING', currentSessionId: 's' }, { id: 2, tableName: 'Bàn 2', status: 'SERVING', currentSessionId: 's' }, { id: 3, tableName: 'Bàn 10', status: 'EMPTY', currentSessionId: null }, { id: 4, tableName: 'Bàn 3', status: 'SERVING', currentSessionId: 'other' }, { id: 5, tableName: 'Bàn 4', status: 'RESERVED', currentSessionId: null }];
+  assert.deepEqual(mergeTargets(tables, 's').map(t => t.tableName), ['Bàn 3', 'Bàn 10']);
+});

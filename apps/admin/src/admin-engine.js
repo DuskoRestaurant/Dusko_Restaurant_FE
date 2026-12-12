@@ -12,7 +12,7 @@ import {authenticatorLogin,reconfigureAuthenticator,clearTrustedDevice} from '@d
 import { createElement } from 'react';
 import {openReceipt} from '@dusko/features/receipt/receipt.jsx';
 import { showVnpayPayment } from '@dusko/features/service/vnpay-payment.jsx';
-import { passwordDialog } from '@dusko/features/auth/accounts.js';
+import { approvalPinDialog, passwordDialog } from '@dusko/features/auth/accounts.js';
 import '@dusko/features/auth/accounts.css';
 // Stylesheets used by the React combo page, imported here to keep the cascade order.
 import '@dusko/ui/components/confirm-dialog.js';
@@ -465,6 +465,7 @@ if(action==='receive-stock'||action==='adjust-stock') {
   if(action==='run-forecast') {captureAiInputs();const day=document.querySelector('#forecast-date').value,branch=state.branch,token=state.token,scope=document.querySelector('#forecast-scope').value;if(!day)return toast('Chọn ngày hợp lệ.','warning');state.date=day;const result=await perform(()=>api('/api/forecast/daily',{method:'POST',body:{targetDate:day,branchId:branch,dataScope:scope}}),scope==='DEMO'?'Đã tạo bản xem thử mô phỏng.':'Đã ước tính nhu cầu từ hóa đơn thật.');if(result&&state.branch===branch&&state.token===token&&state.page==='forecast'&&(state.forecastScope||'REAL')===scope){state.data.forecast=result;state.forecastResultDate=day;state.forecastResultBranch=branch;state.forecastResultScope=scope;forecast();}return;}
   if(action==='login') { const username=document.querySelector('#username').value.trim(), password=document.querySelector('#password').value; if(!username||!password) return toast('Nhập tài khoản và mật khẩu.','warning'); const result=await perform(()=>authenticatorLogin(api,username,password)); if(result){ state.token=result.token;state.user=result.user; try { const profile=await api('/api/auth/profile'); state.user={...state.user,...profile}; } catch {} state.branch=state.user.branchId || state.branches.find(b=>b.id===state.branch)?.id || state.branches[0]?.id || 1;localStorage.setItem('dusko_branch',state.branch);sessionStorage.setItem('dusko_token',result.token);sessionStorage.setItem('dusko_user',JSON.stringify(state.user)); document.querySelector('.modal-wrap')?.close(); shell(); loadPage();} return; }
   if(action==='mfa-settings')return reconfigureAuthenticator(api,()=>{signOut();toast('Hãy đăng nhập lại bằng mã mới.',false,'Đã đổi Authenticator');});
+  if(action==='approval-pin') return approvalPinDialog(api,()=>toast('Đã lưu mã PIN duyệt.'));
   if(action==='password') return passwordDialog(api,()=>{signOut();toast('Vui lòng đăng nhập lại bằng mật khẩu mới.',false,'Đã đổi mật khẩu');});
   if(action==='logout') signOut();
 }

@@ -27,22 +27,22 @@ function ReceiptPreview({ receipt }) {
   return <div className="receipt-preview" ref={host} />;
 }
 
-function ReceiptDialog({ dispose, receipt, handle }) {
+function ReceiptDialog({ dispose, receipt, handle, actions = [] }) {
   const ref = useRef(null);
   handle.dialog = () => ref.current;
   const preBill = receipt.snapshot?.kind === 'PREBILL';
   return (
     <ModalDialog dialogRef={ref} className="receipt-dialog" aria-label={preBill ? 'Phiếu tạm tính' : 'Hóa đơn thanh toán'} onClose={dispose}>
-      <div className="receipt-actions"><button type="button" data-print="" onClick={() => printReceipt(receipt)}>{preBill ? 'In phiếu' : 'In hóa đơn'}</button><button type="button" data-close="" onClick={() => ref.current?.close()}>Đóng</button></div>
+      <div className="receipt-actions"><button type="button" data-print="" onClick={() => printReceipt(receipt)}>{preBill ? 'In phiếu' : 'In hóa đơn'}</button>{actions.map(action => <button key={action.id} type="button" data-receipt-action={action.id} onClick={() => { ref.current?.close(); action.run(); }}>{action.label}</button>)}<button type="button" data-close="" onClick={() => ref.current?.close()}>Đóng</button></div>
       <ReceiptPreview receipt={receipt} />
     </ModalDialog>
   );
 }
 
 /** Returns a function that closes the modal. */
-export function showReceipt(receipt) {
+export function showReceipt(receipt, actions = []) {
   const handle = {};
-  openDialog(dispose => <ReceiptDialog dispose={dispose} receipt={receipt} handle={handle} />);
+  openDialog(dispose => <ReceiptDialog dispose={dispose} receipt={receipt} handle={handle} actions={actions} />);
   return () => handle.dialog?.()?.close();
 }
 
