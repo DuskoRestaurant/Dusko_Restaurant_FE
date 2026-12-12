@@ -2,7 +2,7 @@
 // The page loads /api/users itself so the loading and retry states stay on the page.
 import { useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
-import { DetailList, Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge } from '@dusko/ui/react/components.jsx';
+import { DetailList, Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { passwordDialog } from '@dusko/features/auth/accounts.js';
 import { reconfigureAuthenticator } from '@dusko/features/auth/mfa-login.js';
 import { PagedTable } from './kit.jsx';
@@ -50,9 +50,9 @@ function AccountList({ users, branchName, open, revoke }) {
     </MetricGrid>
     <div className="mod-filters">
       <SearchField id="account-search" placeholder="Tìm theo tên đăng nhập, họ tên" value={search} onChange={setSearch} />
-      <select id="account-role" aria-label="Lọc theo vai trò" value={role} onChange={event => setRole(event.target.value)}><option value="">Tất cả vai trò</option>{Object.entries(ROLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-      <select id="account-active" aria-label="Lọc theo trạng thái" value={active} onChange={event => setActive(event.target.value)}><option value="">Tất cả trạng thái</option><option value="true">Hoạt động</option><option value="false">Đã khóa</option></select>
-      <button type="button" className="mod-clear" id="account-clear" disabled={!q && !role && !active} onClick={() => { setSearch(''); setRole(''); setActive(''); }}>Xóa bộ lọc</button>
+      <FilterSelect label="Lọc theo vai trò" id="account-role" value={role} onChange={event => setRole(event.target.value)}><option value="">Tất cả vai trò</option>{Object.entries(ROLES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</FilterSelect>
+      <FilterSelect label="Lọc theo trạng thái" id="account-active" value={active} onChange={event => setActive(event.target.value)}><option value="">Tất cả trạng thái</option><option value="true">Hoạt động</option><option value="false">Đã khóa</option></FilterSelect>
+      <ClearFiltersButton className="mod-clear" id="account-clear" disabled={!q && !role && !active} onClick={() => { setSearch(''); setRole(''); setActive(''); }} />
     </div>
     <PagedTable compact scrollClassName="" headers={['Tài khoản', 'Họ tên', 'Vai trò', 'Chi nhánh', 'Trạng thái', '']} rows={rows} resetKey={`${q}|${role}|${active}`} />
   </>;

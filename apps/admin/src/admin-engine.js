@@ -442,6 +442,7 @@ if(action==='receive-stock'||action==='adjust-stock') {
   if(action==='approve') { const result=await perform(()=>api(`/api/inventory/plan/${id}/approve`,{method:'POST'}),'Đã duyệt kế hoạch.'); if(result) await loadPage(); return; }
   if(action==='analyze-baskets') {
     captureAiInputs();const ai=state.aiAnalysis, branch=state.branch;
+    if(!ai.from||!ai.to||ai.from>ai.to)return toast('Chọn khoảng ngày hợp lệ.','warning');
     ai.basketError='';const result=await perform(async()=>{try{return await api('/api/forecast/baskets',{method:'POST',body:{branchId:branch,from:ai.from,to:ai.to}});}catch(error){ai.basketError=error.message;throw error;}});
     if(result)ai.baskets=result;if(state.page==='forecast'&&state.branch===branch&&state.aiAnalysis===ai)forecast();return;
   }
@@ -552,6 +553,7 @@ async function start() {
   }
 }
 return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user), access, goTo, prefetchPage, changeBranch, login, start, signOut: () => signOut(),
+  setKitchenFilters: patch => { Object.assign(state, patch); updateKitchenLive(); },
   api, toast, policyProps, addTakeawayItem, removeTakeawayItem, catalogView, update: () => ui.update(), forecast, pipelineView, setLiveRefresh: fn => { liveRefresh = fn; },
   reload: () => loadPage(), backupSetup: () => backupInit, setBackupWorkspace: workspace => { serviceWorkspace = workspace; }, loadPromotionOptions: () => loadPromotionOptions(),
   promotionContext: () => ({ api, branchId: state.branch, formModal }),

@@ -3,7 +3,7 @@
 import './receipt.css';
 import './receipt-manager.css';
 import { useEffect, useRef, useState } from 'react';
-import { Icon, Pager, SearchField } from '@dusko/ui/react/components.jsx';
+import { Icon, Pager, SearchField, DateRangeField, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { showReceipt } from './receipt.jsx';
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
@@ -53,10 +53,9 @@ export function ReceiptManager({ request, branchId, branchName = '' }) {
       <div className="rm-heading"><div><h2>Quản lý hóa đơn</h2></div><button type="button" data-rm-refresh="" onClick={() => setReload(n => n + 1)}><Icon name="refresh" />Làm mới</button></div>
       <form className="rm-filters" onSubmit={submit}>
         <SearchField className="rm-search" label="Tìm hóa đơn" placeholder="Tìm theo mã hóa đơn, tên bàn" name="q" maxLength={100} value={form.q} onChange={value => edit({ target: { name: 'q', value } })} />
-        <label>Từ ngày<input name="from" type="date" aria-describedby="receipt-date-error" aria-invalid={String(dateError)} value={form.from} onChange={edit} /></label>
-        <label>Đến ngày<input name="to" type="date" aria-describedby="receipt-date-error" aria-invalid={String(dateError)} value={form.to} onChange={edit} /></label>
+        <DateRangeField label="Khoảng ngày hóa đơn" value={{ from: form.from, to: form.to }} onChange={range => { setForm(current => ({ ...current, ...range })); setDateError(false); }} />
         <p id="receipt-date-error" className="rm-date-error" role="alert" hidden={!dateError}>{dateError ? 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.' : ''}</p>
-        <button type="submit">Tìm kiếm</button><button type="button" data-rm-reset="" onClick={reset}>Xóa lọc</button>
+        <button type="submit">Tìm kiếm</button><ClearFiltersButton data-rm-reset="" disabled={!Object.values(form).some(Boolean) && !Object.values(filters).some(Boolean)} onClick={reset} />
       </form>
       <p data-rm-status="" role="status">{result.status}</p>
       <div data-rm-results="" aria-busy={loading ? 'true' : undefined}>

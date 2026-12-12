@@ -1,3 +1,4 @@
+import { FilterSelect } from '@dusko/ui/react/components.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { jsonRequest } from '@dusko/core/json-request.js';
 import { canAdminister, canManage } from '@dusko/core/permissions.js';
@@ -60,7 +61,7 @@ function Workspace({ user, shell, branches, request, api, onSwitch, onPassword, 
     <main className="staff-main">
       <div className="staff-toolbar">
         <p className="staff-identity"><span className="staff-avatar">{(user.fullName || 'N').slice(0, 1).toLocaleUpperCase('vi')}</span><span><strong>{user.fullName}</strong><small>{ROLE_NAMES[user.role]}</small></span></p>
-        {branches.length ? <label className="staff-branch"><span>Chi nhánh</span><select id="staff-branch" value={branchId} onChange={event => setBranchId(Number(event.target.value))}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label> : null}
+        {branches.length ? <div className="staff-branch"><FilterSelect label="Chi nhánh" id="staff-branch" value={branchId} onChange={event => setBranchId(Number(event.target.value))}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</FilterSelect></div> : null}
       </div>
       {shell === 'kitchen'
         ? <div id="service-workspace" className="staff-app-surface"><KitchenWorkspace key={branchId} request={request} branchId={branchId} /></div>

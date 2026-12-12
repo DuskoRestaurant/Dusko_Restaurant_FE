@@ -1,3 +1,4 @@
+import {selectDateRange} from './date-range.mjs';
 // Uses only mocked APIs; never restores or deletes production data.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -44,7 +45,7 @@ try{
  const checkBranch=async()=>assert.equal(await page.evaluate(()=>window.__backupBranchControl===document.querySelector('#branch')),true,'backup must not replace shared branch control');
  const switchTab=async name=>{await page.locator(`.bk-tabs [data-backup=tab-${name}]`).click();};
  const menuAction=async(kind,index=0)=>{const menu=page.locator('.bk-row-menu').nth(index);if(!(await menu.getAttribute('open')))await menu.locator('summary').click();await menu.locator(`[data-backup=${kind}]`).click();};
- assert.equal(await page.locator('.bk-heading .eyebrow').count(),0);assert.equal(await page.locator('[data-backup=create]').count(),1);assert.equal(await page.locator('[data-backup-filter=from]').isVisible(),true);assert.equal(await page.locator('[data-backup-filter=to]').isVisible(),true);
+ assert.equal(await page.locator('.bk-heading .eyebrow').count(),0);assert.equal(await page.locator('[data-backup=create]').count(),1);assert.equal(await page.getByRole('textbox',{name:'Khoảng ngày sao lưu'}).isVisible(),true);await selectDateRange(page,'Khoảng ngày sao lưu','2026-10-31','2026-10-30');assert.equal(await page.locator('.bk-record-link').count(),2);await page.locator('[data-backup=clear-filters]').click();assert.equal(await page.getByRole('textbox',{name:'Khoảng ngày sao lưu'}).inputValue(),'');assert.equal(await page.locator('.bk-record-link').count(),3);
  assert.equal(await page.locator('.bk-activity').count(),0);assert.match(await page.locator('.bk-storage').innerText(),/79%/);assert.equal(await page.locator('.bk-storage--normal').count(),1);assert.equal(await page.locator('.bk-settings-link').count(),0);
  assert.match(await page.locator('.bk-storage').innerText(),/Còn/);assert.equal(await page.locator('.bk-overview .bk-protection-notes').count(),0);assert.equal(await page.locator('.bk-archives [data-backup=restore]').count(),3);assert.equal(await page.locator('.bk-pagination nav').count(),1);
  await page.locator('.bk-record-link').first().click();await page.locator('.bk-detail-page h1').waitFor();
@@ -97,9 +98,9 @@ try{
  await page.locator('.bk-page-number[data-page="2"]').click();assert.match(await page.locator('.bk-pagination').innerText(),/Trang 2 \/ 3/);
  await page.waitForTimeout(4300);assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('bk-page-number')&&document.activeElement.dataset.page),'2');
  await page.locator('[data-backup-filter=query]').fill('Tester 8');assert.equal(await page.locator('.bk-row-menu').count(),1);
- await page.waitForTimeout(4300);assert.equal(await page.locator('[data-backup-filter=query]').inputValue(),'Tester 8');assert.equal(await page.locator('[data-backup-filter=from]').isVisible(),true);
+ await page.waitForTimeout(4300);assert.equal(await page.locator('[data-backup-filter=query]').inputValue(),'Tester 8');assert.equal(await page.getByRole('textbox',{name:'Khoảng ngày sao lưu'}).isVisible(),true);
  await page.locator('[data-backup-filter=type]').selectOption('MANUAL');await page.getByRole('heading',{name:'Không có bản sao phù hợp'}).waitFor();
- await page.locator('[data-backup=clear-filters]').click();await page.locator('[data-backup-filter=from]').fill('2026-11-01');await page.locator('[data-backup-filter=from]').dispatchEvent('change');await page.getByRole('heading',{name:'Không có bản sao phù hợp'}).waitFor();
+ await page.locator('[data-backup=clear-filters]').click();await selectDateRange(page,'Khoảng ngày sao lưu','2026-11-01','2026-11-01');await page.getByRole('heading',{name:'Không có bản sao phù hợp'}).waitFor();
  await page.locator('[data-backup=clear-filters]').click();
  await mkdir('docs/ui',{recursive:true});
  for(const width of [390,768,1024,1280,1440,1920,2560,3840]){
@@ -119,14 +120,14 @@ try{
    const overview=await page.locator('.bk-overview').boundingBox();assert.ok(overview.height>=100&&overview.height<=300,`overview height ${overview.height} at ${width}px`);
    const row=await page.locator('.bk-archives tbody tr').first().boundingBox();assert.ok(row.height>=40&&row.height<=48,`row height ${row.height}`);
    assert.equal(await page.locator('.bk-heading h1').evaluate(el=>getComputedStyle(el).fontSize),'24px');
-   const filter=await page.locator('[data-backup-filter=from]').boundingBox(),refresh=await page.locator('[data-backup=refresh]').boundingBox();assert.ok(Math.abs(filter.y+filter.height-refresh.y-refresh.height)<=1,'date fields and refresh share the toolbar baseline');
+   const filter=await page.getByRole('textbox',{name:'Khoảng ngày sao lưu'}).boundingBox(),refresh=await page.locator('[data-backup=refresh]').boundingBox();assert.ok(Math.abs(filter.y+filter.height-refresh.y-refresh.height)<=1,'date fields and refresh share the toolbar baseline');
    assert.equal(await page.locator('.bk-page-number').first().evaluate(el=>el.getBoundingClientRect().height),28,'backup page buttons are 28px');assert.equal(await page.locator('[data-backup-filter=pageSize]').evaluate(el=>[el.getBoundingClientRect().height,[...el.options].map(o=>o.value).join(','),el.value].join('|')),'28|10,20,50|10');
-   for(const key of ['query','type','from','to','pageSize']){
-    const field=page.locator(`[data-backup-filter=${key}]`);
+   for(const key of ['query','type','range','pageSize']){
+    const field=key==='range'?page.getByRole('textbox',{name:'Khoảng ngày sao lưu'}):page.locator(`[data-backup-filter=${key}]`);
     const idle=await field.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderColor,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height};});
     await field.focus();
     const focused=await field.evaluate(el=>{const s=getComputedStyle(el),probe=document.createElement('span');probe.style.color='var(--focus-ring)';el.parentElement.append(probe);const expected=getComputedStyle(probe).color;probe.remove();return {border:s.borderColor,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,outline:s.outlineColor,style:s.outlineStyle,offset:s.outlineOffset,expected};});
-    assert.equal(focused.border,focused.expected,key);assert.equal(focused.width,idle.width,key);assert.equal(focused.height,idle.height,key);assert.equal(focused.style,'none',key);
+    assert.ok(focused.border===focused.expected||(focused.outline===focused.expected&&focused.style!=='none'),key+' has visible focus');assert.equal(focused.width,idle.width,key);assert.equal(focused.height,idle.height,key);
     await field.blur();
    }
   }

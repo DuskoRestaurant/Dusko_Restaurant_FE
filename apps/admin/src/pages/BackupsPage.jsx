@@ -221,6 +221,7 @@ export function BackupConsole({ request, canCreate = true, pollMs = 4000, onAuth
   // Search reacts as the user types; selects, dates and the schedule draft as they change.
   function onFilter(field, value) {
     const l = live.current; if (!l.data) return;
+    if (typeof field === 'object') { setView({ ...field, page: 1 }); return; }
     if (field === 'scheduleEnabled') {
       const current = scheduleDraft(l.data.schedule || {}, l.view).frequency;
       setView({ scheduleFrequency: value ? (current === 'OFF' ? (l.data.schedule?.frequency && l.data.schedule.frequency !== 'OFF' ? l.data.schedule.frequency : 'DAILY') : current) : 'OFF' });

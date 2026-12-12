@@ -1,3 +1,4 @@
+import { DateRangeField } from '@dusko/ui/react/components.jsx';
 // Luồng FP-Growth: invoices (PostgreSQL) → 0/1 matrix (MongoDB) → frequent item sets and rules.
 // Same screens as the previous fp-pipeline.js; thresholds are chosen by the user.
 import { useEffect, useRef, useState } from 'react';
@@ -51,6 +52,7 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
   async function run(action, overrides = {}) {
     const st = { ...current.current, ...overrides };
     if (st.busy) return;
+    if (action === 'refine' && (!st.from || !st.to || st.from > st.to)) { set({ message: 'Chọn khoảng ngày hợp lệ.' }); return; }
     if (action === 'mine' && !st.dataset) { set({ ...overrides, message: 'Chưa có bộ dữ liệu phân tích.' }); return; }
     set({ ...overrides, busy: true, message: action === 'refine' ? 'Đang tạo bộ dữ liệu…' : 'Đang phân tích mua kèm…' });
     const patch = {};
@@ -117,7 +119,7 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
       <section className="panel">
         {/* Uncontrolled like before: the dates are read when the form is sent; remounted when they change. */}
         <form id="fp-form" key={`${from}|${to}`} onSubmit={event => { event.preventDefault(); const form = new FormData(event.target); run('refine', { from: form.get('from'), to: form.get('to') }); }}>
-          <label>Từ ngày<input type="date" name="from" required defaultValue={from} disabled={busy} /></label><label>Đến ngày<input type="date" name="to" required defaultValue={to} disabled={busy} /></label>
+          <DateRangeField label="Khoảng ngày tạo bộ dữ liệu" fromName="from" toName="to" defaultValue={{ from, to }} required clearable disabled={busy} />
           <button className="btn primary" disabled={busy}>Tạo bộ dữ liệu</button><button type="button" className="btn secondary" id="fp-mine" disabled={busy || !dataset} onClick={() => run('mine')}>Phân tích</button>
         </form>
         <p role="status" aria-live="polite">{message}</p>

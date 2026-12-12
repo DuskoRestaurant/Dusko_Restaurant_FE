@@ -1,3 +1,4 @@
+import {selectDateRange} from './date-range.mjs';
 import {createRequire} from 'node:module';
 import {createServer} from 'vite';
 const require=createRequire(import.meta.url);
@@ -61,4 +62,40 @@ async function capture(page,name,width,fullPage=false){
  reports.screens.push({name,width,file:name+'-'+width+'.png',...result});return result;
 }
 let server;const metrics=[];
-(async()=>{await fs.mkdir(out,{recursive:true});if(process.env.DUSKO_UI_DEPLOYED==='1')url='https://admin.dusko.io.vn/';else{server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();url=server.resolvedUrls.local[0];}browser=await chromium.launch({channel:'msedge',headless:true});try{for(const module of ['receipts','catalog','locations','kitchen']){const obj=await contextFor(module);for(const size of [{width:1280,height:720},{width:1366,height:768},{width:1440,height:900},{width:1920,height:1080}]){await obj.page.setViewportSize(size);await obj.page.evaluate(()=>document.fonts.ready);await obj.page.evaluate(()=>scrollTo(0,0));await obj.page.screenshot({path:path.join(out,module+'-'+size.width+'.png')});const m=await obj.page.evaluate(()=>{const rect=s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect(),c=getComputedStyle(el);return {x:r.x,y:r.y,w:r.width,h:r.height,gap:c.gap,padding:c.padding,columns:c.gridTemplateColumns};};return {scroll:document.documentElement.scrollWidth,width:innerWidth,content:rect('.content'),receipt:rect('.rm-row'),menu:rect('.ma-product'),table:rect('.location-table'),tableGrid:rect('[data-location-list]'),tableActions:rect('.location-table .manage-actions'),kitchen:rect('.kitchen-grid'),clipped:[...document.querySelectorAll('#page button,#page input,#page select')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>({text:e.innerText,name:e.name,scroll:e.scrollWidth,w:e.clientWidth}))};});assert.ok(m.scroll<=size.width);assert.deepEqual(m.clipped,[]);metrics.push({module,...size,...m});}await obj.context.close();}assert.deepEqual(reports.pageErrors,[]);await fs.writeFile(path.join(out,'measurements.json'),JSON.stringify(metrics,null,2));console.log(JSON.stringify({screens:metrics.length,output:out,errors:reports.pageErrors}));}finally{await browser?.close();await server?.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+(async()=>{await fs.mkdir(out,{recursive:true});if(process.env.DUSKO_UI_DEPLOYED==='1')url='https://admin.dusko.io.vn/';else{server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();url=server.resolvedUrls.local[0];}browser=await chromium.launch({channel:'msedge',headless:true});try{for(const module of ['receipts','catalog','locations','kitchen']){const obj=await contextFor(module);
+if(module==='receipts') {
+ const page=obj.page;
+ const requests=obj.state.historyRequests.length;
+ await selectDateRange(page,'Khoảng ngày hóa đơn','2026-11-21','2026-11-20');
+ assert.equal(obj.state.historyRequests.length,requests,'draft calendar does not request data');
+ const response=page.waitForResponse(r=>r.url().includes('/api/receipts/history'));
+ await page.locator('.rm-filters [type=submit]').click(); await response;
+ assert.equal(obj.state.historyRequests.at(-1).from,'2026-11-20');
+ assert.equal(obj.state.historyRequests.at(-1).to,'2026-11-21');
+ for(const width of [390,1440]) {
+  await page.setViewportSize({width,height:900});
+  await page.getByRole('textbox',{name:'Khoảng ngày hóa đơn'}).click();
+  const dialog=page.getByRole('dialog',{name:'Khoảng ngày hóa đơn'});
+  const box=await dialog.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width);
+  await page.screenshot({path:path.join(out,'calendar-'+width+'.png')});
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('textbox',{name:'Khoảng ngày hóa đơn'}).inputValue(),'20/11/2026 – 21/11/2026');
+ }
+ await page.locator('[data-rm-reset]').click();
+ await page.locator('[data-rm-reset]:disabled').waitFor();
+ assert.equal(await page.getByRole('textbox',{name:'Khoảng ngày hóa đơn'}).inputValue(),'');
+} else if(module==='catalog') {
+ await obj.page.locator('#catalog-search').fill('none');
+ await obj.page.getByRole('button',{name:'Xóa bộ lọc',exact:true}).click();
+ assert.equal(await obj.page.locator('#catalog-search').inputValue(),'');
+} else if(module==='locations') {
+ await obj.page.locator('[data-location-search]').fill('none');
+ await obj.page.getByRole('button',{name:'Xóa bộ lọc',exact:true}).click();
+ assert.equal(await obj.page.locator('.location-table:visible').count(),10);
+} else {
+ await obj.page.locator('#kitchen-station').selectOption('WOK_STATION');
+ await obj.page.getByRole('button',{name:'Xóa bộ lọc',exact:true}).click();
+ assert.equal(await obj.page.locator('#kitchen-station').inputValue(),'ALL');
+ assert.equal(await obj.page.locator('#kitchen-status').inputValue(),'ALL');
+}
+for(const size of [{width:390,height:844},{width:768,height:900},{width:1280,height:720},{width:1366,height:768},{width:1440,height:900},{width:1920,height:1080}]){await obj.page.setViewportSize(size);await obj.page.evaluate(()=>document.fonts.ready);await obj.page.evaluate(()=>scrollTo(0,0));await obj.page.screenshot({path:path.join(out,module+'-'+size.width+'.png')});const m=await obj.page.evaluate(()=>{const rect=s=>{const el=document.querySelector(s);if(!el)return null;const r=el.getBoundingClientRect(),c=getComputedStyle(el);return {x:r.x,y:r.y,w:r.width,h:r.height,gap:c.gap,padding:c.padding,columns:c.gridTemplateColumns};};return {scroll:document.documentElement.scrollWidth,width:innerWidth,content:rect('.content'),receipt:rect('.rm-row'),menu:rect('.ma-product'),table:rect('.location-table'),tableGrid:rect('[data-location-list]'),tableActions:rect('.location-table .manage-actions'),kitchen:rect('.kitchen-grid'),clipped:[...document.querySelectorAll('#page button,#page input,#page select')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>({text:e.innerText,name:e.name,scroll:e.scrollWidth,w:e.clientWidth}))};});assert.ok(m.scroll<=size.width);assert.deepEqual(m.clipped,[]);metrics.push({module,...size,...m});}await obj.context.close();}assert.deepEqual(reports.pageErrors,[]);await fs.writeFile(path.join(out,'measurements.json'),JSON.stringify(metrics,null,2));console.log(JSON.stringify({screens:metrics.length,output:out,errors:reports.pageErrors}));}finally{await browser?.close();await server?.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

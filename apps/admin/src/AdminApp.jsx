@@ -1,3 +1,4 @@
+import { FilterSelect } from '@dusko/ui/react/components.jsx';
 // Management console frame in React: sign-in, startup screens, header, sidebar navigation, notices
 // and the account menu. Pages are React components (pages/*.jsx) over the engine (admin-engine.js),
 // which keeps data, navigation and actions. Markup and class names are those of the previous vanilla shell.
@@ -70,9 +71,9 @@ function BranchSelect({ engine, header }) {
   const { state } = engine;
   if (!engine.canAdminister()) return <span>{state.user?.branchName || state.branches.find(b => b.id === state.branch)?.name || 'Chi nhánh'}</span>;
   return (
-    <select id={header ? 'branch' : undefined} data-branch-select="" aria-label="Chi nhánh" value={state.branch} onChange={event => engine.changeBranch(event.target.value)}>
+    <FilterSelect label="Chi nhánh" id={header ? 'branch' : undefined} data-branch-select="" value={state.branch} onChange={event => engine.changeBranch(event.target.value)}>
       {state.branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}
-    </select>
+    </FilterSelect>
   );
 }
 

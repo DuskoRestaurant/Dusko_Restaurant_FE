@@ -156,7 +156,7 @@
 .app-shell #page .mod-pager select { width: 64px; min-width: 64px; flex: none; }
 @media (max-width: 600px) { .app-shell #page .mod-pager { padding: var(--space-2) var(--space-3); } .app-shell #page .mod-pager-meta { gap: var(--space-3); } }
 .app-shell #page .revenue-export .inventory-toolbar .field { flex: 0 1 220px; }
-@media (max-width: 760px) { .app-shell #page .mod-filters .mod-clear:disabled { display: none; } .app-shell #page .revenue-export .inventory-toolbar .field { flex: 1 1 140px; } }
+@media (max-width: 760px) { .app-shell #page .revenue-export .inventory-toolbar .field { flex: 1 1 140px; } }
 
 /* Receipts (shared with staff-app; restyled here for the management shell only). */
 .app-shell #page .rm-heading h2 { font-size: var(--fs-h1); font-weight: 700; margin: 0; }

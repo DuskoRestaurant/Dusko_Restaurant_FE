@@ -1,0 +1,28 @@
+.ui-filter-select { min-width: 0; max-width: 100%; min-height: var(--control-height); border: 1px solid var(--line-strong); border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); font: inherit; font-size: var(--input-font); background: var(--surface); color: var(--ink); }
+button.ui-clear-filters { flex-shrink: 0; min-height: var(--control-height); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--primary-ink); font: inherit; font-weight: 600; cursor: pointer; }
+button.ui-clear-filters:disabled { opacity: .5; cursor: default; }
+.rm-manager button.ui-clear-filters { border: 0; background: transparent; color: var(--primary-ink); }
+.ui-date-range { min-width: 0; width: 280px; max-width: 100%; }
+.ui-date-trigger { position: relative; }
+.ui-date-trigger svg { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 1.8; pointer-events: none; }
+.ui-date-trigger input { box-sizing: border-box; width: 100%; min-height: var(--control-height); padding: var(--space-2) var(--space-3) var(--space-2) 40px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--input-font); cursor: pointer; }
+.ui-date-range .ui-date-trigger input, .app-shell #page .ui-date-range .ui-date-trigger input { padding-inline-start: 40px; }
+.ui-range-dialog { box-sizing: border-box; width: min(380px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-raised); font: inherit; }
+.ui-range-dialog::backdrop { background: var(--overlay); }
+.ui-range-dialog header, .ui-range-month, .ui-range-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ui-range-dialog h2 { margin: 0; font-size: var(--fs-h3); }
+.ui-range-dialog button { min-height: var(--control-height); border: 1px solid transparent; border-radius: var(--radius-control); padding: var(--space-2); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.ui-range-dialog button:focus-visible, .ui-date-trigger input:focus-visible, .ui-filter-select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.ui-range-month { margin-top: var(--space-2); }
+.ui-range-month button, .ui-range-dialog header button { width: 44px; font-size: var(--fs-h2); }
+.ui-range-selection { margin: var(--space-2) 0; min-height: 24px; color: var(--muted); font-size: var(--fs-small); }
+.ui-range-week, .ui-range-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; gap: 2px; }
+.ui-range-week { font-size: var(--fs-small); color: var(--muted); padding-block: var(--space-2); }
+.ui-range-days button { padding: 0; min-width: 0; }
+.ui-range-days button[data-outside] { color: var(--muted); }
+.ui-range-days button[data-between] { background: var(--primary-soft); color: var(--primary-ink); }
+.ui-range-days button[aria-current=date] { border-color: var(--primary); }
+.ui-range-days button[aria-pressed=true], .ui-range-dialog button.ui-range-apply { background: var(--primary); color: var(--on-primary); }
+.ui-range-dialog button:disabled { opacity: .5; cursor: default; }
+.ui-range-dialog footer { margin-top: var(--space-3); border-top: 1px solid var(--line); padding-top: var(--space-2); flex-wrap: wrap; }
+@media (max-width: 600px) { .ui-date-range { flex-basis: 100%; width: 100%; } }

@@ -1,6 +1,7 @@
 // Run: node tests/browser/receipt-management.mjs (requires Playwright + Edge).
 // NODE_PATH may point to an existing Playwright installation.
 import assert from 'node:assert/strict';
+import {selectDateRange} from './date-range.mjs';
 import {createRequire} from 'node:module';
 import {createServer} from 'vite';
 import {mkdir} from 'node:fs/promises';
@@ -43,7 +44,7 @@ try {
   await page.locator('[data-rm-pager]').getByRole('button',{name:'Trang trước',exact:true}).click();await page.getByText(receipt.snapshot.code,{exact:true}).waitFor();
   await page.locator('[name=q]').fill('none');await page.getByRole('button',{name:'Tìm kiếm',exact:true}).click();await page.getByRole('heading',{name:'Không có hóa đơn',exact:true}).waitFor();checks++;
   await page.locator('[data-rm-reset]').click();await page.locator('.rm-row').waitFor();
-  await page.locator('[name=from]').fill('2026-10-26');await page.locator('[name=to]').fill('2026-10-25');await page.getByRole('button',{name:'Tìm kiếm',exact:true}).click();assert.match(await page.locator('#receipt-date-error').innerText(),/Ngày bắt đầu/);checks++;
+  await selectDateRange(page,'Khoảng ngày hóa đơn','2026-10-26','2026-10-25');assert.equal(await page.locator('.rm-filters input:not([type=hidden])').count(),2);await page.getByRole('button',{name:'Tìm kiếm',exact:true}).click();await page.locator('.rm-row').waitFor();assert.equal(await page.locator('#receipt-date-error').isVisible(),false);assert.equal(await page.getByRole('textbox',{name:'Khoảng ngày hóa đơn'}).inputValue(),'25/10/2026 – 26/10/2026');checks++;
   await page.locator('[data-rm-reset]').click();await page.locator('.rm-row').waitFor();
   fail=true;await page.locator('[data-rm-refresh]').click();await page.getByText(/Không tải được hóa đơn/).waitFor();fail=false;await page.locator('[data-rm-refresh]').click();await page.locator('.rm-row').waitFor();checks++;
   for(const width of [320,390,768,1440]){

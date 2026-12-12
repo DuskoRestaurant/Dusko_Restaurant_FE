@@ -43,3 +43,6 @@
 /* Shared search field in the menu toolbar: icon inside the box, no visible label. */
 #menu-admin .ma-toolbar .ui-search-field{display:block;max-width:none}
 #menu-admin .ma-toolbar .ui-search-field>input{padding-left:calc(var(--space-3) + 24px)}
+#menu-admin .ma-toolbar { display: flex; flex-wrap: wrap; align-items: center; }
+#menu-admin .ma-toolbar .ui-search-field { flex: 1 1 220px; }
+#menu-admin .ma-toolbar .ui-filter-select { flex: 0 1 200px; }

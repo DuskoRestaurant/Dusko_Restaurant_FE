@@ -9,6 +9,7 @@ import { pageList } from '../components/module-kit.js';
 // The kit's own styles travel with it, so staff and customer apps get styled cards too.
 import '../components/admin-components.css';
 import '../components/shared-controls.css';
+export { FilterSelect, ClearFiltersButton, DateRangeField } from './filters.jsx';
 
 const cx = (...values) => values.flat().filter(Boolean).join(' ');
 

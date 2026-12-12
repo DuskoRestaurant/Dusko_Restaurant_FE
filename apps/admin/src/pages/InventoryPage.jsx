@@ -1,7 +1,7 @@
 // Kho hiện tại: stock, reserved stock, purchase plan and history. Stock changes stay engine actions.
 import { useState } from 'react';
 import { dateTime } from '@dusko/core/api.js';
-import { RowMenu, SearchField, StatusBadge } from '@dusko/ui/react/components.jsx';
+import { RowMenu, SearchField, StatusBadge, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { Btn, Empty, Field, PageTitle, PagedTable, SimpleTable } from './kit.jsx';
 
 const number = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 }).format(Number(value) || 0);
@@ -64,8 +64,8 @@ export function InventoryPage({ engine }) {
       <div className="panel-head"><div><h2>Hàng đang có trong kho</h2><p>{`${items.length} nguyên liệu`}</p></div></div>
       <div className="mod-filters">
         <SearchField id="inventory-search" placeholder="Tìm theo tên nguyên liệu" label="Tìm nguyên liệu" value={search} onChange={setSearch} />
-        <select id="inventory-filter" aria-label="Hiển thị" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Tất cả nguyên liệu</option><option value="low">Cần bổ sung</option></select>
-        <button type="button" className="mod-clear" id="inventory-clear" disabled={!search.trim() && filter === 'all'} onClick={() => { setSearch(''); setFilter('all'); }}>Xóa bộ lọc</button>
+        <FilterSelect label="Hiển thị" id="inventory-filter" value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Tất cả nguyên liệu</option><option value="low">Cần bổ sung</option></FilterSelect>
+        <ClearFiltersButton className="mod-clear" id="inventory-clear" disabled={!search.trim() && filter === 'all'} onClick={() => { setSearch(''); setFilter('all'); }} />
       </div>
       {items.length ? <>
         <PagedTable compact headers={['Nguyên liệu', 'Tồn trong kho', 'Mức tồn', 'Món dùng', '']} rows={rows} resetKey={`${query}|${filter}`} />
