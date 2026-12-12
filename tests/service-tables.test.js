@@ -43,3 +43,14 @@ test('task line and seated time',()=>{
   assert.equal(seatedFor('2026-12-12T08:55:00Z',now),'1 giờ 5 phút');
   assert.equal(seatedFor(null,now),'');
 });
+
+test('table cards show the next booking and how long ready dishes have waited', async () => {
+  const { bookingText, readyWait, tableTask } = await import('../packages/features/service/service-tables.js');
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  assert.equal(bookingText({ nextReservation: { reservedAt: '2026-12-12T12:30:00Z', customerName: 'Chị Lan', partySize: 3 } }), 'Đặt 19:30 · 3 khách · Chị Lan');
+  assert.equal(bookingText({}), '');
+  const table = { readyQuantity: 2, oldestReadyAt: '2026-12-12T11:45:00Z' };
+  assert.equal(readyWait(table, now), 15);
+  assert.equal(tableTask(table, false, now), '2 món chờ mang ra 15 phút');
+  assert.equal(tableTask({ ...table, oldestReadyAt: '2026-12-12T11:55:00Z' }, false, now), '2 món sẵn sàng');
+});

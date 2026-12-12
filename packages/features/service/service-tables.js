@@ -5,12 +5,15 @@ const assistance = table => Math.max(0, count(table, 'serviceRequestCount') - (t
 const needsPayment = (table, mayPay) => Boolean(table.billRequested || (mayPay && table.checkoutReady));
 const needsAttention = table => assistance(table) > 0 || count(table, 'unconfirmedOrderCount') > 0 || count(table, 'readyQuantity') > 0;
 
+/** An empty table whose booked guests are due within the hour (or a little late). */
+export const bookedSoon = (table, now = Date.now()) => table.status === 'EMPTY' && Boolean(table.nextReservation) && Date.parse(table.nextReservation.reservedAt) - now < 3600000;
+
 /** Status shown on the card border and badge. Tones follow the shared palette (shared-controls.css). */
 export function tableStatus(table, mayPay = false) {
   if (needsPayment(table, mayPay)) return { key: 'pay', label: table.billRequested ? 'Gọi thanh toán' : 'Chờ thanh toán', tone: 'violet' };
   if (needsAttention(table)) return { key: 'attention', label: 'Cần xử lý', tone: 'warning' };
   if (table.status === 'SERVING') return { key: 'serving', label: 'Đang phục vụ', tone: 'primary' };
-  if (table.status === 'RESERVED') return { key: 'reserved', label: 'Đặt trước', tone: 'info' };
+  if (table.status === 'RESERVED' || bookedSoon(table)) return { key: 'reserved', label: 'Đặt trước', tone: 'info' };
   return { key: 'empty', label: 'Trống', tone: 'neutral' };
 }
 
@@ -34,7 +37,8 @@ export function filterServiceTables(tables, { search = '', filter = 'ALL', mayPa
   const matches = table => filter === 'ALL'
     || filter === 'PAY' && needsPayment(table, mayPay)
     || filter === 'ATTENTION' && needsAttention(table)
-    || ['SERVING', 'EMPTY', 'RESERVED'].includes(filter) && table.status === filter;
+    || filter === 'RESERVED' && (table.status === 'RESERVED' || bookedSoon(table))
+    || ['SERVING', 'EMPTY'].includes(filter) && table.status === filter && !(filter === 'EMPTY' && bookedSoon(table));
   return tables.filter(table => table.tableName.toLocaleLowerCase('vi').includes(query) && matches(table)).sort(naturalTableOrder);
 }
 
@@ -47,12 +51,26 @@ export function seatedFor(openedAt, now = Date.now()) {
 }
 
 /** The single most useful next step for a table, or '' when nothing is waiting. */
-export function tableTask(table, mayPay = false) {
+const hhmm = value => new Date(value).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+
+/** The next booking on a table as one line, or ''. */
+export function bookingText(table) {
+  const booking = table.nextReservation;
+  return booking ? `Đặt ${hhmm(booking.reservedAt)} · ${booking.partySize} khách · ${booking.customerName}` : '';
+}
+
+/** Minutes the oldest ready dish has waited to be carried out, or 0. */
+export function readyWait(table, now = Date.now()) {
+  const since = Date.parse(table.oldestReadyAt || '');
+  return Number.isFinite(since) ? Math.max(0, Math.floor((now - since) / 60000)) : 0;
+}
+
+export function tableTask(table, mayPay = false, now = Date.now()) {
   if (table.billRequested) return 'Khách gọi thanh toán';
   const parts = [];
   if (assistance(table)) parts.push(`${assistance(table)} yêu cầu hỗ trợ`);
   if (count(table, 'unconfirmedOrderCount')) parts.push(`${count(table, 'unconfirmedOrderCount')} đơn chờ xác nhận`);
-  if (count(table, 'readyQuantity')) parts.push(`${count(table, 'readyQuantity')} món sẵn sàng`);
+  if (count(table, 'readyQuantity')) parts.push(readyWait(table, now) >= 10 ? `${count(table, 'readyQuantity')} món chờ mang ra ${readyWait(table, now)} phút` : `${count(table, 'readyQuantity')} món sẵn sàng`);
   if (!parts.length && mayPay && table.checkoutReady) return 'Có thể thanh toán';
   return parts.join(' · ');
 }

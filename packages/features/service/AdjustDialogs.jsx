@@ -8,7 +8,36 @@ import { FilterChips } from '@dusko/ui/react/components.jsx';
 import { money, quantities, sessionView, statusText } from './service-store.js';
 import { adjustableLines, CANCEL_REASONS, cancelKind, cancelSummary, emptyTables, itemTargets, MANAGER_ROLES, mergeTargets, partyValue, payableLines, paymentBody, paymentState, pickedLines, selectionDue, splitEvenly, TENDER_LABELS } from './service-adjust.js';
 
-function AdjustDialog({ dispose, title, tone = 'primary', confirmLabel, ready, submit, details = [], message = '', closer, children }) {
+
+/** A manager of the branch types their PIN on this device to approve one action. */
+export function ApprovalFields({ request, branchId, value, onChange }) {
+  const [approvers, setApprovers] = useState(null), [error, setError] = useState('');
+  useEffect(() => {
+    let live = true;
+    request(`/api/staff/approvers?branchId=${branchId}`)
+      .then(result => { if (!live) return; const rows = Array.isArray(result) ? result : []; setApprovers(rows); if (rows.length === 1) onChange(current => current.managerId ? current : { ...current, managerId: String(rows[0].id) }); })
+      .catch(failure => { if (live) setError(failure.message); });
+    return () => { live = false; };
+  }, [request, branchId]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <fieldset className="sw-adjust-group" data-approval="">
+      <legend>Quản lý duyệt</legend>
+      <div className="sw-adjust-row">
+        <select aria-label="Quản lý duyệt" data-approval="manager" value={value.managerId} disabled={!approvers?.length} onChange={event => onChange({ ...value, managerId: event.target.value })}>
+          <option value="">{error || (!approvers ? 'Đang tải…' : approvers.length ? 'Chọn quản lý' : 'Chưa có quản lý đặt mã PIN')}</option>
+          {(approvers || []).map(user => <option key={user.id} value={user.id}>{user.fullName}</option>)}
+        </select>
+        <input aria-label="Mã PIN quản lý" data-approval="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={6} placeholder="Mã PIN" value={value.pin} onChange={event => onChange({ ...value, pin: event.target.value.replace(/\D/g, '') })} />
+      </div>
+    </fieldset>
+  );
+}
+export const NO_APPROVAL = { managerId: '', pin: '' };
+export const approvalReady = value => Boolean(value.managerId) && /^\d{4,6}$/.test(value.pin);
+export const approvalBody = value => ({ managerId: Number(value.managerId), pin: value.pin });
+const managerHere = store => store.isManager || MANAGER_ROLES.includes(store.role);
+
+export function AdjustDialog({ dispose, title, tone = 'primary', confirmLabel, ready, submit, details = [], message = '', closer, children }) {
   const ref = useRef(null), id = useRef(confirmId()).current;
   const [error, setError] = useState(null), [pending, setPending] = useState(false);
   const close = () => { if (ref.current?.open) ref.current.close(); };
@@ -33,7 +62,7 @@ function AdjustDialog({ dispose, title, tone = 'primary', confirmLabel, ready, s
 }
 
 /** One row per order line with a 0…quantity stepper; a locked row says why instead of its status. */
-function LinePicker({ lines, picked, onChange, locked = () => '' }) {
+export function LinePicker({ lines, picked, onChange, locked = () => '', note = () => '' }) {
   if (!lines.length) return <p className="sw-adjust-empty">Không có món có thể chọn.</p>;
   return (
     <ul className="sw-adjust-lines" aria-label="Chọn món">
@@ -41,7 +70,7 @@ function LinePicker({ lines, picked, onChange, locked = () => '' }) {
         const count = picked[item.id] || 0, reason = locked(item);
         return (
           <li key={item.id} data-adjust-line={item.id} data-locked={reason ? 'true' : undefined}>
-            <div className="sw-adjust-line"><b>{item.product.name}</b><small>{reason || `${statusText(item)} · ${item.quantity} phần · ${money(item.price * item.quantity)}`}</small></div>
+            <div className="sw-adjust-line"><b>{item.product.name}</b><small>{reason || note(item) || `${statusText(item)} · ${item.quantity} phần · ${money(item.price * item.quantity)}`}</small></div>
             <div className="sw-stepper">
               <button type="button" className="sw-button" aria-label={`Bớt ${item.product.name}`} disabled={!count} onClick={() => onChange({ ...picked, [item.id]: count - 1 })}>−</button>
               <b aria-label={`Đã chọn ${count} phần ${item.product.name}`}>{count}</b>
@@ -83,9 +112,10 @@ function TableSelect({ value, onChange, tables, error, describe, label = 'Bàn c
 
 function CancelItemsDialog({ dispose, store }) {
   const s = store.getState(), lines = adjustableLines(s.session);
-  const isManager = MANAGER_ROLES.includes(store.role);
-  const [picked, setPicked] = useState({}), [reason, setReason] = useState(''), [other, setOther] = useState('');
+  const isManager = managerHere(store);
+  const [picked, setPicked] = useState({}), [reason, setReason] = useState(''), [other, setOther] = useState(''), [approval, setApproval] = useState(NO_APPROVAL);
   const summary = cancelSummary(lines, picked), text = reason === 'OTHER' ? other.trim() : reason;
+  const needsApproval = !isManager && lines.some(item => picked[item.id] && cancelKind(item).managerOnly);
   const details = summary.portions ? [
     ['Giảm tiền món', `−${money(summary.amount)}`],
     ...(summary.released ? [['Trả lại kho', `${summary.released} phần`]] : []),
@@ -93,13 +123,14 @@ function CancelItemsDialog({ dispose, store }) {
   ] : [];
   return (
     <AdjustDialog dispose={dispose} tone="danger" title={`Hủy món · ${s.table.tableName}`} confirmLabel={summary.portions ? `Hủy ${summary.portions} phần` : 'Hủy món'}
-      ready={summary.portions > 0 && text.length >= 2} details={details}
-      submit={() => store.actions.cancelItems(pickedLines(picked), text)}>
-      <LinePicker lines={lines} picked={picked} onChange={setPicked} locked={item => cancelKind(item).managerOnly && !isManager ? `${item.servedAt ? 'Đã mang ra' : item.kdsStatus === 'COOKING' ? 'Bếp đang nấu' : 'Bếp đã nấu xong'} · cần quản lý hủy` : ''} />
+      ready={summary.portions > 0 && text.length >= 2 && (!needsApproval || approvalReady(approval))} details={details}
+      submit={() => store.actions.cancelItems(pickedLines(picked), text, needsApproval ? approvalBody(approval) : undefined)}>
+      <LinePicker lines={lines} picked={picked} onChange={setPicked} note={item => cancelKind(item).managerOnly && !isManager ? `${item.servedAt ? 'Đã mang ra' : item.kdsStatus === 'COOKING' ? 'Bếp đang nấu' : 'Bếp đã nấu xong'} · cần quản lý duyệt` : ''} />
       <div className="sw-adjust-field"><span id="sw-cancel-reason">Lý do</span>
         <FilterChips label="Lý do hủy món" items={[...CANCEL_REASONS.map(label => ({ id: label, label })), { id: 'OTHER', label: 'Khác' }]} value={reason} onChange={setReason} chipProps={id => ({ 'data-adjust-reason': id })} />
         {reason === 'OTHER' ? <input data-adjust="reason" aria-labelledby="sw-cancel-reason" maxLength={200} placeholder="Nhập lý do" value={other} onChange={event => setOther(event.target.value)} /> : null}
       </div>
+      {needsApproval ? <ApprovalFields request={store.request} branchId={store.branchId} value={approval} onChange={setApproval} /> : null}
     </AdjustDialog>
   );
 }
@@ -158,7 +189,7 @@ function PartySizeDialog({ dispose, store }) {
 }
 
 
-function PaymentLines({ due, lines, onChange }) {
+export function PaymentLines({ due, lines, onChange }) {
   const [people, setPeople] = useState('2');
   const state = paymentState(lines, due);
   const update = (index, patch) => onChange(lines.map((line, i) => i === index ? { ...line, ...patch } : line));
@@ -237,7 +268,8 @@ function AdjustmentFields({ label, value, onChange, disabled, maxPercent }) {
 
 function AdjustBillDialog({ dispose, store }) {
   const s = store.getState(), old = s.session.checkoutAdjustment;
-  const isManager = MANAGER_ROLES.includes(store.role);
+  const isManager = managerHere(store);
+  const [approval, setApproval] = useState(NO_APPROVAL);
   const start = part => part ? { mode: part.mode, value: String(part.value), reason: part.reason } : { mode: '', value: '', reason: '' };
   const [discount, setDiscount] = useState(start(old?.discount)), [surcharge, setSurcharge] = useState(start(old?.surcharge));
   const base = sessionView(s.session).total + (old?.discount?.amount || 0) - (old?.surcharge?.amount || 0);
@@ -245,15 +277,17 @@ function AdjustBillDialog({ dispose, store }) {
   const valid = value => !value.mode || (Number.isSafeInteger(Number(value.value)) && Number(value.value) > 0 && value.reason.trim().length >= 2);
   const discountAmount = discount.mode === 'PERCENT' ? Math.round(base * Number(discount.value || 0) / 100) : discount.mode === 'AMOUNT' ? Number(discount.value || 0) : 0;
   const surchargeAmount = surcharge.mode === 'PERCENT' ? Math.round((base - discountAmount) * Number(surcharge.value || 0) / 100) : surcharge.mode === 'AMOUNT' ? Number(surcharge.value || 0) : 0;
+  const keepsDiscount = old?.discount && discount.mode === old.discount.mode && Number(discount.value) === old.discount.value && discount.reason.trim() === old.discount.reason;
+  const discountNeedsApproval = !isManager && Boolean(discount.mode) && !keepsDiscount;
   const changed = JSON.stringify([part(discount), part(surcharge)]) !== JSON.stringify([old?.discount ? { mode: old.discount.mode, value: old.discount.value, reason: old.discount.reason } : null, old?.surcharge ? { mode: old.surcharge.mode, value: old.surcharge.value, reason: old.surcharge.reason } : null]);
   return (
     <AdjustDialog dispose={dispose} title={`Giảm giá, phụ thu · ${s.table.tableName}`} confirmLabel={discount.mode || surcharge.mode ? 'Áp dụng' : 'Bỏ điều chỉnh'}
-      ready={changed && valid(discount) && valid(surcharge) && discountAmount <= base}
+      ready={changed && valid(discount) && valid(surcharge) && discountAmount <= base && (!discountNeedsApproval || approvalReady(approval))}
       details={[['Tiền cần thu hiện tại', money(base)], ...(discountAmount ? [['Giảm giá', `−${money(discountAmount)}`]] : []), ...(surchargeAmount ? [['Phụ thu', `+${money(surchargeAmount)}`]] : []), ['Sau điều chỉnh', money(base - discountAmount + surchargeAmount)]]}
-      submit={() => store.actions.adjustBill({ discount: part(discount), surcharge: part(surcharge) })}>
-      <AdjustmentFields label="Giảm giá" value={discount} onChange={setDiscount} maxPercent={100} disabled={!isManager && !old?.discount} />
-      {!isManager ? <p className="sw-adjust-empty">Giảm giá cần quản lý thực hiện.</p> : null}
+      submit={() => store.actions.adjustBill({ discount: part(discount), surcharge: part(surcharge), ...(discountNeedsApproval ? { approval: approvalBody(approval) } : {}) })}>
+      <AdjustmentFields label="Giảm giá" value={discount} onChange={setDiscount} maxPercent={100} />
       <AdjustmentFields label="Phụ thu" value={surcharge} onChange={setSurcharge} maxPercent={50} />
+      {discountNeedsApproval ? <ApprovalFields request={store.request} branchId={store.branchId} value={approval} onChange={setApproval} /> : null}
     </AdjustDialog>
   );
 }
@@ -285,6 +319,24 @@ function MergeDialog({ dispose, store }) {
   );
 }
 
+
+function WalkOutDialog({ dispose, store }) {
+  const s = store.getState(), v = sessionView(s.session), isManager = managerHere(store);
+  const [reason, setReason] = useState(''), [approval, setApproval] = useState(NO_APPROVAL);
+  const unstarted = adjustableLines(s.session).filter(item => !cancelKind(item).wasted);
+  const lost = v.total - unstarted.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return (
+    <AdjustDialog dispose={dispose} tone="danger" title={`Khách bỏ về · ${s.table.tableName}`} confirmLabel="Ghi nhận và đóng bàn"
+      message="Món chưa nấu được hủy và trả nguyên liệu; phần còn lại ghi thất thu."
+      details={[['Ghi thất thu', money(Math.max(lost, 0))], ...(unstarted.length ? [['Hủy món chưa nấu', `${quantities(unstarted)} phần`]] : [])]}
+      ready={reason.trim().length >= 2 && (isManager || approvalReady(approval))}
+      submit={() => store.actions.writeOff(reason.trim(), isManager ? undefined : approvalBody(approval))}>
+      <label className="sw-adjust-field">Lý do<input data-adjust="reason" maxLength={200} value={reason} onChange={event => setReason(event.target.value)} /></label>
+      {isManager ? null : <ApprovalFields request={store.request} branchId={store.branchId} value={approval} onChange={setApproval} />}
+    </AdjustDialog>
+  );
+}
+
 const opener = Dialog => store => openDialog(dispose => <Dialog dispose={dispose} store={store} />);
 export const openCancelItems = opener(CancelItemsDialog);
 export const openMoveItems = opener(MoveItemsDialog);
@@ -294,3 +346,4 @@ export const openPayment = opener(PaymentDialog);
 export const openPayItems = opener(PayItemsDialog);
 export const openAdjustBill = opener(AdjustBillDialog);
 export const openMerge = opener(MergeDialog);
+export const openWalkOut = opener(WalkOutDialog);

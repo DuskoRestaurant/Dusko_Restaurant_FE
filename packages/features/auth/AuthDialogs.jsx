@@ -32,6 +32,33 @@ export function PasswordDialog({ api, signedOut, onClose }) {
   );
 }
 
+/** A manager's short PIN, typed on a staff device to approve one action there. */
+export function ApprovalPinDialog({ api, onClose, onSaved }) {
+  const ref = useRef(null);
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(event) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    if (data.pin !== data.repeatPin) { setStatus('Hai mã PIN chưa khớp.'); return; }
+    setBusy(true);
+    try { await api('/api/auth/approval-pin', { method: 'POST', body: { currentPassword: data.currentPassword, pin: data.pin } }); close(ref); onSaved?.(); }
+    catch (error) { setStatus(error.message); }
+    finally { setBusy(false); }
+  }
+  return (
+    <ModalDialog dialogRef={ref} className="account-dialog" onClose={onClose}>
+      <form onSubmit={submit}><h2>Mã PIN duyệt</h2>
+        <label>Mật khẩu hiện tại<input type="password" name="currentPassword" autoComplete="current-password" required /></label>
+        <label>Mã PIN mới<input type="password" name="pin" inputMode="numeric" autoComplete="off" pattern="[0-9]{4,6}" minLength={4} maxLength={6} required /></label>
+        <label>Nhập lại mã PIN<input type="password" name="repeatPin" inputMode="numeric" autoComplete="off" maxLength={6} required /></label>
+        <p role="status">{status}</p>
+        <div className="account-actions"><button className="btn secondary close" type="button" onClick={() => close(ref)}>Đóng</button><button className="btn primary" type="submit" disabled={busy}>Lưu mã PIN</button></div>
+      </form>
+    </ModalDialog>
+  );
+}
+
 const CloseX = ({ dialog }) => <button type="button" data-close="" className="mfa-close" aria-label="Đóng" onClick={() => close(dialog)}>×</button>;
 
 function downloadCodes(codes) {

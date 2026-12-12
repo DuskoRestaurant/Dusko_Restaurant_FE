@@ -48,15 +48,14 @@ async function openBill(view) {
 const dialog = () => document.querySelector('.sw-adjust-dialog');
 const click = async element => { await act(async () => { fireEvent.click(element); }); };
 
-test('a waiter cancels unstarted portions with a reason; cooked food stays locked for a manager', async () => {
+test('a waiter cancels unstarted portions with a reason; cooked food needs a manager PIN', async () => {
   const view = workspace('WAITER', { '/items/cancel': { cancelledPortions: 1, wastedPortions: 0 } });
   await openBill(view);
   expect(view.container.querySelector('[data-sw="prebill"]')).toBeTruthy();
   await click(view.container.querySelector('[data-sw="cancel-items"]'));
   const accept = () => dialog().querySelector('[data-confirm="accept"]');
-  expect(dialog().querySelector('[data-adjust-line="12"]').dataset.locked).toBe('true');
-  expect(dialog().querySelector('[data-adjust-line="12"]').textContent).toMatch(/Bếp đang nấu · cần quản lý/);
-  expect(dialog().querySelector('[aria-label="Thêm Lẩu"]').disabled).toBe(true);
+  expect(dialog().querySelector('[data-adjust-line="12"]').textContent).toMatch(/Bếp đang nấu · cần quản lý duyệt/);
+  expect(dialog().querySelector('[data-approval]')).toBeNull();
   await click(dialog().querySelector('[aria-label="Thêm Cơm chiên"]'));
   expect(accept().disabled).toBe(true);
   await click(dialog().querySelector('[data-adjust-reason="Khách đổi ý"]'));
@@ -156,11 +155,15 @@ test('a guest pays for one dish apart; the amount follows the selection', async 
   expect(receipt).toHaveBeenCalledWith(expect.any(Function), 'settlement', 'set-2');
 });
 
-test('a cashier adds a service fee; a discount needs a manager; waiters do not take money', async () => {
+test('a cashier adds a service fee alone; a discount asks for a manager PIN; waiters do not take money', async () => {
   const view = workspace('CASHIER', { '/adjustment': { adjustment: { surcharge: { amount: 7000 } } } }, { session: served });
   await openBill(view);
   await click(view.container.querySelector('[data-sw="adjust-bill"]'));
-  expect(dialog().querySelector('[data-adjust-group="Giảm giá"]').disabled).toBe(true);
+  expect(dialog().querySelector('[data-adjust-group="Giảm giá"]').disabled).toBe(false);
+  await setValue(dialog().querySelector('[data-adjust-group="Giảm giá"] [data-adjust="mode"]'), 'PERCENT');
+  expect(dialog().querySelector('[data-approval]')).toBeTruthy();
+  await setValue(dialog().querySelector('[data-adjust-group="Giảm giá"] [data-adjust="mode"]'), '');
+  expect(dialog().querySelector('[data-approval]')).toBeNull();
   const fee = dialog().querySelector('[data-adjust-group="Phụ thu"]');
   await setValue(fee.querySelector('[data-adjust="mode"]'), 'PERCENT');
   await setValue(fee.querySelector('[data-adjust="value"]'), '5');
@@ -190,4 +193,64 @@ test('merging lists tables with guests and empty ones; a joined table can be rel
   await setValue(dialog().querySelector('[data-adjust="target"]'), '3');
   await click(dialog().querySelector('[data-confirm="accept"]'));
   expect(view.calls.find(call => call.path.endsWith('/merge')).body).toEqual({ branchId: 1, sessionId: 'session', withTableId: 3 });
+});
+
+test('cooked food and a discount go through with a manager PIN typed on this device', async () => {
+  const view = workspace('WAITER', { '/items/cancel': { cancelledPortions: 1, wastedPortions: 1 }, '/approvers': [{ id: 7, fullName: 'Quản lý Hà' }] });
+  await openBill(view);
+  await click(view.container.querySelector('[data-sw="cancel-items"]'));
+  await click(dialog().querySelector('[aria-label="Thêm Lẩu"]'));
+  await click(dialog().querySelector('[data-adjust-reason="Món lỗi"]'));
+  await act(async () => {});
+  const accept = () => dialog().querySelector('[data-confirm="accept"]');
+  expect(dialog().querySelector('[data-approval="manager"]').value).toBe('7', 'the only approver is preselected');
+  expect(accept().disabled).toBe(true);
+  await setValue(dialog().querySelector('[data-approval="pin"]'), '25a80');
+  expect(dialog().querySelector('[data-approval="pin"]').value).toBe('2580');
+  await click(accept());
+  expect(view.calls.find(call => call.path.endsWith('/items/cancel')).body).toEqual({ branchId: 1, sessionId: 'session', items: [{ itemId: 12, quantity: 1 }], reason: 'Món lỗi', approval: { managerId: 7, pin: '2580' } });
+});
+
+test('khách bỏ về asks for a reason and a PIN, then frees the table', async () => {
+  const view = workspace('WAITER', { '/walkout': { amount: 140000 }, '/approvers': [{ id: 7, fullName: 'Quản lý Hà' }] });
+  await openBill(view);
+  await click(view.container.querySelector('[data-sw="walkout"]'));
+  await act(async () => {});
+  expect(dialog().textContent).toMatch(/Ghi thất thu40\.000/);
+  expect(dialog().textContent).toMatch(/Hủy món chưa nấu2 phần/);
+  await setValue(dialog().querySelector('[data-adjust="reason"]'), 'Khách đi không báo');
+  await setValue(dialog().querySelector('[data-approval="pin"]'), '2580');
+  await click(dialog().querySelector('[data-confirm="accept"]'));
+  expect(view.calls.find(call => call.path.endsWith('/walkout')).body).toEqual({ branchId: 1, sessionId: 'session', reason: 'Khách đi không báo', approval: { managerId: 7, pin: '2580' } });
+  expect(view.container.querySelector('[data-sw-message]').textContent).toMatch(/thất thu/);
+});
+
+test('bookings: add one for tonight, then seat the guests at a free table', async () => {
+  const { ReservationsPanel, bookingBody } = await import('./ReservationsPanel.jsx');
+  expect(bookingBody({ customerName: ' Chị Lan ', phone: '0901234567', partySize: '3', day: '2026-12-12', time: '19:30', tableId: '2', durationMinutes: '90', note: '' })).toEqual({ customerName: 'Chị Lan', phone: '0901234567', partySize: 3, reservedAt: '2026-12-12T12:30:00.000Z', durationMinutes: 90, tableId: 2, note: '' });
+  const rows = [{ id: 5, customerName: 'Anh Tú', phone: '0907654321', partySize: 2, reservedAt: new Date(Date.now() + 1800000).toISOString(), durationMinutes: 90, tableId: null, tableName: null, status: 'BOOKED', late: false }];
+  const calls = [];
+  const store = { branchId: 1, refresh: vi.fn(async () => {}), actions: { openTable: vi.fn(async () => {}) }, request: vi.fn(async (path, init = {}) => { calls.push({ path, body: init.body }); return path.startsWith('/api/staff/reservations?') ? rows : {}; }) };
+  const onClose = vi.fn();
+  const view = render(<ReservationsPanel store={store} tables={tables} onClose={onClose} />);
+  await act(async () => {});
+  expect(view.container.querySelector('[data-booking-row="5"]').textContent).toMatch(/Anh Tú · 2 khách.*Chưa xếp bàn/);
+  await click(view.container.querySelector('[data-sw="booking-add"]'));
+  const accept = () => dialog().querySelector('[data-confirm="accept"]');
+  await setValue(dialog().querySelector('[data-booking="name"]'), 'Chị Lan');
+  await setValue(dialog().querySelector('[data-booking="phone"]'), '0901234567');
+  await setValue(dialog().querySelector('[data-booking="party"]'), '3');
+  await setValue(dialog().querySelector('[data-booking="table"]'), '2');
+  expect(accept().disabled).toBe(true);
+  await click(dialog().querySelector('[data-adjust="over-capacity"]'));
+  await click(accept());
+  const created = calls.find(call => call.path === '/api/staff/reservations').body;
+  expect([created.customerName, created.partySize, created.tableId, created.allowOverCapacity]).toEqual(['Chị Lan', 3, 2, true]);
+  await click(view.container.querySelector('[data-booking-row="5"] [data-booking-action="seat"]'));
+  expect([...dialog().querySelector('[data-booking="seat-table"]').options].map(o => o.textContent)).toEqual(['Chọn bàn trống', 'Bàn 2 · 2 chỗ']);
+  await setValue(dialog().querySelector('[data-booking="seat-table"]'), '2');
+  await click(dialog().querySelector('[data-confirm="accept"]'));
+  expect(calls.find(call => call.path.endsWith('/5/seat')).body).toEqual({ branchId: 1, tableId: 2, allowOverCapacity: false });
+  expect(onClose).toHaveBeenCalled();
+  expect(store.actions.openTable).toHaveBeenCalledWith(2);
 });

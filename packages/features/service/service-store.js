@@ -25,7 +25,7 @@ export function sessionView(session) {
 }
 
 export function createServiceStore({
-  request, branchId, role, userId, imageBase = '', initialData, toast,
+  request, branchId, role, userId, imageBase = '', initialData, toast, manager = false,
   storage = localStorage, confirm = confirmDialog, showQr = showQrPreview, showVnpay = showVnpayPayment, receipt = openReceipt, bill = showReceipt,
   pollMs = 12000,
 }) {
@@ -188,6 +188,9 @@ export function createServiceStore({
     async open(partySize) {
       if (!Number.isInteger(partySize) || partySize < 1 || partySize > 200) throw Error('Nhập số khách là số nguyên dương.');
       const capacity = state.table.seatingCapacity || 0, tableName = state.table.tableName;
+      const booking = state.table.nextReservation;
+      // Walk-in guests on a table booked within the hour: staff confirm they are not the booked guests.
+      if (booking && Date.parse(booking.reservedAt) - Date.now() < 3600000 && !await confirm({ title: 'Bàn đã có khách đặt', message: `${tableName} có khách đặt lúc ${time(booking.reservedAt)}.`, details: [['Khách đặt', `${booking.customerName} · ${booking.partySize} khách`], ['Khách vào bây giờ', `${partySize} khách`]], confirmLabel: 'Vẫn mở cho khách này', tone: 'warning' })) return;
       let allowOverCapacity = false;
       if (capacity && partySize > capacity) {
         if (!await confirm({ title: 'Kê thêm ghế?', message: `${tableName} có ${capacity} chỗ.`, details: [['Bàn', tableName], ['Số khách', `${partySize} khách`], ['Sức chứa', `${capacity} chỗ`]], confirmLabel: 'Kê thêm ghế', tone: 'warning' })) return;
@@ -195,7 +198,12 @@ export function createServiceStore({
       }
       return mutation(async () => { await post(`/api/staff/tables/${state.table.id}/open`, { partySize, allowOverCapacity }); set({ tab: 'menu' }); }, `Đã mở bàn cho ${partySize} khách.`);
     },
-    cancelItems: (items, reason) => adjust(() => sessionPost('/items/cancel', { items, reason }),
+    seatReservation: id => mutation(async () => {
+      const tableId = state.table.id;
+      await post(`/api/staff/reservations/${id}/seat`, { tableId });
+      set({ tab: 'menu' });
+    }, 'Đã nhận khách đặt bàn.'),
+    cancelItems: (items, reason, approval) => adjust(() => sessionPost('/items/cancel', { items, reason, ...(approval ? { approval } : {}) }),
       result => result.wastedPortions ? `Đã hủy ${result.cancelledPortions} phần, ghi hao hụt ${result.wastedPortions} phần.` : `Đã hủy ${result.cancelledPortions} phần và trả lại nguyên liệu.`),
     moveItems: body => adjust(() => sessionPost('/items/move', body), result => `Đã chuyển ${result.movedPortions} phần sang ${result.toTable.name}.`),
     moveTable(toTableId, allowOverCapacity = false) {
@@ -228,6 +236,11 @@ export function createServiceStore({
     adjustBill: body => adjust(() => sessionPost('/adjustment', body), result => result.adjustment ? 'Đã cập nhật giảm giá và phụ thu.' : 'Đã bỏ giảm giá và phụ thu.'),
     mergeTable: withTableId => adjust(() => sessionPost('/merge', { withTableId }), result => `Đã gộp ${result.other} vào ${result.table}.`),
     detachTable: detachTableId => adjust(() => sessionPost('/detach', { detachTableId }), result => `Đã tách ${result.detached.name}; món của bàn đó vẫn tính vào hóa đơn chung.`),
+    writeOff: (reason, approval) => adjust(async () => {
+      const result = await sessionPost('/walkout', { reason, ...(approval ? { approval } : {}) });
+      set({ table: null, session: null });
+      return result;
+    }, result => `Đã ghi nhận khách bỏ về, thất thu ${money(result.amount)}. Bàn đã trống.`),
     preBill: () => mutation(async () => { const result = await sessionPost('/prebill'); bill({ snapshot: result.snapshot }); }, 'Đã tạo phiếu tạm tính.'),
     confirmOrder: id => mutation(() => post(`/api/staff/orders/${id}/confirm`), 'Đã nhận yêu cầu. Món được chuyển đúng khu vực phục vụ.'),
     reject(id, reason) {
@@ -312,7 +325,7 @@ export function createServiceStore({
     clampTablePage(pages) { if (state.tablePage > pages) set({ tablePage: pages }); },
     clampMenuPage(page) { if (state.menuPage !== page) set({ menuPage: page }); },
   };
-  for (const name of ['openTable', 'back', 'refresh', 'viewQr', 'open', 'confirmOrder', 'reject', 'serve', 'resolveCall', 'send', 'retry', 'close', 'clearCustomer', 'applyPromotion', 'checkout', 'preBill'])
+  for (const name of ['openTable', 'back', 'refresh', 'viewQr', 'open', 'seatReservation', 'confirmOrder', 'reject', 'serve', 'resolveCall', 'send', 'retry', 'close', 'clearCustomer', 'applyPromotion', 'checkout', 'preBill'])
     actions[name] = guarded(actions[name]);
 
   /** Scoped live events: guest calls and orders reach staff as toasts right away. */
@@ -327,7 +340,7 @@ export function createServiceStore({
       'table.session.moved': () => { if (message.tableId === message.fromTableId) toast.info(`${tableName}: khách đã chuyển sang ${message.toTableName || 'bàn khác'}`); },
       'inventory.changed': () => { productsAt = 0; },
     };
-    const quiet = ['customer.verified', 'order.confirmed', 'order.rejected', 'order.served', 'service.resolved', 'order.items.cancelled', 'order.items.moved', 'table.session.updated', 'table.session.merged', 'table.session.detached', 'order.paid'];
+    const quiet = ['reservation.changed', 'customer.verified', 'order.confirmed', 'order.rejected', 'order.served', 'service.resolved', 'order.items.cancelled', 'order.items.moved', 'table.session.updated', 'table.session.merged', 'table.session.detached', 'order.paid'];
     if (!notices[message.action] && !quiet.includes(message.action)) return;
     notices[message.action]?.();
     polling = true;
@@ -365,7 +378,7 @@ export function createServiceStore({
   return {
     subscribe(fn) { subscribers.add(fn); return () => subscribers.delete(fn); },
     getState: () => state,
-    start, retryLoad, handleLiveEvent, actions, mayPay, cashierView, role, imageBase, branchId, request,
+    start, retryLoad, handleLiveEvent, actions, mayPay, cashierView, role, imageBase, branchId, request, isManager: manager || ['ADMIN', 'MANAGER'].includes(role),
     refresh: () => refresh(),
   };
 }

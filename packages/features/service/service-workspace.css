@@ -267,7 +267,7 @@
 @media(max-width:600px){
   .service-workspace .sw-table-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2)}
   .service-workspace .sw-table-controls>.ui-search-field{grid-column:1}
-  .service-workspace .sw-table-controls>.sw-refresh{grid-column:2;grid-row:1;margin:0}
+  .service-workspace .sw-table-controls>.sw-refresh,.service-workspace .sw-table-controls>.sw-table-tools{grid-column:2;grid-row:1;margin:0}
   .service-workspace .sw-table-controls>.ui-chips{grid-column:1/-1}
   .service-workspace .sw-table-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
 }
@@ -382,3 +382,20 @@
 .sw-pay-head{display:grid;grid-template-columns:minmax(92px,1fr) minmax(96px,1.2fr) minmax(96px,1.2fr) var(--control-height);gap:var(--space-2);font-size:var(--fs-small);color:var(--muted)}
 @media(max-width:520px){.sw-pay-head{display:none}.sw-pay-lines [data-pay="tendered"]::placeholder{color:var(--muted)}}
 @media(max-width:520px){.sw-pay-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto}.sw-pay-split input{width:52px}}
+.service-workspace .sw-button.sw-danger{color:var(--danger);border-color:var(--danger)}
+/* Bookings of the day on the service board. */
+.service-workspace .sw-bookings{display:grid;gap:var(--space-3)}
+.service-workspace .sw-bookings-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3)}
+.service-workspace .sw-bookings-head h3{margin:0;flex:1}
+.service-workspace .sw-bookings-head .sw-back{margin:0}
+.service-workspace .sw-bookings-head input{width:auto}
+.service-workspace .sw-booking-list{display:grid;gap:0;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface)}
+.service-workspace .sw-booking-list li{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:var(--space-4);align-items:center;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line)}
+.service-workspace .sw-booking-list li:first-child{border-top:0}
+.service-workspace .sw-booking-time{display:grid;gap:var(--space-1);justify-items:start}
+.service-workspace .sw-booking-time strong{font-size:var(--fs-h2);font-variant-numeric:tabular-nums}
+.service-workspace .sw-booking-info{display:grid;min-width:0}
+.service-workspace .sw-booking-info small{color:var(--muted);overflow-wrap:anywhere}
+.service-workspace .sw-booking-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);justify-content:flex-end}
+@media(max-width:700px){.service-workspace .sw-booking-list li{grid-template-columns:minmax(0,1fr);gap:var(--space-2)}.service-workspace .sw-booking-time{grid-auto-flow:column;justify-content:start;align-items:center;gap:var(--space-3)}.service-workspace .sw-booking-actions{justify-content:flex-start}.service-workspace .sw-booking-actions .sw-button{flex:1 1 40%}}
+.service-workspace .sw-table-tools{display:flex;gap:var(--space-2);margin-left:auto}.service-workspace .sw-table-tools .sw-refresh{margin:0}

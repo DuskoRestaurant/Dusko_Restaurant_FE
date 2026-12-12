@@ -5,12 +5,13 @@ import './receipt-manager.css';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Pager, SearchField, DateRangeField, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { showReceipt } from './receipt.jsx';
+import { openFixPayments, openRefund, receiptSettlement } from './SettlementDialogs.jsx';
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(value || 0);
 const date = value => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' });
 const EMPTY = { q: '', from: '', to: '' };
 
-export function ReceiptManager({ request, branchId, branchName = '' }) {
+export function ReceiptManager({ request, branchId, branchName = '', canAdjust = false, manager = false, onNotice }) {
   const [filters, setFilters] = useState(EMPTY);
   const [form, setForm] = useState(EMPTY);
   const [page, setPage] = useState(1);
@@ -48,6 +49,14 @@ export function ReceiptManager({ request, branchId, branchName = '' }) {
   }
   function reset() { setForm(EMPTY); setDateError(false); setFilters(EMPTY); setPage(1); setReload(n => n + 1); }
 
+  // Paid bills can be refunded or have their money lines fixed; the list reloads afterwards.
+  function actionsFor(receipt) {
+    const settlement = canAdjust ? receiptSettlement(receipt) : null;
+    if (!settlement) return [];
+    const done = message => { onNotice?.(message); setReload(n => n + 1); };
+    const props = { request, branchId, manager, settlement, onDone: done };
+    return [...(settlement.fixable ? [{ id: 'fix', label: 'Sửa phương thức', run: () => openFixPayments(props) }] : []), { id: 'refund', label: 'Hoàn tiền', run: () => openRefund(props) }];
+  }
   const { loading, items, total, pageSize, pages, failed } = result;
   return (
     <div className="rm-manager">
@@ -63,8 +72,8 @@ export function ReceiptManager({ request, branchId, branchName = '' }) {
         {loading || failed ? null : items.length ? (
           <div className="rm-list"><div className="rm-table-head" aria-hidden="true"><span>Hóa đơn / thời gian</span><span>Bàn</span><span>Thu ngân</span><span>Tổng tiền</span><span>Chi tiết</span></div>
             {items.map((receipt, index) => { const bill = receipt.snapshot; return (
-              <button key={receipt.id ?? index} type="button" className="rm-row" data-rm-open={index} onClick={() => { closeReceipt.current?.(); closeReceipt.current = showReceipt(items[index]); }}>
-                <span className="rm-reference"><strong>{bill.code}</strong><small>{date(bill.issuedAt)}</small></span><span className="rm-table">{bill.tableName}</span><span className="rm-staff">{bill.staffName || bill.cashier}</span><span className="rm-amount"><strong>{money(bill.total)}</strong></span><span className="rm-open">Xem chi tiết</span>
+              <button key={receipt.id ?? index} type="button" className="rm-row" data-rm-open={index} onClick={() => { closeReceipt.current?.(); closeReceipt.current = showReceipt(items[index], actionsFor(items[index])); }}>
+                <span className="rm-reference"><strong>{bill.code}</strong><small>{date(bill.issuedAt)}</small></span><span className="rm-table">{bill.tableName}</span><span className="rm-staff">{bill.staffName || bill.cashier}</span><span className="rm-amount"><strong>{money(bill.total)}</strong>{bill.refundedAt ? <small data-rm-refunded="">Đã hoàn tiền</small> : null}</span><span className="rm-open">Xem chi tiết</span>
               </button>
             ); })}
           </div>
