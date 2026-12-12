@@ -40,10 +40,11 @@ export function ReceiptManager({ request, branchId, branchName = '' }) {
 
   const invalid = values => Boolean(values.from && values.to && values.from > values.to);
   const edit = event => { const next = { ...form, [event.target.name]: event.target.value }; setForm(next); if (dateError) setDateError(invalid(next)); };
-  function submit(event) {
-    event.preventDefault();
-    const bad = invalid(form); setDateError(bad); if (bad) return;
-    setFilters({ q: form.q.trim(), from: form.from.trim(), to: form.to.trim() }); setPage(1); setReload(n => n + 1);
+  // Filters apply by themselves: the search after typing pauses, the dates when the range is applied.
+  function apply(next) {
+    setForm(next);
+    const bad = invalid(next); setDateError(bad); if (bad) return;
+    setFilters({ q: next.q.trim(), from: next.from.trim(), to: next.to.trim() }); setPage(1);
   }
   function reset() { setForm(EMPTY); setDateError(false); setFilters(EMPTY); setPage(1); setReload(n => n + 1); }
 
@@ -51,11 +52,11 @@ export function ReceiptManager({ request, branchId, branchName = '' }) {
   return (
     <div className="rm-manager">
       <div className="rm-heading"><div><h2>Quản lý hóa đơn</h2></div><button type="button" data-rm-refresh="" onClick={() => setReload(n => n + 1)}><Icon name="refresh" />Làm mới</button></div>
-      <form className="rm-filters" onSubmit={submit}>
-        <SearchField className="rm-search" label="Tìm hóa đơn" placeholder="Tìm theo mã hóa đơn, tên bàn" name="q" maxLength={100} value={form.q} onChange={value => edit({ target: { name: 'q', value } })} />
-        <DateRangeField label="Khoảng ngày hóa đơn" value={{ from: form.from, to: form.to }} onChange={range => { setForm(current => ({ ...current, ...range })); setDateError(false); }} />
+      <form className="rm-filters" onSubmit={event => event.preventDefault()}>
+        <SearchField className="rm-search" label="Tìm hóa đơn" placeholder="Tìm theo mã hóa đơn, tên bàn" name="q" maxLength={100} value={form.q} onChange={q => apply({ ...form, q })} />
+        <DateRangeField label="Khoảng ngày hóa đơn" value={{ from: form.from, to: form.to }} onChange={range => apply({ ...form, ...range })} />
         <p id="receipt-date-error" className="rm-date-error" role="alert" hidden={!dateError}>{dateError ? 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.' : ''}</p>
-        <button type="submit">Tìm kiếm</button><ClearFiltersButton data-rm-reset="" disabled={!Object.values(form).some(Boolean) && !Object.values(filters).some(Boolean)} onClick={reset} />
+        <ClearFiltersButton data-rm-reset="" disabled={!Object.values(form).some(Boolean) && !Object.values(filters).some(Boolean)} onClick={reset} />
       </form>
       <p data-rm-status="" role="status">{result.status}</p>
       <div data-rm-results="" aria-busy={loading ? 'true' : undefined}>

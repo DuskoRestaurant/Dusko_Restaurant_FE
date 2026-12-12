@@ -67,3 +67,14 @@ test('live expiry keeps stale reads usable and refreshes them; clear(match) drop
   assert.equal(await cache.read('orders', fetcher('o2')), 'o2', 'dropped keys are fetched again');
   assert.equal(calls, 4);
 });
+
+test('a background check that returns the same data is not reported as a change', async () => {
+  let clock = 0; const seen = [];
+  const cache = createReadCache({ now: () => clock, onRefresh: (key, info) => seen.push([key, info.changed]) });
+  cache.prime('tables', [{ id: 1, status: 'EMPTY' }]);
+  clock = 20000; // past ttl: cached value now, check in the background
+  await cache.read('tables', async () => [{ id: 1, status: 'EMPTY' }]); await tick(); await tick();
+  clock = 40000;
+  await cache.read('tables', async () => [{ id: 1, status: 'SERVING' }]); await tick(); await tick();
+  assert.deepEqual(seen, [['tables', false], ['tables', true]]);
+});

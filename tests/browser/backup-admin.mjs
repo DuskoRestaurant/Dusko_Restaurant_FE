@@ -76,7 +76,7 @@ try{
  assert.equal(await page.locator('[data-backup=audit-next]').isDisabled(),true);assert.equal(await page.locator('[data-audit-page]').getAttribute('data-audit-page'),'1');
  assert.equal(await page.locator('[data-backup-filter=auditPageSize]').evaluate(el=>[...el.options].map(o=>o.value).join(',')),'10,20,50');
  await switchTab('archives');await switchTab('activity');assert.equal(await page.locator('.bk-activity [data-backup=audit-next]').evaluate(el=>el.getBoundingClientRect().height),28);
- await page.locator('[data-backup-filter=auditQuery]').fill('Audit 1');
+ await page.locator('[data-backup-filter=auditQuery]').fill('Audit 1');await page.locator('[data-backup-filter=auditQuery]').press('Enter');
  await page.locator('[data-backup-filter=auditOperation]').selectOption('RESTORE');await page.locator('[data-backup-filter=auditState]').selectOption('FAILED');
  assert.equal(await page.locator('.bk-audit-open').count(),1);
  await page.locator('[data-backup-filter=auditQuery]').focus();await page.waitForTimeout(4300);
@@ -97,7 +97,7 @@ try{
  await page.getByRole('button',{name:'Trang đầu',exact:true}).click();assert.match(await page.locator('.bk-pagination').innerText(),/Trang 1 \/ 3/);
  await page.locator('.bk-page-number[data-page="2"]').click();assert.match(await page.locator('.bk-pagination').innerText(),/Trang 2 \/ 3/);
  await page.waitForTimeout(4300);assert.equal(await page.evaluate(()=>document.activeElement?.classList.contains('bk-page-number')&&document.activeElement.dataset.page),'2');
- await page.locator('[data-backup-filter=query]').fill('Tester 8');assert.equal(await page.locator('.bk-row-menu').count(),1);
+ await page.locator('[data-backup-filter=query]').fill('Tester 8');await page.locator('[data-backup-filter=query]').press('Enter');assert.equal(await page.locator('.bk-row-menu').count(),1);
  await page.waitForTimeout(4300);assert.equal(await page.locator('[data-backup-filter=query]').inputValue(),'Tester 8');assert.equal(await page.getByRole('textbox',{name:'Khoảng ngày sao lưu'}).isVisible(),true);
  await page.locator('[data-backup-filter=type]').selectOption('MANUAL');await page.getByRole('heading',{name:'Không có bản sao phù hợp'}).waitFor();
  await page.locator('[data-backup=clear-filters]').click();await selectDateRange(page,'Khoảng ngày sao lưu','2026-11-01','2026-11-01');await page.getByRole('heading',{name:'Không có bản sao phù hợp'}).waitFor();

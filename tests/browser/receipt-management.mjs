@@ -42,9 +42,9 @@ try {
   assert.equal(await page.locator('.sw-tables').isVisible(),false);checks++;
   await page.locator('[data-rm-pager]').getByRole('button',{name:'Trang sau',exact:true}).click();await page.getByText('HD-PAGE-2',{exact:true}).waitFor();assert.equal(await page.locator('[data-rm-pager] [aria-current=page]').innerText(),'2');checks++;
   await page.locator('[data-rm-pager]').getByRole('button',{name:'Trang trước',exact:true}).click();await page.getByText(receipt.snapshot.code,{exact:true}).waitFor();
-  await page.locator('[name=q]').fill('none');await page.getByRole('button',{name:'Tìm kiếm',exact:true}).click();await page.getByRole('heading',{name:'Không có hóa đơn',exact:true}).waitFor();checks++;
+  assert.equal(await page.getByRole('button',{name:'Tìm kiếm',exact:true}).count(),0,'no search button');await page.locator('[name=q]').fill('none');await page.locator('[name=q]').press('Enter');await page.getByRole('heading',{name:'Không có hóa đơn',exact:true}).waitFor();checks++;
   await page.locator('[data-rm-reset]').click();await page.locator('.rm-row').waitFor();
-  await selectDateRange(page,'Khoảng ngày hóa đơn','2026-10-26','2026-10-25');assert.equal(await page.locator('.rm-filters input:not([type=hidden])').count(),2);await page.getByRole('button',{name:'Tìm kiếm',exact:true}).click();await page.locator('.rm-row').waitFor();assert.equal(await page.locator('#receipt-date-error').isVisible(),false);assert.equal(await page.getByRole('textbox',{name:'Khoảng ngày hóa đơn'}).inputValue(),'25/10/2026 – 26/10/2026');checks++;
+  await selectDateRange(page,'Khoảng ngày hóa đơn','2026-10-26','2026-10-25');assert.equal(await page.locator('.rm-filters input:not([type=hidden])').count(),2);await page.locator('.rm-row').waitFor();assert.equal(await page.locator('#receipt-date-error').isVisible(),false);assert.equal(await page.getByRole('textbox',{name:'Khoảng ngày hóa đơn'}).inputValue(),'25/10/2026 – 26/10/2026');checks++;
   await page.locator('[data-rm-reset]').click();await page.locator('.rm-row').waitFor();
   fail=true;await page.locator('[data-rm-refresh]').click();await page.getByText(/Không tải được hóa đơn/).waitFor();fail=false;await page.locator('[data-rm-refresh]').click();await page.locator('.rm-row').waitFor();checks++;
   for(const width of [320,390,768,1440]){

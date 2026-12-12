@@ -134,18 +134,11 @@ const TYPE_OPTIONS = [['PERCENTAGE', 'Giảm %'], ['FIXED', 'Giảm tiền'], ['
 export function PromotionsPage({ engine }) {
   const { state } = engine;
   const filter = engine.promotionFilter();
-  const [draftSearch, setDraftSearch] = useState(filter.search || '');
-  const searchBox = useRef(null), timer = useRef(null);
-  useEffect(() => {
-    // Typing in the search reloads the page; the caret goes back into the box.
-    if (filter.focus && searchBox.current) { const input = searchBox.current.querySelector('input'); input.focus(); input.setSelectionRange(input.value.length, input.value.length); filter.focus = false; }
-    return () => clearTimeout(timer.current);
-  }, [filter]);
   if (state.detailId) return <PromotionDetail engine={engine} />;
   const promos = state.data.promotions || [];
   const running = promos.filter(p => p.isActive).length;
-  const filtered = draftSearch || filter.search || filter.type || filter.isActive;
-  const apply = (patch, focus = false) => { clearTimeout(timer.current); return engine.setPromotionFilter({ ...filter, search: draftSearch.trim(), ...patch, focus }); };
+  const filtered = filter.search || filter.type || filter.isActive;
+  const apply = patch => engine.setPromotionFilter({ ...filter, ...patch });
   const open = id => engine.goTo('promotions', { detailId: id });
   const rows = promos.map(p => ({
     key: p.id, cellClass: [, 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', , 'mod-actions-cell'],
@@ -168,11 +161,11 @@ export function PromotionsPage({ engine }) {
       <MetricCard label="Đã tắt" value={String(promos.length - running)} icon={<Icon name="power" />} layout="badge" tint="rose" />
       <MetricCard label="Tổng tiền đã giảm" value={money(promos.reduce((sum, p) => sum + (Number(p.totalDiscount) || 0), 0))} description={`${promos.reduce((sum, p) => sum + (Number(p.usageCount) || 0), 0)} lượt dùng`} icon={<Icon name="wallet" />} layout="badge" tint="amber" />
     </MetricGrid>
-    <div className="mod-filters catalog-filters" ref={searchBox}>
-      <SearchField id="promo-search" placeholder="Tìm theo mã, tên khuyến mãi" value={draftSearch} onChange={value => { setDraftSearch(value); clearTimeout(timer.current); timer.current = setTimeout(() => apply({ search: value.trim() }, true), 400); }} />
+    <div className="mod-filters catalog-filters">
+      <SearchField id="promo-search" placeholder="Tìm theo mã, tên khuyến mãi" value={filter.search} onChange={value => apply({ search: value.trim() })} />
       <FilterSelect label="Lọc theo loại" id="promo-type" defaultValue={filter.type} onChange={event => apply({ type: event.target.value })}><option value="">Tất cả loại</option>{TYPE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</FilterSelect>
       <FilterSelect label="Lọc theo trạng thái" id="promo-active" defaultValue={filter.isActive} onChange={event => apply({ isActive: event.target.value })}><option value="">Tất cả trạng thái</option><option value="true">Đang chạy</option><option value="false">Đã tắt</option></FilterSelect>
-      <ClearFiltersButton id="promo-clear" disabled={!filtered} onClick={() => { setDraftSearch(''); apply({ search: '', type: '', isActive: '' }); }} />
+      <ClearFiltersButton id="promo-clear" disabled={!filtered} onClick={() => apply({ search: '', type: '', isActive: '' })} />
     </div>
     {promos.length ? <PagedTable compact headers={['Mã', 'Tên', 'Loại', 'Giá trị', 'Đơn tối thiểu', 'Hiệu lực', 'Lượt dùng / Tổng giảm', 'Trạng thái', '']} rows={rows} />
       : <Empty title="Chưa có khuyến mãi" detail={filtered ? 'Không có khuyến mãi khớp bộ lọc.' : 'Tạo khuyến mãi đầu tiên bằng nút ở trên.'} />}

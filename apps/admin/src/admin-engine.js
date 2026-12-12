@@ -72,8 +72,11 @@ const access = roles => !roles || !!state.user && hasRole(state.user,roles);
 function showDataNotice(text = 'Cập nhật để xem thay đổi.', tone = 'info', heading = 'Có dữ liệu mới') {
   if (state.token && ui.isShell()) ui.dataNotice({ text, tone, heading });
 }
+// Pages whose data is re-read and redrawn in place on a change: no banner, no spinner, focus kept.
+const QUIET_PAGES = ['overview', 'orders', 'inventory', 'locations', 'catalog', 'customers', 'tiers'];
 const reads = createReadCache({
-  onRefresh: () => showDataNotice(),
+  // Only real changes count; pages that can refresh in place do so quietly, others offer the notice.
+  onRefresh: (_key, { changed = true } = {}) => { if (!changed) return; if (QUIET_PAGES.includes(state.page)) refreshInPlace(); else showDataNotice(); },
   onError: error => { if (error.status === 401) signOut(); else if (error.status === 403) { invalidateReads(); loadPage(); } else showDataNotice('Nhấn cập nhật để thử lại.', 'danger', 'Chưa cập nhật được dữ liệu'); },
 });
 const pipelineViews = new Map();
@@ -269,8 +272,21 @@ function refreshInPlace(){
       const [data,tables]=await Promise.all([api(`/api/workspace?module=overview&branchId=${branch}`,{cache:'no-store'}),overviewTables(branch,{cache:'no-store'})]);
       if(current()){state.data={...data,tables};ui.update();}
     } else if(page==='orders') await refreshCounterOrders(branch);
+    else if(['inventory','locations','catalog'].includes(page)){
+      const data=await workspaceRead(`/api/workspace?module=${page}&branchId=${branch}${page==='inventory'?`&targetDate=${state.date}`:''}`,page,branch);
+      if(current()){state.data=data;if(page==='locations')state.branches=data.branches;ui.update();}
+    } else if(['customers','tiers'].includes(page)){
+      const data=await customerPageData(page,branch);
+      if(current()){state.data=data;ui.update();}
+    }
   })().catch(()=>{ if(current())showDataNotice('Nhấn cập nhật để thử lại.','danger','Chưa cập nhật được dữ liệu'); }).finally(()=>{quietRefresh=null;});
   return quietRefresh;
+}
+// Promotion filters re-read the list in place, so the search box keeps focus and caret.
+async function refreshPromotions(){
+  const page=state.page,branch=state.branch;
+  try{const data=await customerPageData('promotions',branch);if(state.page===page&&state.branch===branch){state.data=data;ui.update();}}
+  catch(error){if(state.page===page)toast(error.message,'error','Chưa lọc được khuyến mãi');}
 }
 function ordersPage() { showPage('orders'); }
 function updateTakeawayCart(){ if(state.page==='orders') ui.update(); }
@@ -531,7 +547,7 @@ async function start() {
       if(message?.type==='event')notifyLiveEvent(message);
       if(state.page==='kitchen'){if(state.loading)throw Error('busy');await refreshKitchen(true);}
       else if(state.page==='combos'){if(state.loading)throw Error('busy');await liveRefresh?.();}
-      else if(['overview','orders'].includes(state.page))await refreshInPlace();
+      else if(QUIET_PAGES.includes(state.page))await refreshInPlace();
       else showDataNotice();
       revision=message?.revision;
     }, '/api/live', {onEvent:async message=>{
@@ -542,7 +558,7 @@ async function start() {
       notifyLiveEvent(message);
       if(state.page==='kitchen'){if(state.loading)throw Error('busy');await refreshKitchen(true);}
       else if(state.page==='combos'){if(state.loading)throw Error('busy');await liveRefresh?.();}
-      else if(['overview','orders'].includes(state.page))await refreshInPlace();
+      else if(QUIET_PAGES.includes(state.page))await refreshInPlace();
       else showDataNotice();
       revision=message?.revision;
     }});
@@ -557,5 +573,5 @@ return { state, nav, allowedPages, canAdminister: () => canAdminister(state.user
   api, toast, policyProps, addTakeawayItem, removeTakeawayItem, catalogView, update: () => ui.update(), forecast, pipelineView, setLiveRefresh: fn => { liveRefresh = fn; },
   reload: () => loadPage(), backupSetup: () => backupInit, setBackupWorkspace: workspace => { serviceWorkspace = workspace; }, loadPromotionOptions: () => loadPromotionOptions(),
   promotionContext: () => ({ api, branchId: state.branch, formModal }),
-  promotionFilter: () => promotionFilter, setPromotionFilter: filter => { promotionFilter = filter; return loadPage(); } };
+  promotionFilter: () => promotionFilter, setPromotionFilter: filter => { promotionFilter = filter; return refreshPromotions(); } };
 }

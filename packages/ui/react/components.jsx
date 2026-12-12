@@ -1,7 +1,7 @@
 // React versions of the @dusko/ui markup helpers. Each component renders the same
 // classes and data-* attributes as its template-string twin in ../components/,
 // so tokens.css, foundation.css and the feature CSS apply unchanged.
-import { Children, cloneElement, isValidElement, useEffect, useRef } from 'react';
+import { Children, cloneElement, isValidElement, useEffect, useRef, useState } from 'react';
 import { ICON_PATHS } from '../components/module-kit.js';
 import { PAGE_SIZE_OPTIONS, normalizePageSize, numericHeader } from '../components/admin-components.js';
 import { bindRowMenus } from '../components/row-menu.js';
@@ -113,11 +113,34 @@ export function PageSizeSelect({ value, onChange, ...rest }) {
   );
 }
 
-export function SearchField({ id, placeholder = 'Tìm kiếm', label = placeholder, value, onChange, className = '', ...rest }) {
+/** Search runs by itself once typing pauses this long; Enter runs it at once, and clearing the box resets at once. */
+export const SEARCH_DELAY_MS = 2000;
+
+/**
+ * Shared search box. The text the user types lives in the box itself, so a parent re-render or a
+ * slow search never moves the caret or takes focus away; only the user leaves the box. onChange
+ * gets the text after a pause (delay), on Enter, or at once when the box is emptied. A new value
+ * from the parent (for example "Xóa bộ lọc") replaces the text. delay={0} reports every keystroke.
+ */
+export function SearchField({ id, placeholder = 'Tìm kiếm', label = placeholder, value, onChange, className = '', delay = SEARCH_DELAY_MS, onKeyDown, ...rest }) {
+  const outer = value ?? '';
+  const [draft, setDraft] = useState(outer);
+  const sent = useRef(outer), timer = useRef(null), report = useRef(onChange);
+  report.current = onChange;
+  useEffect(() => { if (outer !== sent.current) { sent.current = outer; clearTimeout(timer.current); setDraft(outer); } }, [outer]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const commit = text => { clearTimeout(timer.current); if (text === sent.current) return; sent.current = text; report.current?.(text); };
+  const type = text => {
+    setDraft(text); clearTimeout(timer.current);
+    if (!text || delay <= 0) commit(text);
+    else timer.current = setTimeout(() => commit(text), delay);
+  };
   return (
     <label className={`mod-search ui-search-field${className ? ` ${className}` : ''}`}>
       <span className="ui-sr-only">{label}</span><Icon name="search" />
-      <input id={id} type="search" placeholder={placeholder} value={value} onChange={event => onChange?.(event.target.value)} autoComplete="off" {...rest} />
+      <input id={id} type="search" placeholder={placeholder} value={draft} autoComplete="off" {...rest}
+        onChange={event => type(event.target.value)}
+        onKeyDown={event => { if (event.key === 'Enter' && delay > 0) { event.preventDefault(); commit(event.currentTarget.value); } onKeyDown?.(event); }} />
     </label>
   );
 }

@@ -19,7 +19,7 @@ try{
   await page.locator('[data-category]').nth(3).click();
   await page.waitForFunction(()=>document.querySelectorAll('[data-category]')[3].getAttribute('aria-current')==='true');
   // Search and tag filters.
-  await page.fill('.guest-menu-search input','Lẩu Thái hải sản 2');
+  await page.fill('.guest-menu-search input','Lẩu Thái hải sản 2');await page.press('.guest-menu-search input','Enter');
   assert.equal(await page.locator('.guest-dish').count(),1);
   await page.fill('.guest-menu-search input','');
   await page.click('[data-tag="VEGETARIAN"]');

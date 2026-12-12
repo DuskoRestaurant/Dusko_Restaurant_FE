@@ -92,6 +92,7 @@ test('catalog filters by category and pages, keeping the view for the next visit
   expect(container.querySelector('#catalog-pager [aria-current=page]').textContent).toBe('2');
   expect(viewState).toMatchObject({ category: 'all', page: 2 });
   fireEvent.change(container.querySelector('#catalog-search'), { target: { value: 'bo luc lac' } });
+  fireEvent.keyDown(container.querySelector('#catalog-search'), { key: 'Enter' }); // search runs on Enter or after the typing pause
   expect(container.querySelectorAll('.ma-product')).toHaveLength(1);
 });
 
@@ -103,6 +104,7 @@ test('locations search tables by name without accents and pages the rest', () =>
   expect(container.querySelector('[data-location-count]').textContent).toBe('12 / 12 bàn');
   expect(container.querySelector('[data-location-table] [data-action="qr-view"]').dataset.id).toBe('1');
   fireEvent.change(container.querySelector('[data-location-search]'), { target: { value: 'ban 02' } });
+  fireEvent.keyDown(container.querySelector('[data-location-search]'), { key: 'Enter' });
   expect(visible()).toBe(1);
   fireEvent.change(container.querySelector('[data-location-search]'), { target: { value: '' } });
   fireEvent.change(container.querySelector('[data-location-status]'), { target: { value: 'RESERVED' } });

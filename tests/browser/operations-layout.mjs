@@ -65,11 +65,10 @@ let server;const metrics=[];
 (async()=>{await fs.mkdir(out,{recursive:true});if(process.env.DUSKO_UI_DEPLOYED==='1')url='https://admin.dusko.io.vn/';else{server=await createServer({root:'apps/admin',configFile:'apps/admin/vite.config.js',server:{host:'127.0.0.1',port:0}});await server.listen();url=server.resolvedUrls.local[0];}browser=await chromium.launch({channel:'msedge',headless:true});try{for(const module of ['receipts','catalog','locations','kitchen']){const obj=await contextFor(module);
 if(module==='receipts') {
  const page=obj.page;
- const requests=obj.state.historyRequests.length;
- await selectDateRange(page,'Khoảng ngày hóa đơn','2026-11-21','2026-11-20');
- assert.equal(obj.state.historyRequests.length,requests,'draft calendar does not request data');
+ // Applying the range filters at once (there is no search button any more).
  const response=page.waitForResponse(r=>r.url().includes('/api/receipts/history'));
- await page.locator('.rm-filters [type=submit]').click(); await response;
+ await selectDateRange(page,'Khoảng ngày hóa đơn','2026-11-21','2026-11-20');
+ await response;
  assert.equal(obj.state.historyRequests.at(-1).from,'2026-11-20');
  assert.equal(obj.state.historyRequests.at(-1).to,'2026-11-21');
  for(const width of [390,1440]) {
