@@ -254,3 +254,16 @@ test('bookings: add one for tonight, then seat the guests at a free table', asyn
   expect(onClose).toHaveBeenCalled();
   expect(store.actions.openTable).toHaveBeenCalledWith(2);
 });
+
+test('rejecting a waiting request needs a reason before the button works', async () => {
+  const waiting = { ...session, orders: [{ id: 'wait', status: 'AWAITING_CONFIRMATION', source: 'STAFF_APP', createdAt: new Date().toISOString(), totalAmount: 50000, finalAmount: 50000, items: [{ id: 31, quantity: 1, price: 50000, kdsStatus: 'WAITING', product: product(1, 'Cơm chiên') }], itemVoids: [] }] };
+  const view = workspace('WAITER', { '/reject': { id: 'wait', status: 'CANCELLED' } }, { session: waiting });
+  await act(async () => { fireEvent.click(view.container.querySelector('[data-sw="table"][data-id="1"]')); });
+  await click(view.container.querySelector('[data-sw="show-reject"]'));
+  const reject = () => view.container.querySelector('[data-sw="reject"]');
+  expect(reject().disabled).toBe(true);
+  await setValue(view.container.querySelector('[data-reason="wait"]'), 'Gọi nhầm món');
+  expect(reject().disabled).toBe(false);
+  await click(reject());
+  expect(view.calls.find(call => call.path.endsWith('/wait/reject')).body).toEqual({ branchId: 1, reason: 'Gọi nhầm món' });
+});
