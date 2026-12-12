@@ -6,6 +6,9 @@ import { ICON_PATHS } from '../components/module-kit.js';
 import { PAGE_SIZE_OPTIONS, normalizePageSize, numericHeader } from '../components/admin-components.js';
 import { bindRowMenus } from '../components/row-menu.js';
 import { pageList } from '../components/module-kit.js';
+// The kit's own styles travel with it, so staff and customer apps get styled cards too.
+import '../components/admin-components.css';
+import '../components/shared-controls.css';
 
 const cx = (...values) => values.flat().filter(Boolean).join(' ');
 
@@ -111,7 +114,7 @@ export function PageSizeSelect({ value, onChange, ...rest }) {
 
 export function SearchField({ id, placeholder = 'Tìm kiếm', label = placeholder, value, onChange, ...rest }) {
   return (
-    <label className="mod-search">
+    <label className="mod-search ui-search-field">
       <span className="ui-sr-only">{label}</span><Icon name="search" />
       <input id={id} type="search" placeholder={placeholder} value={value} onChange={event => onChange?.(event.target.value)} autoComplete="off" {...rest} />
     </label>
@@ -169,5 +172,48 @@ export function Pager({ page, pages, total, size, onPage, onSize, sizes = PAGE_S
         <button type="button" {...at(page + 1)} aria-label="Trang sau" disabled={disabled || page >= pages} onClick={() => onPage?.(page + 1)}><Icon name="next" /></button>
       </nav>
     </Frame>
+  );
+}
+
+const TONES = ['neutral', 'primary', 'info', 'success', 'violet', 'warning', 'danger'];
+const tone = value => `ui-tone--${TONES.includes(value) ? value : 'neutral'}`;
+
+/** Status badge in the shared palette (tone: neutral, primary, info, success, warning, danger). */
+export const ToneBadge = ({ tone: value = 'neutral', className = '', children, ...rest }) => <span className={cx('ui-badge', tone(value), className)} {...rest}>{children}</span>;
+
+/**
+ * Underline tabs (the backup page tabs are the reference). items: [{id, label}].
+ * Arrow keys, Home and End move between tabs; extra props per tab via tabProps(id).
+ */
+export function Tabs({ items, value, onChange, label, className = '', idPrefix = 'tab', panelId, tabProps = () => ({}), ...rest }) {
+  const ref = useRef(null);
+  const keys = event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    let index = items.findIndex(item => item.id === value);
+    index = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length;
+    onChange?.(items[index].id);
+    queueMicrotask(() => ref.current?.querySelector('[aria-selected="true"]')?.focus());
+  };
+  return (
+    <div className={cx('ui-tabs', className)} role="tablist" aria-label={label} ref={ref} onKeyDown={keys} {...rest}>
+      {items.map(item => (
+        <button key={item.id} type="button" role="tab" id={`${idPrefix}-${item.id}`} aria-controls={panelId ? (typeof panelId === 'function' ? panelId(item.id) : panelId) : undefined}
+          aria-selected={String(value === item.id)} tabIndex={value === item.id ? 0 : -1} onClick={() => value !== item.id && onChange?.(item.id)} {...tabProps(item.id)}>{item.label}</button>
+      ))}
+    </div>
+  );
+}
+
+/** One-tap filters. items: [{id, label, tone}]; the dot shows the status colour. */
+export function FilterChips({ items, value, onChange, label, className = '', chipProps = () => ({}) }) {
+  return (
+    <div className={cx('ui-chips', className)} role="group" aria-label={label}>
+      {items.map(item => (
+        <button key={item.id} type="button" className={item.tone ? tone(item.tone) : undefined} aria-pressed={String(value === item.id)} onClick={() => onChange?.(item.id)} {...chipProps(item.id)}>
+          {item.tone ? <span className="ui-chip-dot" aria-hidden="true" /> : null}{item.label}
+        </button>
+      ))}
+    </div>
   );
 }

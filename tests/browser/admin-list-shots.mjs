@@ -10,7 +10,7 @@ const out=path.resolve('../output/ui-round2',label);await mkdir(out,{recursive:t
 const now=new Date('2026-12-09T05:00:00Z').getTime();
 const user={id:1,role:'ADMIN',roles:['ADMIN'],fullName:'Quản trị kiểm thử',branchId:1,username:'admin'};
 const branches=Array.from({length:3},(_,i)=>({id:i+1,code:'CN'+(i+1),name:['Dusko Quận 1','Dusko Gò Vấp','Dusko Thủ Đức'][i],address:'120 Nguyễn Văn Bảo, TP. Hồ Chí Minh',phone:'0901234567'}));
-const tables=Array.from({length:12},(_,i)=>({id:i+1,tableName:'Bàn '+String(i+1).padStart(2,'0'),seatingCapacity:4,status:['EMPTY','SERVING','RESERVED'][i%3]}));
+const tables=Array.from({length:12},(_,i)=>({id:i+1,tableName:'Bàn '+String(i+1).padStart(2,'0'),seatingCapacity:4,status:['EMPTY','SERVING','RESERVED'][i%3],...(i%3===1?{partySize:[2,3,4,2][(i-1)/3],sessionOpenedAt:new Date(now-(25+i*9)*60000).toISOString(),billRequested:i===1,serviceRequestCount:i===1||i===4?1:0,unconfirmedOrderCount:i===7?2:0,readyQuantity:i===10?3:0,sessionTotal:[385000,1240000,96000,512000][(i-1)/3]}:{})}));
 const qr=tables.map(t=>({...t,qrToken:{isActive:true,lastUsedAt:new Date(now-1800000).toISOString()}}));
 const categories=['Món chính','Đồ uống','Món khai vị'].map((name,i)=>({id:i+1,code:'NH'+i,name}));
 const names=['Cơm chiên hải sản','Trà đào cam sả','Gỏi ngó sen tôm thịt','Bò lúc lắc khoai tây','Nước ép dưa hấu','Chả giò rế','Lẩu thái chua cay','Cà phê sữa đá','Súp cua trứng bắc thảo'];
@@ -26,7 +26,7 @@ const receipt=i=>({id:'r'+i,snapshot:{code:'HD-20261209-CN01-'+String(i).padStar
 function data(page,u){const p=u.pathname;
  if(p==='/api/auth/profile')return user;
  if(p==='/api/bootstrap')return{user,branches,branchId:1,page,resources:{},revision:1};
- if(p==='/api/workspace'){const m=u.searchParams.get('module');if(m==='locations')return{branches,tables,qr};if(m==='inventory')return{ingredients,plan:null,history};return{categories,products};}
+ if(p==='/api/workspace'){const m=u.searchParams.get('module');if(m==='locations')return{branches,tables,qr};if(m==='inventory')return{ingredients,plan:null,history};if(m==='overview')return{dashboard:{todayRevenue:4250000,totalOrdersCount:17,lowStockCount:3,lowStockItems:ingredients.slice(0,3)},orders:[],batches:[{id:1,status:'SCHEDULED',scheduledTime:new Date(now-75*60000).toISOString()},{id:2,status:'COOKING',scheduledTime:new Date(now-10*60000).toISOString()}]};if(m==='orders')return{orders:[],products,tables};return{categories,products};}
  if(p==='/api/catalog/branches')return branches;if(p==='/api/catalog/products')return products;if(p==='/api/catalog/categories')return categories;
  if(/tables$/.test(p))return tables;
  if(p==='/api/customers')return{items:customers};if(p==='/api/customer-tiers')return tiers;if(p==='/api/promotions')return promotions;

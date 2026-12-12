@@ -261,3 +261,31 @@
 .app-shell #page #fp-threshold-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-4); }
 .app-shell #page #fp-threshold-form .fp-thresholds { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
 @media (max-width: 900px) { .app-shell #page #fp-threshold-form { grid-template-columns: 1fr; } .app-shell #page #fp-threshold-form .fp-thresholds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Round 7 overview: work waiting now (left) and table usage (right). Rows and the usage
+   bar use the shared status palette (shared-controls.css). */
+.app-shell #page .overview-board { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; margin-top: var(--space-4); }
+.app-shell #page .overview-board .panel { margin: 0; }
+.app-shell #page .overview-board .panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.app-shell #page .overview-task-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.app-shell #page .overview-task-list > li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.app-shell #page .overview-task-count { display: grid; place-items: center; height: 44px; border-radius: var(--radius-control); background: var(--tone-soft); color: var(--tone-ink); font-size: var(--fs-h2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.app-shell #page .overview-task-text { display: grid; gap: 2px; min-width: 0; }
+.app-shell #page .overview-task-text > strong { font-size: var(--fs-body); font-weight: 600; color: var(--ink); }
+.app-shell #page .overview-task-text > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-small); color: var(--muted); }
+.app-shell #page .overview-clear { display: flex; align-items: center; gap: var(--space-2); min-height: 64px; padding: var(--space-3); border: 1px dashed var(--line-strong); border-radius: var(--radius-card); color: var(--success); }
+.app-shell #page .overview-clear svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.app-shell #page .overview-clear strong { font-size: var(--fs-body); color: var(--ink); }
+.app-shell #page .overview-mix { display: flex; gap: 2px; height: 12px; margin: 0 0 var(--space-4); overflow: hidden; border-radius: 999px; background: var(--surface-sunken); }
+.app-shell #page .overview-mix > span { min-width: 6px; background: var(--tone-line); }
+.app-shell #page .overview-mix > .ui-tone--neutral { background: var(--line-strong); }
+.app-shell #page .overview-mix-legend { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.app-shell #page .overview-mix-legend > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: 36px; padding: 0 var(--space-1); border-bottom: 1px solid var(--line); font-size: var(--fs-body); }
+.app-shell #page .overview-mix-legend > li:last-child { border-bottom: 0; }
+.app-shell #page .overview-mix-legend b { font-variant-numeric: tabular-nums; }
+.app-shell #page .overview-muted { margin: 0; color: var(--muted); font-size: var(--fs-body); }
+@media (max-width: 1100px) { .app-shell #page .overview-board { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .app-shell #page .overview-task-list > li { grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--space-2); }
+  .app-shell #page .overview-task-count { height: 40px; font-size: var(--fs-lead); }
+}

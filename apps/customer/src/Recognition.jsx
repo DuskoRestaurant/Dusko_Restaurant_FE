@@ -54,7 +54,6 @@ export function Recognition({ token, request, sessionId, store }) {
     <div id="customer-recognition">
       <details className="customer-recognition" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
         <summary>{verified ? 'Thành viên đã được xác nhận' : 'Ưu đãi thành viên · Không bắt buộc'}</summary>
-        <p>Bạn có thể chọn món và gửi yêu cầu mà không cần đăng ký.</p>
         {verified ? <>
           <p>Xin chào <strong>{verified.maskedName}</strong>{` · ${verified.tierName || 'Khách quen'}`}</p>
           {verified.promotions?.length ? <ul>{verified.promotions.map(p => <li key={p.code}>{`${p.name} (${p.code})`}</li>)}</ul> : null}

@@ -191,7 +191,7 @@ export function IngredientPlan({ rows }) {
     {rows.map((row, index) => { const unit = row.ingredient.unit; return (
       <details className="ai-evidence" key={index}><summary>{`Vì sao cần mua ${number(row.suggestedOrderQty)} ${unit} ${row.ingredient.name}?`}</summary>
         <p>{`max(0, ${number(row.grossDemand)} nhu cầu + ${number(row.safetyStock)} tồn an toàn − ${number(row.currentStock)} tồn khả dụng) = ${number(row.suggestedOrderQty)} ${unit}. Tồn khả dụng đã trừ phần giữ cho đơn chưa thanh toán.`}</p>
-        {row.explanation?.sources ? <><ul>{row.explanation.sources.map((item, i) => <li key={i}>{`${item.productName}: ${number(item.portions)} suất × ${number(item.recipeQuantity)} ${unit}/suất ÷ (1 − ${number(item.wasteRate)}) = ${number(item.demand)} ${unit}.`}</li>)}</ul><p>Cộng nhu cầu của các món, làm tròn tổng đến 3 chữ số thập phân trước khi tính lượng mua.</p></>
+        {row.explanation?.sources ? <><ul>{row.explanation.sources.map((item, i) => <li key={i}>{`${item.productName}: ${number(item.portions)} suất × ${number(item.recipeQuantity)} ${unit}/suất ÷ (1 − ${number(item.wasteRate)}) = ${number(item.demand)} ${unit}.`}</li>)}</ul></>
           : <p>Kế hoạch lưu trước đó chưa có phân rã theo món trong phản hồi này; các số trên là số đã lưu, không tính lại từ công thức mới.</p>}
       </details>
     ); })}

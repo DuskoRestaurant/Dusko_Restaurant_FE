@@ -35,7 +35,7 @@ export function createServiceStore({
     phase: initialData ? 'ready' : 'loading', loadError: '',
     tables: initialData?.tables || [], products: initialData?.products || [], table: null, session: null, serviceRequests: [],
     tab: 'confirm', paymentMethod: 'CASH', promotionCode: '', promotions: [], promotionError: '',
-    filter: cashierView ? 'PAY' : 'ALL', search: '', tablePage: 1, menuSearch: '', menuPage: 1, category: 'ALL',
+    filter: 'ALL', search: '', tablePage: 1, menuSearch: '', menuPage: 1, category: 'ALL',
     cart: new Map(), notes: new Map(), busy: false, message: '', bad: false, draft: null,
     lastUpdated: initialData ? new Date() : null, syncError: false, liveConnected: false,
     openingTableId: null, refreshing: false, tabFocus: 0, pageFocus: 0, cartPrices: 0, panelEpoch: 0,

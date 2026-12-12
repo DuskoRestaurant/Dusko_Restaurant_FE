@@ -18,7 +18,7 @@ try{
   const metric=document.querySelector('.ui-metric')?'.ui-metric':'.metric',table=document.querySelector('.ui-table')?'.ui-table':'table';
   // Overview cards use the badge layout (icon badge + label in .ui-metric-head).
   const badge=!!document.querySelector(metric+' .ui-metric-label');
-  return {card:css(metric),label:css(badge?metric+' .ui-metric-label':metric+'>span'),value:css(metric+'>strong'),description:css(metric+'>small'),icon:css(badge?metric+' .ui-metric-icon':metric+'>i'),header:css(table+' th'),cell:css(table+' td'),frame:css('.ui-table-frame,.table-scroll')};
+  return {card:css(metric),label:css(badge?metric+' .ui-metric-label':metric+'>span'),value:css(metric+'>strong'),description:css(metric+'>small'),icon:css(badge?metric+' .ui-metric-icon':metric+'>i'),header:document.querySelector(table+' th')?css(table+' th'):null,cell:document.querySelector(table+' td')?css(table+' td'):null,frame:document.querySelector('.ui-table-frame,.table-scroll')?css('.ui-table-frame,.table-scroll'):null};
  });
  const results=[];
  for(const width of [1440,768,390]){
@@ -26,14 +26,15 @@ try{
   const overview=await measure();results.push({width,...overview});
   if(!process.argv.includes('--capture')){
    const baseline=JSON.parse(await readFile('docs/ui/admin-components-baseline.json','utf8')).find(item=>item.width===width);
-   for(const key of ['card','label','value','description','icon','header','cell'])assert.deepEqual(overview[key],baseline[key],`overview ${key} preserves reference at ${width}`);
+   // Overview has no table since round 7; the shared table is measured on the backup page below.
+   for(const key of ['card','label','value','description','icon'])assert.deepEqual(overview[key],baseline[key],`overview ${key} preserves reference at ${width}`);
    await page.screenshot({path:`docs/ui/shared-overview-${width}.png`,fullPage:true});
    await page.goto(server.resolvedUrls.local[0]+'?page=backups');await page.locator('.ui-metric').first().waitFor();
    // The backup page previews the badge card: white card, 32px tinted icon badge, 14px label, 28px value.
    const badge=await page.evaluate(()=>{const card=document.querySelector('.ui-metric--badge'),icon=card.querySelector('.ui-metric-icon'),label=card.querySelector('.ui-metric-label'),value=card.querySelector('strong');return {background:getComputedStyle(card).backgroundColor,radius:getComputedStyle(card).borderRadius,icon:[icon.getBoundingClientRect().width,icon.getBoundingClientRect().height],label:[getComputedStyle(label).fontSize,getComputedStyle(label).fontWeight],value:getComputedStyle(value).fontSize};});
    assert.deepEqual(badge,{background:'rgb(255, 255, 255)',radius:'12px',icon:[32,32],label:['14px','600'],value:'28px'},`backup badge cards at ${width}`);
    const actual={header:await page.evaluate(()=>getComputedStyle(document.querySelector('.ui-table th')).fontSize),cell:await page.evaluate(()=>getComputedStyle(document.querySelector('.ui-table td')).fontSize)};
-   if(width===1440){assert.equal(actual.header,overview.header.fontSize,'backup header font');assert.equal(actual.cell,overview.cell.fontSize,'backup cell font');}
+   assert.equal(actual.header,baseline.header.fontSize,`shared table header font at ${width}`);assert.equal(actual.cell,baseline.cell.fontSize,`shared table cell font at ${width}`);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   }
  }

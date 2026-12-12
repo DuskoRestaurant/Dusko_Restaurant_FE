@@ -43,7 +43,6 @@ function VnpayPayment({ dispose, payment, href, request, onPaid, handle }) {
       <p className="vnpay-caption">Số tiền cần thanh toán</p>
       <strong className="vnpay-amount">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(payment.amount)}</strong>
       <img width="300" height="300" alt="Mã QR mở trang thanh toán VNPay" src={payment.qrDataUrl} />
-      <p>Quét mã bằng camera điện thoại để mở trang thanh toán.</p>
       <a target="_blank" rel="noopener noreferrer" href={href}>Mở trang thanh toán ↗</a>
       <p className="vnpay-expiry">{`Hết hạn lúc ${new Date(payment.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`}</p>
       <p className="vnpay-status" role="status">{status}</p>

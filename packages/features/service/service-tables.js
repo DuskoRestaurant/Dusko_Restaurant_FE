@@ -1,61 +1,58 @@
+// Table board rules shared by the admin service page and the staff app:
+// one status (label + palette tone) per table, the quick filter chips, and natural order.
 const count = (table, key) => Number(table[key]) || 0;
-export function serviceTableFilters(tables) {
-  const sum = key => tables.reduce((total, table) => total + count(table, key), 0);
+const assistance = table => Math.max(0, count(table, 'serviceRequestCount') - (table.billRequested ? 1 : 0));
+const needsPayment = (table, mayPay) => Boolean(table.billRequested || (mayPay && table.checkoutReady));
+const needsAttention = table => assistance(table) > 0 || count(table, 'unconfirmedOrderCount') > 0 || count(table, 'readyQuantity') > 0;
+
+/** Status shown on the card border and badge. Tones follow the shared palette (shared-controls.css). */
+export function tableStatus(table, mayPay = false) {
+  if (needsPayment(table, mayPay)) return { key: 'pay', label: table.billRequested ? 'Gọi thanh toán' : 'Chờ thanh toán', tone: 'violet' };
+  if (needsAttention(table)) return { key: 'attention', label: 'Cần xử lý', tone: 'warning' };
+  if (table.status === 'SERVING') return { key: 'serving', label: 'Đang phục vụ', tone: 'primary' };
+  if (table.status === 'RESERVED') return { key: 'reserved', label: 'Đặt trước', tone: 'info' };
+  return { key: 'empty', label: 'Trống', tone: 'neutral' };
+}
+
+/** Quick filter chips; the payment chip only for roles that take payment. */
+export function serviceTableFilters(mayPay = false) {
   return [
-    {id:'ALL', label:'Tất cả bàn', count:tables.length},
-    {id:'PAY', label:'Chờ thanh toán', count:tables.filter(t=>t.checkoutReady||t.billRequested).length},
-    {id:'SERVING', label:'Đang phục vụ', count:tables.filter(t=>t.status==='SERVING').length},
-    {id:'CONFIRM', label:'Chờ xác nhận', count:sum('unconfirmedOrderCount')},
-    {id:'READY', label:'Món sẵn sàng', count:sum('readyQuantity')},
-    {id:'CALL', label:'Cần hỗ trợ', count:sum('serviceRequestCount')},
-    {id:'EMPTY', label:'Bàn trống', count:tables.filter(t=>t.status==='EMPTY').length},
-    {id:'RESERVED', label:'Đã đặt trước', count:tables.filter(t=>t.status==='RESERVED').length},
-  ];
+    { id: 'ALL', label: 'Tất cả' },
+    { id: 'ATTENTION', label: 'Cần xử lý', tone: 'warning' },
+    mayPay ? { id: 'PAY', label: 'Chờ thanh toán', tone: 'violet' } : null,
+    { id: 'SERVING', label: 'Đang phục vụ', tone: 'primary' },
+    { id: 'EMPTY', label: 'Trống', tone: 'neutral' },
+    { id: 'RESERVED', label: 'Đặt trước', tone: 'info' },
+  ].filter(Boolean);
 }
-export function filterServiceTables(tables, {search='', filter='ALL',prioritizePayment=false} = {}) {
+
+const naturalTableOrder = (a, b) => a.tableName.localeCompare(b.tableName, 'vi', { numeric: true });
+
+/** Tables matching the search and filter, always in natural name order (Bàn 2 before Bàn 10). */
+export function filterServiceTables(tables, { search = '', filter = 'ALL', mayPay = false } = {}) {
   const query = search.trim().toLocaleLowerCase('vi');
-  const priority = t => Number(prioritizePayment&&Boolean(t.checkoutReady||t.billRequested))*40+Number(count(t,'serviceRequestCount')>0)*20 + Number(count(t,'unconfirmedOrderCount')>0)*10 + Number(count(t,'readyQuantity')>0)*5;
-  return tables.filter(t=>t.tableName.toLocaleLowerCase('vi').includes(query) &&
-    (filter==='ALL' || filter==='PAY'&&Boolean(t.checkoutReady||t.billRequested) || ['SERVING','EMPTY','RESERVED'].includes(filter) && t.status===filter ||
-      filter==='CALL' && count(t,'serviceRequestCount')>0 || filter==='CONFIRM' && count(t,'unconfirmedOrderCount')>0 || filter==='READY' && count(t,'readyQuantity')>0))
-    .sort((a,b)=>priority(b)-priority(a)||a.tableName.localeCompare(b.tableName,'vi',{numeric:true}));
+  const matches = table => filter === 'ALL'
+    || filter === 'PAY' && needsPayment(table, mayPay)
+    || filter === 'ATTENTION' && needsAttention(table)
+    || ['SERVING', 'EMPTY', 'RESERVED'].includes(filter) && table.status === filter;
+  return tables.filter(table => table.tableName.toLocaleLowerCase('vi').includes(query) && matches(table)).sort(naturalTableOrder);
 }
 
-const naturalTableOrder = (a,b) => a.tableName.localeCompare(b.tableName,'vi',{numeric:true});
+/** Minutes since the session opened as "45 phút" / "1 giờ 5 phút"; '' without a session. */
+export function seatedFor(openedAt, now = Date.now()) {
+  const timestamp = Date.parse(openedAt || '');
+  if (!Number.isFinite(timestamp)) return '';
+  const minutes = Math.max(0, Math.floor((now - timestamp) / 60000));
+  return minutes < 60 ? `${minutes} phút` : `${Math.floor(minutes / 60)} giờ${minutes % 60 ? ` ${minutes % 60} phút` : ''}`;
+}
 
-export function groupServiceTables(tables, role='STAFF'){
-  const cashier = ['ADMIN','MANAGER','CASHIER'].includes(role);
-  const groups = cashier
-    ? [
-        {id:'payment',label:'Cần thanh toán',items:[]},
-        {id:'serving',label:'Đang phục vụ',items:[]},
-        {id:'empty',label:'Bàn trống',items:[]},
-        {id:'reserved',label:'Đã đặt trước',items:[]},
-      ]
-    : [
-        {id:'support',label:'Cần hỗ trợ',items:[]},
-        {id:'confirm',label:'Chờ xác nhận',items:[]},
-        {id:'ready',label:'Món sẵn sàng',items:[]},
-        {id:'serving',label:'Đang phục vụ',items:[]},
-        {id:'empty',label:'Bàn trống',items:[]},
-        {id:'reserved',label:'Đã đặt trước',items:[]},
-      ];
-
-  for(const table of tables){
-    let index;
-    if(cashier){
-      index = table.billRequested||table.checkoutReady ? 0 : table.status==='SERVING' ? 1 : table.status==='EMPTY' ? 2 : 3;
-    }else{
-      index = table.serviceRequestCount ? 0
-        : table.unconfirmedOrderCount ? 1
-        : table.readyQuantity ? 2
-        : table.status==='SERVING' ? 3
-        : table.status==='EMPTY' ? 4
-        : 5;
-    }
-    groups[index].items.push(table);
-  }
-
-  groups.forEach(group=>group.items.sort(naturalTableOrder));
-  return groups.filter(group=>group.items.length);
+/** The single most useful next step for a table, or '' when nothing is waiting. */
+export function tableTask(table, mayPay = false) {
+  if (table.billRequested) return 'Khách gọi thanh toán';
+  const parts = [];
+  if (assistance(table)) parts.push(`${assistance(table)} yêu cầu hỗ trợ`);
+  if (count(table, 'unconfirmedOrderCount')) parts.push(`${count(table, 'unconfirmedOrderCount')} đơn chờ xác nhận`);
+  if (count(table, 'readyQuantity')) parts.push(`${count(table, 'readyQuantity')} món sẵn sàng`);
+  if (!parts.length && mayPay && table.checkoutReady) return 'Có thể thanh toán';
+  return parts.join(' · ');
 }

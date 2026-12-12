@@ -212,9 +212,6 @@
 .service-workspace .sw-table,.service-workspace .sw-table.sw-attention{height:auto;min-height:112px;min-width:0;padding:var(--space-3);gap:var(--space-2);border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);box-shadow:none}
 .service-workspace .sw-table:hover:not(:disabled){border-color:var(--primary);background:var(--surface-sunken)}
 .service-workspace .sw-table:focus-visible{outline:1px solid var(--focus-ring);outline-offset:-1px}
-.service-workspace .sw-table-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);width:100%;min-width:0}
-.service-workspace .sw-table-head>strong{min-width:0;font-size:var(--fs-h2);line-height:24px;overflow-wrap:anywhere}
-.service-workspace .sw-table-head>small{flex:none;font-size:var(--fs-meta);color:var(--muted);font-weight:400}
 .service-workspace .sw-table-action{display:block;font-size:var(--fs-lead);line-height:24px;font-weight:600;color:var(--ink)}
 .service-workspace .sw-table-action>b{font-size:var(--fs-h2);font-variant-numeric:tabular-nums}
 .service-workspace .sw-table-action[data-tone=call]{color:var(--warning)}
@@ -235,7 +232,6 @@
 @media(max-width:600px){
   .service-workspace .sw-table-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
   .service-workspace .sw-table,.service-workspace .sw-table.sw-attention{min-height:112px;padding:var(--space-3);gap:var(--space-2)}
-  .service-workspace .sw-table-head{flex-wrap:wrap;gap:0 var(--space-2)}
   .service-workspace .sw-table-controls{display:grid;grid-template-columns:1fr;gap:var(--space-2)}
   .service-workspace .sw-table-controls>label,.service-workspace .sw-table-controls .sw-overview label{width:100%;min-width:0}
   .service-workspace .sw-table-pagination>div{gap:var(--space-2)}
@@ -244,9 +240,6 @@
 
 /* Phone table headers share one action row; guest details stay in the verification dialog. */
 @media(max-width:760px){
- .service-workspace .sw-table-heading>div:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--space-2) var(--space-3);width:100%}
- .service-workspace .sw-table-heading>div:first-child>h2{margin:0}
- .service-workspace .sw-table-heading>div:first-child>p{grid-column:1/-1;margin:0}
  .service-workspace .sw-table-heading .sw-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:var(--space-2);width:100%}
  .service-workspace .sw-customer{margin-bottom:var(--space-4);padding:var(--space-3) 0;gap:var(--space-2)}
  .service-workspace .sw-customer-guest p{display:none}
@@ -255,9 +248,89 @@
  .service-workspace .sw-customer-guest>.sw-button{flex:none}
 }
 
-/* Round 5: on wide screens the table board fills each row instead of stopping at
-   fixed 240px columns; with four or more columns each card stays at or under 241px. */
-.service-workspace .sw-table-grid{align-items:stretch}
-@media(min-width:1100px){.service-workspace .sw-table-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}
-.service-workspace [data-sw="refresh"]{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2)}
-.service-workspace [data-sw="refresh"] svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Round 7 table board: search + status chips on one row, fixed-size cards in natural
+   order, thin status border from the shared palette (shared-controls.css), no paging. */
+.service-workspace .sw-table-controls{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3);margin:0 0 var(--space-4)}
+.service-workspace .sw-table-controls>.ui-search-field{flex:0 1 300px}
+.service-workspace .sw-table-controls>.ui-chips{flex:1 1 auto}
+.service-workspace .sw-table-controls>.sw-refresh{margin-left:auto}
+.service-workspace .sw-refresh,.service-workspace [data-sw="refresh"]{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2)}
+.service-workspace [data-sw="refresh"] svg,.service-workspace .sw-back svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.service-workspace .sw-table-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:var(--space-3);align-items:stretch}
+.service-workspace .sw-table-grid>.sw-table{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:24px 20px 20px 20px;grid-template-areas:"name status" "info info" "total total" "task task";align-items:center;column-gap:var(--space-2);row-gap:var(--space-1);height:var(--sw-table-card-height);min-height:0;min-width:0;padding:var(--space-3);overflow:hidden;text-align:left;border:1px solid var(--tone-line);border-radius:var(--radius-card);background:var(--surface);color:var(--ink);font-weight:400}
+.service-workspace .sw-table-grid>.sw-table.ui-tone--neutral{border-color:var(--line);background:var(--surface-sunken)}
+.service-workspace .sw-table-grid>.sw-table:hover:not(:disabled){background:var(--tone-soft);border-color:var(--tone-line)}
+.service-workspace .sw-table-grid>.sw-table.ui-tone--neutral:hover:not(:disabled){background:var(--surface);border-color:var(--line-strong)}
+.service-workspace .sw-table-grid>.sw-table:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.service-workspace .sw-sync-error{margin:0 0 var(--space-3);padding:var(--space-2) var(--space-3);border:1px solid var(--feedback-warning-line);border-radius:var(--radius-control);background:var(--warning-soft);color:var(--warning);font-size:var(--fs-small)}
+@media(max-width:600px){
+  .service-workspace .sw-table-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2)}
+  .service-workspace .sw-table-controls>.ui-search-field{grid-column:1}
+  .service-workspace .sw-table-controls>.sw-refresh{grid-column:2;grid-row:1;margin:0}
+  .service-workspace .sw-table-controls>.ui-chips{grid-column:1/-1}
+  .service-workspace .sw-table-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+}
+@media(max-width:340px){.service-workspace .sw-table-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Round 7 table detail: plain back link, name + status badge on one row, summary cards,
+   underline tabs, bill as a table next to a compact checkout card. */
+.service-workspace .sw-back{display:inline-flex;align-items:center;gap:var(--space-1);min-height:var(--control-height);margin:0 0 var(--space-2);padding:0 var(--space-1) 0 0;border:0;background:transparent;color:var(--muted);font:inherit;font-size:var(--control-font);font-weight:500;cursor:pointer}
+.service-workspace .sw-back:hover:not(:disabled){color:var(--ink)}
+.service-workspace .sw-title-meta{font-size:var(--fs-small);color:var(--muted)}
+.service-workspace .sw-table-summary.ui-metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3);margin:0 0 var(--space-4);padding:0;border:0;background:transparent}
+.service-workspace .sw-section-tabs{margin:0 0 var(--space-4)}
+.service-workspace .sw-content{padding:0;border:0;background:transparent}
+.service-workspace .sw-bill-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--space-5);align-items:start}
+.service-workspace .sw-bill-orders{grid-column:1;grid-row:1;max-height:none;overflow:visible;padding:0;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface)}
+.service-workspace .sw-bill-table{width:100%;border-collapse:collapse;font-size:var(--fs-small)}
+.service-workspace .sw-bill-table th,.service-workspace .sw-bill-table td{padding:var(--space-2) var(--space-4);border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.service-workspace .sw-bill-table thead th{font-size:var(--fs-small);font-weight:600;color:var(--muted);background:var(--surface-sunken)}
+.service-workspace .sw-bill-table :is(th,td):nth-child(2){width:56px;text-align:right;font-variant-numeric:tabular-nums}
+.service-workspace .sw-bill-table :is(th,td):nth-child(3){width:120px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.service-workspace .sw-bill-table .sw-bill-round th{padding-top:var(--space-3);font-size:var(--fs-meta);font-weight:600;color:var(--muted);text-align:left;width:auto}
+.service-workspace .sw-bill-table td>b{display:block;font-weight:600}
+.service-workspace .sw-bill-table td>small{display:block;color:var(--muted);font-size:var(--fs-meta)}
+.service-workspace .sw-bill-table td>.sw-note{display:block;margin-top:var(--space-1)}
+.service-workspace .sw-bill-discount td{color:var(--success)}
+.service-workspace .sw-bill-table tbody:last-of-type tr:last-child>*{border-bottom:0}
+.service-workspace .sw-bill-orders .sw-history{margin:0;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line)}
+.service-workspace .sw-checkout{grid-column:2;grid-row:1;position:sticky;top:24px;padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface)}
+.service-workspace .sw-bill-sum{display:grid;gap:var(--space-1);margin:0 0 var(--space-2)}
+.service-workspace .sw-bill-sum>div{display:flex;justify-content:space-between;gap:var(--space-3);font-size:var(--fs-small);color:var(--muted)}
+.service-workspace .sw-bill-sum dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
+.service-workspace .sw-checkout .sw-bill-total{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-3);margin:0 0 var(--space-4);padding:var(--space-2) 0 0;border-top:1px solid var(--line)}
+.service-workspace .sw-checkout .sw-bill-total>span{font-size:var(--fs-body);font-weight:600;color:var(--ink)}
+.service-workspace .sw-checkout .sw-bill-total>strong{display:inline;margin:0;font-size:var(--fs-h2);line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.service-workspace .sw-checkout .sw-promotion{margin:0 0 var(--space-4);padding:var(--space-3) 0;border-block:1px solid var(--line)}
+.service-workspace .sw-checkout .sw-promotion label{margin:0 0 var(--space-2)}
+.service-workspace .sw-promotion-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);margin-top:var(--space-2);font-size:var(--fs-small)}
+.service-workspace .sw-promotion-row>p{margin:0}
+.service-workspace .sw-member>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.service-workspace .sw-member>.sw-button:only-child{width:100%}
+@media(max-width:900px){
+  .service-workspace .sw-bill-layout{grid-template-columns:1fr;gap:var(--space-4)}
+  .service-workspace .sw-checkout{grid-column:1;grid-row:1;position:static}
+  .service-workspace .sw-bill-orders{grid-column:1;grid-row:2}
+}
+@media(max-width:600px){
+  .service-workspace .sw-table-summary.ui-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
+  .service-workspace .sw-table-heading .sw-actions{width:100%}
+  .service-workspace .sw-bill-table th,.service-workspace .sw-bill-table td{padding:var(--space-2) var(--space-3)}
+}
+
+/* Fixed slots inside a table card (see TableCard): same position on every card. */
+.service-workspace .sw-table-grid .sw-table-name{grid-area:name;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-lead);line-height:24px;font-weight:600;color:var(--ink)}
+.service-workspace .sw-table-grid .sw-table>.ui-badge{grid-area:status;justify-self:end}
+.service-workspace .sw-table-grid .sw-table-info{grid-area:info;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-small);line-height:20px;color:var(--muted)}
+.service-workspace .sw-table-grid .sw-table-total{grid-area:total;justify-self:start;min-height:20px;font-size:var(--fs-small);line-height:20px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.service-workspace .sw-table-grid .sw-table-task{grid-area:task;align-self:end;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-small);line-height:20px;font-weight:600;color:var(--tone-ink)}
+.service-workspace .sw-table-grid>.sw-table.ui-tone--neutral .sw-table-task,.service-workspace .sw-table-grid>.sw-table.ui-tone--primary .sw-table-task{font-weight:400;color:var(--muted)}
+/* Card height follows the slot rows: 4 rows on desktop, 5 on phones (badge drops under the name
+   so a long status never squeezes the table name). */
+.service-workspace{--sw-table-card-height:124px}
+@media(max-width:600px){
+  .service-workspace{--sw-table-card-height:148px}
+  .service-workspace .sw-table-grid>.sw-table{grid-template-columns:minmax(0,1fr);grid-template-rows:24px 22px 20px 20px 20px;grid-template-areas:"name" "status" "info" "total" "task"}
+  .service-workspace .sw-table-grid .sw-table>.ui-badge{justify-self:start}
+}

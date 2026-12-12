@@ -20,7 +20,6 @@ function QrPreview({ dispose, svg, tableName, branchName, menu }) {
       <h2 id="qr-preview-title">{`QR · ${tableName}`}</h2>
       <p className="qr-preview-branch">{branchName}</p>
       <img className="qr-preview-image" alt="Mã QR gọi món của bàn" src={imageUrl} />
-      <p>Dùng camera điện thoại quét mã để mở thực đơn của bàn.</p>
       <div className="qr-preview-actions">
         <a className="qr-preview-open" target="_blank" rel="noopener" href={menu.href}>Mở thực đơn</a>
         <a className="qr-preview-download" href={imageUrl} download={`QR-${String(tableName).replace(/[^\p{L}\p{N}-]+/gu, '-')}.svg`}>Tải mã QR</a>

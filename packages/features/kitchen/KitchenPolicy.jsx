@@ -15,15 +15,14 @@ function PolicyForm({ policy, busy, onSubmit, onInput, onReload }) {
   return (
     <form className="ks-form" onSubmit={onSubmit} onInput={onInput}>
       <div className="ks-fields">
-        <label>Muốn đủ món trong bao lâu?<input name="target" type="number" required min="5" max="90" defaultValue={policy.targetCompletionMinutes} disabled={off} /><small>Phút từ lúc bếp nhận một lượt gọi.</small></label>
-        <label>Các món nên ra cách nhau bao lâu?<input name="gap" type="number" required min="0" max="30" defaultValue={policy.targetDishGapMinutes} disabled={off} /><small>Phút giữa món đầu và món cuối cùng lượt.</small></label>
+        <label>Thời gian đủ món (phút)<input name="target" type="number" required min="5" max="90" defaultValue={policy.targetCompletionMinutes} disabled={off} /></label>
+        <label>Giãn cách giữa các món (phút)<input name="gap" type="number" required min="0" max="30" defaultValue={policy.targetDishGapMinutes} disabled={off} /></label>
         <label>Ưu tiên khi đông khách<select name="priority" defaultValue={policy.priority} disabled={off}><Options choices={policyOptions.priority} /></select></label>
-        <label>Chế độ<select name="mode" defaultValue={policy.mode} disabled={off}><Options choices={policyOptions.mode} /></select><small>Chạy thử tính lịch để đánh giá. Chế độ đề xuất đưa giờ nấu lên KDS.</small></label>
+        <label>Chế độ<select name="mode" defaultValue={policy.mode} disabled={off}><Options choices={policyOptions.mode} /></select></label>
       </div>
       <fieldset><legend>Số mẻ nấu đồng thời ở mỗi trạm</legend><div className="ks-fields">{Object.entries(kitchenStations).map(([key, label]) =>
         <label key={key}>{label}<input name={key} type="number" required min="0" max="8" defaultValue={policy.stationSlots[key]} disabled={off} /></label>,
-      )}</div><small>Nhập 0 để loại trạm khỏi lập lịch. Nếu trạm đó còn mẻ, bếp dùng thứ tự tiếp nhận. Thời lượng lấy từ thực đơn.</small></fieldset>
-      <p className="ks-help">Nhập mục tiêu phục vụ, khai báo khả năng thực tế của bếp, rồi xem thử lịch trước khi lưu. Khi quá tải, hệ thống báo số lượt có thể trễ.</p>
+      )}</div></fieldset>
       {policy.solverConfigured ? null : <p className="ks-notice">Chi nhánh sẽ dùng thứ tự tiếp nhận khi dịch vụ lập lịch chưa được kết nối.</p>}
       <div className="ks-actions"><button className="btn secondary" type="submit" value="preview" disabled={off}>Xem thử lịch</button><button className="btn primary" type="submit" value="save" disabled={off}>Lưu cấu hình</button><button className="btn secondary" type="button" data-ks-reload="" disabled={off} onClick={onReload}>Tải cấu hình</button></div>
     </form>

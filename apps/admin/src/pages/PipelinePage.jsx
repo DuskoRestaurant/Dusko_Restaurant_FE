@@ -113,7 +113,7 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
   };
 
   return (
-    <div id="fp-root"><div className="fp-pipeline"><header className="page-head"><div><h1>Phân tích mua kèm</h1><p>Tạo bộ dữ liệu hóa đơn, chọn ngưỡng và tìm nhóm món thường được mua cùng (FP-Growth).</p></div></header>
+    <div id="fp-root"><div className="fp-pipeline"><header className="page-head"><div><h1>Phân tích mua kèm</h1></div></header>
       <section className="panel">
         {/* Uncontrolled like before: the dates are read when the form is sent; remounted when they change. */}
         <form id="fp-form" key={`${from}|${to}`} onSubmit={event => { event.preventDefault(); const form = new FormData(event.target); run('refine', { from: form.get('from'), to: form.get('to') }); }}>
@@ -125,7 +125,7 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
       {dataset ? <><div className="fp-summary"><strong>{`${number(totalRows)} hóa đơn`}</strong><strong>{`${number(dataset.columns.length)} cột món`}</strong>{minCount ? <strong>{`Ngưỡng thực tế: ít nhất ${number(minCount)} giỏ`}</strong> : null}</div><p>Bộ dữ liệu: <code>{dataset._id}</code>{` · Ngày bán ${dataset.from} → ${dataset.to} · Bỏ ${number(dataset.emptyOrders)} hóa đơn rỗng`}</p></> : null}
 
       <section className="panel"><h2>Hóa đơn nguồn</h2>{dataset ? <Table headers={['Hóa đơn', 'Nguồn', 'Món × số lượng']} rows={rows.map(r => [r.orderCode || r.orderId, r.origin, r.raw.map((i, k) => <span key={k}>{k ? <br /> : null}{`${names([i.productId])} × ${i.quantity}`}</span>)])} /> : <p>Chưa có dữ liệu.</p>}</section>
-      <section className="panel"><h2>Ma trận mua kèm</h2><p>Mỗi dòng là một hóa đơn, mỗi cột là một mã món. <b>1 = có món</b>, 0 = không có. Kéo ngang để xem các cột.</p>
+      <section className="panel"><h2>Ma trận mua kèm</h2>
         {dataset ? <Table headers={['Hóa đơn', ...dataset.columns.map(c => <>{c.name}<br /><small>{`ID ${c.id}`}</small></>)]} rows={rows.map(r => [r.orderCode || r.orderId, ...r.bits.map(b => <span className={`fp-bit ${b ? 'one' : ''}`}>{b}</span>)])} /> : <p>Chưa có bộ dữ liệu.</p>}
         {dataset ? <div className="fp-pager"><button id="fp-prev" className="btn secondary" disabled={page === 0 || busy} onClick={() => changePage(page - 1)}>Trang trước</button><span>{`Trang ${page + 1}/${totalPages} · ${PAGE_SIZE} hóa đơn/trang cho cả hai bảng`}</span><button id="fp-next" className="btn secondary" disabled={(page + 1) * PAGE_SIZE >= totalRows || busy} onClick={() => changePage(page + 1)}>Trang sau</button></div> : null}
       </section>

@@ -43,10 +43,10 @@ function AccountList({ users, branchName, open, revoke }) {
   }));
   return <>
     <MetricGrid>
-      <MetricCard label="Tổng tài khoản" value={String(users.length)} description="Tất cả vai trò" icon={<Icon name="users" />} layout="badge" tint="teal" />
-      <MetricCard label="Đang hoạt động" value={String(activeCount)} description="Có thể đăng nhập" icon={<Icon name="userCheck" />} layout="badge" tint="green" />
-      <MetricCard label="Đã khóa" value={String(users.length - activeCount)} description="Không thể đăng nhập" icon={<Icon name="ban" />} layout="badge" tint="rose" />
-      <MetricCard label="Quản trị & quản lý" value={String(users.filter(user => ['ADMIN', 'MANAGER'].includes(user.role)).length)} description="Dùng trang quản lý" icon={<Icon name="shield" />} layout="badge" tint="violet" />
+      <MetricCard label="Tổng tài khoản" value={String(users.length)} icon={<Icon name="users" />} layout="badge" tint="teal" />
+      <MetricCard label="Đang hoạt động" value={String(activeCount)} icon={<Icon name="userCheck" />} layout="badge" tint="green" />
+      <MetricCard label="Đã khóa" value={String(users.length - activeCount)} icon={<Icon name="ban" />} layout="badge" tint="rose" />
+      <MetricCard label="Quản trị & quản lý" value={String(users.filter(user => ['ADMIN', 'MANAGER'].includes(user.role)).length)} icon={<Icon name="shield" />} layout="badge" tint="violet" />
     </MetricGrid>
     <div className="mod-filters">
       <SearchField id="account-search" placeholder="Tìm tên đăng nhập hoặc họ tên" value={search} onChange={setSearch} />
@@ -103,7 +103,7 @@ function AccountDetail({ request, branches, userId, signedOut, goTo, users, deta
   const mfaLabel = user?.role !== 'ADMIN' ? ['Không áp dụng', 'neutral'] : self ? ['Đang bật', 'success'] : ['Bắt buộc khi đăng nhập', 'info'];
   const defaultBranch = user?.branchId ?? (!user ? branches[0]?.id : null);
   return <>
-    <div className="page-head"><div><h1>{creating ? 'Thêm tài khoản' : user.fullName}</h1><p>{creating ? 'Tạo tài khoản nhân viên mới và gán chi nhánh.' : `Tài khoản ${user.username}${self ? ' · tài khoản của bạn' : ''}`}</p></div></div>
+    <div className="page-head"><div><h1>{creating ? 'Thêm tài khoản' : user.fullName}</h1>{creating ? null : <p>{`Tài khoản ${user.username}${self ? ' · tài khoản của bạn' : ''}`}</p>}</div></div>
     <p role="status" data-account-status="">{status}</p>
     {creating ? null : <section className="panel mod-detail-card account-summary"><h2>Tóm tắt</h2><DetailList pairs={[
       ['Họ tên', user.fullName], ['Tên đăng nhập', user.username],
@@ -158,7 +158,7 @@ export function Accounts({ request, branches, userId, detailId: rawDetail, goTo,
         : <AccountList users={users} branchName={branchName} open={goTo} revoke={(user, setBusy) => revokeSessions({ request, user, userId, signedOut, setStatus: setListStatus, setBusy })} />;
   if (detailId) return <><button type="button" className="mod-back" data-account-back="" onClick={() => goTo(null)}><Icon name="back" />Quay lại</button><div id="accounts-body">{body}</div></>;
   return <>
-    <div className="page-head"><div><h1>Tài khoản nhân viên</h1><p>Phân quyền, gán chi nhánh và quản lý quyền đăng nhập.</p></div><div className="head-tools"><button className="btn primary" id="new-account" onClick={() => goTo('new')}><span className="btn-icon"><Icon name="plus" /></span>Thêm tài khoản</button></div></div>
+    <div className="page-head"><div><h1>Tài khoản nhân viên</h1></div><div className="head-tools"><button className="btn primary" id="new-account" onClick={() => goTo('new')}><span className="btn-icon"><Icon name="plus" /></span>Thêm tài khoản</button></div></div>
     <p role="status">{listStatus}</p>
     <div id="accounts-body">{body}</div>
   </>;

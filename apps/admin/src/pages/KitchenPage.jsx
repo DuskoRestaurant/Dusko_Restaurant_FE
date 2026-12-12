@@ -62,7 +62,7 @@ function KitchenPanel({ batches = [], status = 'ALL', station = 'ALL', updated, 
         {group.stale ? <Alert tone="warning" title="Mẻ đã chờ hơn 60 phút" className="kitchen-alert">Kiểm tra với nhân viên phục vụ trước khi bắt đầu nấu.</Alert> : null}
         <div className="kitchen-grid">{group.items.map(batch => <Ticket key={batch.id} batch={batch} assignment={assignments.get(batch.id)} />)}</div>
       </section>
-    )) : <div className="kitchen-empty"><h2>{dispatch?.pendingOrders ? 'Đang chờ món được chuyển tới bếp' : 'Không có mẻ trong bộ lọc này'}</h2><p>Món mới tự xuất hiện sau khi nhân viên nhận yêu cầu. Kiểm tra bộ lọc nếu bạn đang tìm một món cụ thể.</p></div>}
+    )) : <div className="kitchen-empty"><h2>{dispatch?.pendingOrders ? 'Đang chờ món được chuyển tới bếp' : 'Không có mẻ trong bộ lọc này'}</h2></div>}
   </>;
 }
 
@@ -75,7 +75,7 @@ function KitchenPolicyPanel({ engine }) {
 export function KitchenPage({ engine }) {
   const { state } = engine;
   return <>
-    <PageTitle heading="Màn hình bếp" text="Mẻ chờ nấu và đang nấu theo trạm, cập nhật trực tiếp." tools={<><Btn label="Toàn màn hình" action="kitchen-fullscreen" kind="secondary" /><Btn label="Làm mới" action="reload" kind="secondary" /></>} />
+    <PageTitle heading="Màn hình bếp" tools={<><Btn label="Toàn màn hình" action="kitchen-fullscreen" kind="secondary" /><Btn label="Làm mới" action="reload" kind="secondary" /></>} />
     <KitchenPolicyPanel engine={engine} />
     {/* Uncontrolled: the engine reads the change event and refreshes the panel. */}
     <div className="kitchen-controls">

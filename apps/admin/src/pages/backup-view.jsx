@@ -79,7 +79,7 @@ function Activity({ b, jobs, view, onFilter }) {
   );
   return (
     <section className="bk-activity" aria-label="Nhật ký hoạt động">
-      <div className="bk-section-head"><div><h2>Nhật ký hoạt động</h2><p>Tác vụ do máy chủ ghi nhận · tối đa 10 tác vụ gần nhất</p></div><div className="bk-inline-actions"><button className="btn secondary" {...b('export-audit', !result.total)}>Xuất CSV</button></div></div>
+      <div className="bk-section-head"><div><h2>Nhật ký hoạt động</h2></div><div className="bk-inline-actions"><button className="btn secondary" {...b('export-audit', !result.total)}>Xuất CSV</button></div></div>
       <div className="bk-audit-filters" role="search" aria-label="Lọc nhật ký">
         <label className="bk-audit-search ui-search"><span className="bk-sr-only">Tìm sự kiện, người thực hiện</span><span className="ui-search__icon" aria-hidden="true">⌕</span><input type="search" data-backup-filter="auditQuery" value={view.auditQuery || ''} onChange={event => onFilter('auditQuery', event.target.value)} placeholder="Tìm sự kiện, người thực hiện…" /></label>
         <label className="bk-audit-select"><span className="bk-sr-only">Loại sự kiện</span><select data-backup-filter="auditOperation" value={view.auditOperation || ''} onChange={event => onFilter('auditOperation', event.target.value)}><option value="">Tất cả sự kiện</option>{Object.entries(auditOperations).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -90,7 +90,6 @@ function Activity({ b, jobs, view, onFilter }) {
       <TableFrame className="bk-table-frame" footer={<Pagination b={b} result={result} prefix="Nhật ký " label="Phân trang nhật ký" filter="auditPageSize" onFilter={onFilter} attr={{ 'data-audit-page': result.page }} previous="audit-previous" next="audit-next" gotoKind="audit-goto" pageLabel="Nhật ký trang " />}>
         <div className="bk-audit-scroll ui-table-scroll"><Table headers={['Thời gian', 'Sự kiện', 'Người thực hiện', 'Kết quả', 'Chi tiết']} className="bk-audit-table">{rows}</Table></div>
       </TableFrame>
-      <p className="bk-muted bk-audit-note">Bộ lọc và CSV chỉ áp dụng cho nhật ký đã tải, không phải toàn bộ lịch sử kiểm toán. Chưa có dữ liệu về IP nguồn, request ID hoặc các lần bị từ chối quyền.</p>
       {selected ? <section className="bk-archive-detail bk-audit-detail" aria-label="Chi tiết sự kiện">
         <div className="bk-section-head"><h3 tabIndex="-1">Chi tiết sự kiện</h3><button className="btn text" {...b('close-audit-detail')}>Đóng</button></div>
         <dl>{[['Mã sự kiện', selected.id], ['Hành động', operation(selected)], ['Người thực hiện', actor(selected)], ['Mã tài khoản', selected.requestedBy ?? 'Chưa ghi nhận'], ['Yêu cầu lúc', dateTime(selected.requestedAt)], ['Cập nhật lúc', dateTime(selected.updatedAt)], ['Hoàn tất lúc', dateTime(selected.completedAt)], ['Kết quả', auditStates[selected.state] || 'Chưa xác định'], ['Mã bản sao', selected.backupId || 'Không áp dụng'], ['Bản an toàn', selected.safetyBackupId || 'Chưa ghi nhận'], ['Thông báo', selected.message || 'Không có thông báo bổ sung']].map(([label, value]) => <Fragment key={label}><dt>{label}</dt><dd>{String(value)}</dd></Fragment>)}</dl>
@@ -99,10 +98,9 @@ function Activity({ b, jobs, view, onFilter }) {
   );
 }
 
-const Card = ({ id, icon, tint, title, description, children }) => <section className="bk-settings-card" aria-labelledby={`bk-settings-${id}`}><header className="bk-settings-card__head"><span className={`bk-settings-badge bk-settings-badge--${tint}`} aria-hidden="true"><BkIcon name={icon} /></span><div><h3 id={`bk-settings-${id}`}>{title}</h3><p>{description}</p></div></header>{children}</section>;
+const Card = ({ id, icon, tint, title, description, children }) => <section className="bk-settings-card" aria-labelledby={`bk-settings-${id}`}><header className="bk-settings-card__head"><span className={`bk-settings-badge bk-settings-badge--${tint}`} aria-hidden="true"><BkIcon name={icon} /></span><div><h3 id={`bk-settings-${id}`}>{title}</h3>{description ? <p>{description}</p> : null}</div></header>{children}</section>;
 const Field = ({ label, help = '', children }) => <div className="bk-field"><label>{label}{children}</label>{help ? <p className="bk-field-help">{help}</p> : null}</div>;
 const Readonly = ({ label, value, help = '' }) => <div className="bk-field"><span className="bk-field-label">{label}</span><output className="bk-readonly">{value}</output>{help ? <p className="bk-field-help">{help}</p> : null}</div>;
-const Expand = ({ id, label, children }) => <details data-backup-detail={id}><summary>{label}</summary>{children}</details>;
 const weekdays = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
 function Settings({ b, data, locked, frequency, schedule, connected, storage, issues, view, onFilter }) {
   const draft = scheduleDraft(schedule, view), enabled = draft.frequency !== 'OFF';
@@ -111,43 +109,36 @@ function Settings({ b, data, locked, frequency, schedule, connected, storage, is
   const input = field => event => onFilter(field, event.target.value);
   return (
     <section className="bk-settings" aria-label="Cấu hình sao lưu">
-      <div className="bk-section-head"><div><h2>Cấu hình sao lưu</h2><p>Lịch trình, nơi lưu và chính sách bảo vệ dữ liệu.</p></div><span className={`bk-badge ${data.availability === 'AVAILABLE' ? 'ui-status--success' : 'ui-status--neutral'}`}>{data.availability === 'AVAILABLE' ? 'Kho máy chủ khả dụng' : 'Kho chưa khả dụng'}</span></div>
+      <div className="bk-section-head"><div><h2>Cấu hình sao lưu</h2></div><span className={`bk-badge ${data.availability === 'AVAILABLE' ? 'ui-status--success' : 'ui-status--neutral'}`}>{data.availability === 'AVAILABLE' ? 'Kho máy chủ khả dụng' : 'Kho chưa khả dụng'}</span></div>
       <Card id="schedule" icon="schedule" tint="teal" title="Lịch sao lưu tự động" description={`Hiện tại: ${frequency}${schedule.nextRunAt ? ' · lần tới ' + dateTime(schedule.nextRunAt) : ''}`}>
-        <label className="bk-switch"><input type="checkbox" role="switch" data-backup-filter="scheduleEnabled" checked={enabled} disabled={locked || undefined} onChange={event => onFilter('scheduleEnabled', event.target.checked)} /><span className="bk-switch__track" aria-hidden="true"></span><span className="bk-switch__text"><strong>Bật sao lưu tự động</strong><small>Máy chủ tự tạo bản sao theo lịch bên dưới.</small></span></label>
+        <label className="bk-switch"><input type="checkbox" role="switch" data-backup-filter="scheduleEnabled" checked={enabled} disabled={locked || undefined} onChange={event => onFilter('scheduleEnabled', event.target.checked)} /><span className="bk-switch__track" aria-hidden="true"></span><span className="bk-switch__text"><strong>Bật sao lưu tự động</strong></span></label>
         <div className="bk-form-grid">
-          <Field label="Tần suất" help="Hằng giờ chạy vào phút đã chọn của mỗi giờ."><select data-backup-filter="scheduleFrequency" disabled={off || undefined} value={draft.frequency} onChange={input('scheduleFrequency')}>{Object.entries(scheduleFrequencies).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
-          <Field label="Ngày trong tuần" help="Chỉ dùng cho lịch hằng tuần."><select data-backup-filter="scheduleWeekday" disabled={!enabled || locked || draft.frequency !== 'WEEKLY' || undefined} value={String(Number(draft.weekday))} onChange={input('scheduleWeekday')}>{weekdays.map((label, i) => <option key={i} value={String(i)}>{label}</option>)}</select></Field>
-          <Field label="Giờ chạy (UTC+7)" help="Từ 0 đến 23, theo giờ Việt Nam."><input type="number" min="0" max="23" step="1" inputMode="numeric" data-backup-filter="scheduleHour" value={String(draft.hour)} disabled={!enabled || locked || draft.frequency === 'HOURLY' || undefined} onChange={input('scheduleHour')} /></Field>
-          <Field label="Phút" help="Từ 0 đến 59."><input type="number" min="0" max="59" step="1" inputMode="numeric" data-backup-filter="scheduleMinute" value={String(draft.minute)} disabled={off || undefined} onChange={input('scheduleMinute')} /></Field>
+          <Field label="Tần suất"><select data-backup-filter="scheduleFrequency" disabled={off || undefined} value={draft.frequency} onChange={input('scheduleFrequency')}>{Object.entries(scheduleFrequencies).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+          <Field label="Ngày trong tuần"><select data-backup-filter="scheduleWeekday" disabled={!enabled || locked || draft.frequency !== 'WEEKLY' || undefined} value={String(Number(draft.weekday))} onChange={input('scheduleWeekday')}>{weekdays.map((label, i) => <option key={i} value={String(i)}>{label}</option>)}</select></Field>
+          <Field label="Giờ chạy (UTC+7)"><input type="number" min="0" max="23" step="1" inputMode="numeric" data-backup-filter="scheduleHour" value={String(draft.hour)} disabled={!enabled || locked || draft.frequency === 'HOURLY' || undefined} onChange={input('scheduleHour')} /></Field>
+          <Field label="Phút"><input type="number" min="0" max="59" step="1" inputMode="numeric" data-backup-filter="scheduleMinute" value={String(draft.minute)} disabled={off || undefined} onChange={input('scheduleMinute')} /></Field>
         </div>
         {draft.problems.length ? <Alert tone="warning" title="Lịch chưa hợp lệ" className="bk-settings-alert" as="div">{draft.problems.join(' ')}</Alert> : null}
         {schedule.lastError ? <Alert tone="danger" title="Lần chạy tự động gần nhất bị lỗi" className="bk-settings-alert" as="div">{schedule.lastError}</Alert> : null}
-        <p className="bk-field-help">Khi máy chủ ngừng hoạt động, lịch quá hạn được chạy một lần khi dịch vụ trở lại. Lưu cấu hình yêu cầu mã Authenticator mới.</p>
         <div className="bk-settings-actions"><span className="bk-settings-state" role="status">{draft.dirty ? 'Có thay đổi chưa lưu' : 'Chưa có thay đổi'}</span><button className="btn secondary bk-settings-cancel" {...b('schedule-reset', !draft.dirty)}>Hủy</button><button className="btn primary bk-settings-save" {...b('schedule', locked || draft.problems.length > 0)}>Lưu cấu hình</button></div>
       </Card>
-      <Card id="storage" icon="disk" tint="blue" title="Lưu trữ và giữ bản" description="Nơi lưu bản sao, chính sách dọn bản cũ và dung lượng máy chủ.">
+      <Card id="storage" icon="disk" tint="blue" title="Lưu trữ và giữ bản">
         <div className="bk-form-grid">
-          <Readonly label="Nơi lưu trữ" value={connected.length ? connected.map(item => item.name || item.label || item.id).join(', ') : 'Chưa kết nối kho'} help="Chưa có đồng bộ ra ngoài máy chủ." />
-          <Readonly label="Chính sách lưu giữ" value="Dọn thủ công" help="Chưa có tự động xóa bản cũ." />
+          <Readonly label="Nơi lưu trữ" value={connected.length ? connected.map(item => item.name || item.label || item.id).join(', ') : 'Chưa kết nối kho'} />
+          <Readonly label="Sao lưu ra ngoài máy chủ" value="Chưa cấu hình" />
+          <Readonly label="Chính sách lưu giữ" value="Dọn thủ công" />
           <Readonly label="Dung lượng máy chủ" value={storage ? `${backupSize(storage.usedBytes)} / ${backupSize(storage.totalBytes)}` : 'Chưa đọc được dung lượng'} help={storage ? `Còn trống ${backupSize(storage.freeBytes)} trên toàn máy chủ.` : ''} />
-          <Readonly label="Kho sao lưu" value={backupBytes} help="Không phải hạn mức riêng dành cho backup." />
-        </div>
-        <div className="bk-settings-details">
-          <Expand id="destinations" label="Xem khả năng lưu trữ"><p>Amazon S3, Google Drive, Dropbox, OneDrive: Chưa cấu hình; module chưa tích hợp gửi backup đến các dịch vụ này.</p></Expand>
-          <Expand id="retention" label="Xem nguyên tắc lưu giữ"><p>Xóa thủ công phải giữ ít nhất một bản khác đã kiểm tra toàn vẹn. Thao tác nằm trong menu của từng bản sao, yêu cầu CONFIRM và mã Authenticator mới.</p></Expand>
-          <Expand id="capacity" label="Xem chi tiết dung lượng"><p>{`Riêng kho backup: ${backupBytes}. Không phải hạn mức riêng dành cho backup.`}</p><p>Ngưỡng trống tối thiểu trước khi chạy là 512 MiB; vượt ngưỡng không bảo đảm đủ chỗ cho lần sao lưu tiếp theo.</p></Expand>
+          <Readonly label="Kho sao lưu" value={backupBytes} />
         </div>
       </Card>
-      <Card id="security" icon="shield" tint="violet" title="Bảo mật và phạm vi" description="Ai được quản trị sao lưu và dữ liệu nào nằm trong bản sao.">
+      <Card id="security" icon="shield" tint="violet" title="Bảo mật và phạm vi">
         <div className="bk-form-grid">
-          <Readonly label="Quyền quản trị" value="ADMIN chính · Xác thực MFA" help="Chỉ ADMIN chính đã xác thực MFA được thao tác." />
-          <Readonly label="Xác nhận thao tác" value="Mã Authenticator mới · CONFIRM" help="Khôi phục và xóa yêu cầu nhập CONFIRM." />
-          <Readonly label="Phạm vi dữ liệu" value="Toàn hệ thống · tất cả chi nhánh" help="Lựa chọn chi nhánh không giới hạn phạm vi backup." />
-          <Readonly label="Thành phần" value="PostgreSQL, MongoDB, uploads local" help="Không gồm source code, .env, khóa vận hành hay ảnh cloud." />
+          <Readonly label="Quyền quản trị" value="ADMIN chính · Xác thực MFA" />
+          <Readonly label="Xác nhận thao tác" value="Mã Authenticator mới · CONFIRM" />
+          <Readonly label="Phạm vi dữ liệu" value="Toàn hệ thống · tất cả chi nhánh" />
+          <Readonly label="Thành phần" value="PostgreSQL, MongoDB, uploads local" />
         </div>
         <div className="bk-settings-details">
-          <Expand id="security" label="Xem chính sách"><p>Chỉ ADMIN chính đã xác thực MFA được quản trị. Thao tác dữ liệu yêu cầu mã Authenticator mới; khôi phục và xóa yêu cầu CONFIRM.</p><p>Khôi phục tạo SAFETY trước, ghi đè dữ liệu và tạm dừng nghiệp vụ. SQL/Mongo xử lý tuần tự; lỗi sau ghi giữ bảo trì để vận hành đối soát. Cần đăng nhập lại bằng tài khoản/MFA của bản nguồn sau restore.</p></Expand>
-          <Expand id="scope" label="Xem thành phần sao lưu"><p>Gồm PostgreSQL schema public, MongoDB ứng dụng/AI và uploads local nếu sử dụng. Không gồm source code, .env, khóa vận hành hay ảnh cloud.</p><p>Không có snapshot đồng thời giữa các database. Lựa chọn chi nhánh bên ngoài không giới hạn phạm vi backup.</p></Expand>
           <details className="bk-protection-notes" data-backup-detail="assurance"><summary>Phạm vi bảo vệ</summary><ul>{issues.map(text => <li key={text}>{text}</li>)}</ul></details>
         </div>
       </Card>
@@ -182,7 +173,7 @@ function Detail({ b, item, data, cap, locked, backups }) {
           <Row label="Đồng nhất giữa CSDL">{item.consistentAcrossDatabases ? 'Có snapshot đồng thời' : 'Không · SQL và MongoDB lấy tuần tự'}</Row>
           <Row label="Khả năng khôi phục">{item.canRestore ? 'Tương thích môi trường hiện tại' : item.restoreReason || 'Chưa xác định'}</Row>
           <Row label="Kiểm tra khôi phục">Chưa có kết quả kiểm tra khôi phục</Row>
-        </dl><p className="bk-detail-note">Khi khôi phục, hệ thống đối chiếu lại toàn bộ checksum trước khi ghi dữ liệu.</p></DetailCard>
+        </dl></DetailCard>
       </div>
       <section className="bk-detail-actions" aria-label="Thao tác với bản sao"><div><h3>Thao tác</h3><p>Khôi phục ghi đè dữ liệu hiện tại của toàn hệ thống, tự tạo bản SAFETY và tạm dừng nghiệp vụ. Mỗi thao tác cần mã Authenticator mới.</p></div><div className="bk-detail-buttons">
         <button className="btn secondary bk-detail-btn" {...b('download', locked, { 'data-archive-id': item.id })}><BkIcon name="download" />Tải xuống</button>
@@ -259,7 +250,7 @@ export function BackupView({ data, view = {}, failed = false, frozen = false, on
           : <><li><Warning b={b} item={warnings[0]} locked={locked} /></li><li><details data-backup-detail="more-warnings"><summary>{`${warnings.length - 1} lưu ý vận hành khác`}</summary><ul>{warnings.slice(1).map((item, index) => <li key={index}><Warning b={b} item={item} locked={locked} /></li>)}</ul></details></li></>}
       </ul></section> : null}
       {!cap.canCreate ? <Alert tone="info" title="Chưa thể tạo bản sao lưu" className="bk-capability" as="div">{cap.reason || 'Chức năng tạo backup chưa được bật trên máy chủ.'}</Alert> : null}
-      {active ? <section className="bk-running" aria-live="polite"><div className="bk-running-head"><div><Badge label={backupStates[active.state] || 'Đang xử lý'} tone={active.stalled ? 'danger' : 'info'} /><strong>{`${operations[active.operation || 'BACKUP']} · ${phases[active.phase] || 'Chuẩn bị'}`}</strong></div><b>{`${progress}%`}</b></div><progress className="bk-meter" max="100" value={progress} aria-label="Tiến độ tác vụ">{`${progress}%`}</progress><small>Tiến độ theo công đoạn · tác vụ tiếp tục chạy khi đóng trang</small>{active.message ? <p className="bk-error">{active.message}</p> : null}</section> : null}
+      {active ? <section className="bk-running" aria-live="polite"><div className="bk-running-head"><div><Badge label={backupStates[active.state] || 'Đang xử lý'} tone={active.stalled ? 'danger' : 'info'} /><strong>{`${operations[active.operation || 'BACKUP']} · ${phases[active.phase] || 'Chuẩn bị'}`}</strong></div><b>{`${progress}%`}</b></div><progress className="bk-meter" max="100" value={progress} aria-label="Tiến độ tác vụ">{`${progress}%`}</progress>{active.message ? <p className="bk-error">{active.message}</p> : null}</section> : null}
       <nav className="bk-tabs" aria-label="Mục quản trị sao lưu">{[['archives', 'Bản sao lưu'], ['activity', 'Nhật ký hoạt động'], ['settings', 'Cấu hình']].map(([id, label]) => <button key={id} {...b(`tab-${id}`)} aria-current={tab === id ? 'page' : undefined}>{label}</button>)}</nav>
       {tab === 'archives' ? archives : tab === 'activity' ? <Activity b={b} jobs={jobs} view={view} onFilter={onFilter} /> : <Settings b={b} data={data} locked={locked} frequency={frequency} schedule={schedule} connected={connected} storage={storage} issues={issues} view={view} onFilter={onFilter} />}
     </div>

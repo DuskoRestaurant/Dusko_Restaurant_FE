@@ -52,12 +52,12 @@ export function CustomersPage({ engine }) {
     };
   });
   return <>
-    <PageTitle heading="Quản lý khách hàng" text="Khách hàng theo chi nhánh. Số điện thoại là định danh chính, chỉ nhân viên xác nhận tại bàn mới kích hoạt ưu đãi." tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
+    <PageTitle heading="Quản lý khách hàng" tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
     <MetricGrid>
-      <MetricCard label="Tổng khách hàng" value={String(items.length)} description="Theo chi nhánh đang chọn" icon={<Icon name="users" />} layout="badge" tint="teal" />
-      <MetricCard label="Đang hoạt động" value={String(active)} description="Có thể nhận ưu đãi" icon={<Icon name="userCheck" />} layout="badge" tint="green" />
-      <MetricCard label="Đã khóa / ngừng" value={String(items.length - active)} description="Không áp dụng ưu đãi" icon={<Icon name="ban" />} layout="badge" tint="rose" />
-      <MetricCard label="Tổng chi tiêu" value={money(items.reduce((sum, c) => sum + (Number(c.totalSpent) || 0), 0))} description="Cộng dồn của các khách trên" icon={<Icon name="wallet" />} layout="badge" tint="blue" />
+      <MetricCard label="Tổng khách hàng" value={String(items.length)} icon={<Icon name="users" />} layout="badge" tint="teal" />
+      <MetricCard label="Đang hoạt động" value={String(active)} icon={<Icon name="userCheck" />} layout="badge" tint="green" />
+      <MetricCard label="Đã khóa / ngừng" value={String(items.length - active)} icon={<Icon name="ban" />} layout="badge" tint="rose" />
+      <MetricCard label="Tổng chi tiêu" value={money(items.reduce((sum, c) => sum + (Number(c.totalSpent) || 0), 0))} icon={<Icon name="wallet" />} layout="badge" tint="blue" />
     </MetricGrid>
     {items.length ? <>
       <div className="mod-filters">
@@ -76,11 +76,11 @@ export function TiersPage({ engine }) {
   const sorted = [...items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const top = sorted.at(-1);
   return <>
-    <PageTitle heading="Quản lý hạng khách hàng" text="Hạng được đánh lại từ chi tiêu, số đơn và lượt thăm của chi nhánh. Mọi ngưỡng đều phải đạt." tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
+    <PageTitle heading="Quản lý hạng khách hàng" tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
     <MetricGrid className="three-metrics">
-      <MetricCard label="Số hạng" value={String(items.length)} description="Đang cấu hình cho chi nhánh" icon={<Icon name="star" />} layout="badge" tint="teal" />
+      <MetricCard label="Số hạng" value={String(items.length)} icon={<Icon name="star" />} layout="badge" tint="teal" />
       <MetricCard label="Hạng cao nhất" value={top?.name || '—'} description={top ? `Từ ${money(top.minSpent)}` : 'Chưa có hạng'} icon={<Icon name="shield" />} layout="badge" tint="violet" />
-      <MetricCard label="Chi tiêu tối thiểu cao nhất" value={money(Math.max(0, ...items.map(t => Number(t.minSpent) || 0)))} description="Ngưỡng để lên hạng cao nhất" icon={<Icon name="wallet" />} layout="badge" tint="amber" />
+      <MetricCard label="Chi tiêu tối thiểu cao nhất" value={money(Math.max(0, ...items.map(t => Number(t.minSpent) || 0)))} icon={<Icon name="wallet" />} layout="badge" tint="amber" />
     </MetricGrid>
     {items.length ? <PagedTable compact headers={['Mã', 'Tên hạng', 'Chi tiêu tối thiểu', 'Số đơn tối thiểu', 'Lượt tối thiểu', 'Thứ tự']} rows={sorted.map(t => ({
       key: t.id ?? t.code, cellClass: [, , 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only'],
@@ -115,7 +115,7 @@ function PromotionDetail({ engine }) {
     <PageTitle heading={`${p.name} · ${p.code}`} text={p.description || 'Không có mô tả.'} tools={<><PromoStatus p={p} /><Btn label="Sửa" action="promo-edit-detail" kind="secondary" onClick={() => editPromotion(engine, p)} /><Btn label={p.isActive ? 'Tắt khuyến mãi' : 'Bật khuyến mãi'} action="promo-toggle-detail" kind={p.isActive ? 'secondary' : 'primary'} onClick={() => togglePromotion(engine, p)} /></>} />
     <MetricGrid className="three-metrics">
       <MetricCard label="Lượt dùng" value={String(p.usageCount ?? 0)} description={p.totalLimit ? `Giới hạn ${p.totalLimit} lượt` : 'Không giới hạn tổng lượt'} icon={<Icon name="tag" />} layout="badge" tint="teal" />
-      <MetricCard label="Tổng tiền đã giảm" value={money(p.totalDiscount)} description="Tính ở máy chủ khi thanh toán" icon={<Icon name="wallet" />} layout="badge" tint="amber" />
+      <MetricCard label="Tổng tiền đã giảm" value={money(p.totalDiscount)} icon={<Icon name="wallet" />} layout="badge" tint="amber" />
       <MetricCard label="Mỗi khách tối đa" value={String(p.perCustomerLimit ?? '∞')} description={p.perCustomerLimit ? 'lượt cho mỗi khách' : 'Không giới hạn'} icon={<Icon name="users" />} layout="badge" tint="blue" />
     </MetricGrid>
     <div className="mod-detail-grid">
@@ -160,11 +160,11 @@ export function PromotionsPage({ engine }) {
     ],
   }));
   return <>
-    <PageTitle heading="Quản lý khuyến mãi" text="Tạo, sửa, bật/tắt và xem thống kê sử dụng. Giảm giá chỉ tính ở máy chủ; trang này không tự tính tiền." tools={<><Btn label="Làm mới" action="reload" kind="secondary" /><Btn label="Tạo khuyến mãi" action="new-promotion" onClick={() => promotionForm({ ...engine.promotionContext(), ...state.data }, null)} /></>} />
+    <PageTitle heading="Quản lý khuyến mãi" tools={<><Btn label="Làm mới" action="reload" kind="secondary" /><Btn label="Tạo khuyến mãi" action="new-promotion" onClick={() => promotionForm({ ...engine.promotionContext(), ...state.data }, null)} /></>} />
     <MetricGrid>
       <MetricCard label="Khuyến mãi" value={String(promos.length)} description={filtered ? 'Theo bộ lọc hiện tại' : 'Tất cả chương trình'} icon={<Icon name="tag" />} layout="badge" tint="teal" />
-      <MetricCard label="Đang chạy" value={String(running)} description="Áp cho đơn mới đủ điều kiện" icon={<Icon name="play" />} layout="badge" tint="green" />
-      <MetricCard label="Đã tắt" value={String(promos.length - running)} description="Không áp cho đơn mới" icon={<Icon name="power" />} layout="badge" tint="rose" />
+      <MetricCard label="Đang chạy" value={String(running)} icon={<Icon name="play" />} layout="badge" tint="green" />
+      <MetricCard label="Đã tắt" value={String(promos.length - running)} icon={<Icon name="power" />} layout="badge" tint="rose" />
       <MetricCard label="Tổng tiền đã giảm" value={money(promos.reduce((sum, p) => sum + (Number(p.totalDiscount) || 0), 0))} description={`${promos.reduce((sum, p) => sum + (Number(p.usageCount) || 0), 0)} lượt dùng`} icon={<Icon name="wallet" />} layout="badge" tint="amber" />
     </MetricGrid>
     <div className="mod-filters catalog-filters" ref={searchBox}>
