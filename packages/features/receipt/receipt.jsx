@@ -30,9 +30,10 @@ function ReceiptPreview({ receipt }) {
 function ReceiptDialog({ dispose, receipt, handle }) {
   const ref = useRef(null);
   handle.dialog = () => ref.current;
+  const preBill = receipt.snapshot?.kind === 'PREBILL';
   return (
-    <ModalDialog dialogRef={ref} className="receipt-dialog" aria-label="Hóa đơn thanh toán" onClose={dispose}>
-      <div className="receipt-actions"><button type="button" data-print="" onClick={() => printReceipt(receipt)}>In hóa đơn</button><button type="button" data-close="" onClick={() => ref.current?.close()}>Đóng</button></div>
+    <ModalDialog dialogRef={ref} className="receipt-dialog" aria-label={preBill ? 'Phiếu tạm tính' : 'Hóa đơn thanh toán'} onClose={dispose}>
+      <div className="receipt-actions"><button type="button" data-print="" onClick={() => printReceipt(receipt)}>{preBill ? 'In phiếu' : 'In hóa đơn'}</button><button type="button" data-close="" onClick={() => ref.current?.close()}>Đóng</button></div>
       <ReceiptPreview receipt={receipt} />
     </ModalDialog>
   );

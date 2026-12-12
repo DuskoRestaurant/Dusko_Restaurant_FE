@@ -9,6 +9,7 @@ import { tableDispatchStatus } from '../kitchen/kitchen-dispatch.js';
 import { serviceMenuPage } from './service-menu.js';
 import { filterServiceTables, seatedFor, serviceTableFilters, tableStatus, tableTask } from './service-tables.js';
 import { money, quantities, sessionView, shortCode, statusText, time } from './service-store.js';
+import { openCancelItems, openMoveItems, openMoveTable, openPartySize } from './AdjustDialogs.jsx';
 
 const Busy = createContext(false);
 
@@ -185,7 +186,9 @@ function PromotionPanel({ store, s, onCustomer }) {
 function BillPanel({ store, s, v, onCustomer }) {
   const { actions, mayPay } = store;
   const waiting = v.waiting.length, remaining = v.unsettled;
-  const cancelled = (s.session.orders || []).filter(order => order.status === 'CANCELLED');
+  const orders = s.session.orders || [];
+  const rejected = orders.filter(order => order.status === 'CANCELLED' && !(order.itemVoids || []).length);
+  const voids = orders.flatMap(order => order.itemVoids || []);
   const gross = v.active.reduce((sum, o) => sum + o.totalAmount, 0), discount = v.active.reduce((sum, o) => sum + (o.discountAmount || 0), 0);
   const closeButton = <SwButton action="close" title="Đóng bàn chưa gọi món" onClick={actions.close}>Đóng bàn</SwButton>;
   const action = waiting || remaining.length
@@ -198,6 +201,7 @@ function BillPanel({ store, s, v, onCustomer }) {
   return (
     <div className="sw-bill-layout">
       <section className="sw-bill-orders" aria-label="Các lượt gọi món đã nhận">
+        {v.active.length ? <div className="sw-bill-tools"><SwButton action="cancel-items" onClick={() => openCancelItems(store)}>Hủy món</SwButton><SwButton action="move-items" onClick={() => openMoveItems(store)}>Chuyển món</SwButton></div> : null}
         {v.active.length ? <table className="sw-bill-table">
           <thead><tr><th scope="col">Món</th><th scope="col">SL</th><th scope="col">Thành tiền</th></tr></thead>
           {v.active.map(order => (
@@ -208,13 +212,15 @@ function BillPanel({ store, s, v, onCustomer }) {
             </tbody>
           ))}
         </table> : <Empty text="Chưa có món đã nhận" />}
-        {cancelled.length ? <details className="sw-history"><summary>{`Yêu cầu đã từ chối (${cancelled.length})`}</summary>{cancelled.map(order => <p key={order.id}>{`Lượt ${time(order.createdAt)}: ${order.note || 'Đã từ chối'}`}</p>)}</details> : null}
+        {voids.length ? <details className="sw-history" data-sw-voids=""><summary>{`Món đã hủy (${quantities(voids)})`}</summary>{voids.map(row => <p key={row.id}>{`${time(row.createdAt)} · ${row.product?.name || 'Món'} × ${row.quantity} · ${row.reason}${row.wasted ? ' · hao hụt' : ''}`}</p>)}</details> : null}
+        {rejected.length ? <details className="sw-history"><summary>{`Yêu cầu đã từ chối (${rejected.length})`}</summary>{rejected.map(order => <p key={order.id}>{`Lượt ${time(order.createdAt)}: ${order.note || 'Đã từ chối'}`}</p>)}</details> : null}
       </section>
       <aside className="sw-checkout" aria-label="Thanh toán của bàn">
         <dl className="sw-bill-sum"><div><dt>Tiền món</dt><dd>{money(gross)}</dd></div>{discount ? <div><dt>Ưu đãi</dt><dd>{`−${money(discount)}`}</dd></div> : null}</dl>
         <div className="sw-bill-total"><span>Tổng thanh toán</span><strong>{money(v.total)}</strong></div>
         {mayPay && v.active.length ? <PromotionPanel store={store} s={s} onCustomer={onCustomer} /> : null}
         {action}
+        {v.active.length ? <SwButton action="prebill" className="sw-button sw-prebill" onClick={actions.preBill}>In tạm tính</SwButton> : null}
       </aside>
     </div>
   );
@@ -232,11 +238,12 @@ function TableView({ store, s }) {
   const blocked = table.status === 'RESERVED' || table.pendingOrderCount;
   const status = s.session ? (tableStatus(table, store.mayPay).key === 'empty' ? { label: 'Đang phục vụ', tone: 'primary' } : tableStatus(table, store.mayPay)) : table.status === 'RESERVED' ? { label: 'Đặt trước', tone: 'info' } : { label: 'Trống', tone: 'neutral' };
   const seated = s.session ? seatedFor(s.session.openedAt || table.sessionOpenedAt) : '';
+  const meta = s.session ? [s.session.partySize ? `${s.session.partySize} khách` : '', seated ? `Đã ngồi ${seated}` : ''].filter(Boolean).join(' · ') : '';
   return <>
     <button type="button" className="sw-back" data-sw="back" disabled={s.busy} onClick={actions.back}><Icon name="back" />Quay lại</button>
     <div className="sw-heading sw-table-heading">
-      <div className="sw-title"><h2>{table.tableName}</h2><ToneBadge tone={status.tone}>{status.label}</ToneBadge>{seated ? <span className="sw-title-meta">{`Đã ngồi ${seated}`}</span> : null}</div>
-      <div className="sw-actions"><SwButton action="view-qr" onClick={actions.viewQr}>Xem QR</SwButton><span data-sw-empty-close="">{mayClose ? <SwButton action="close" title="Đóng bàn chưa gọi món" onClick={actions.close}>Đóng bàn</SwButton> : null}</span><SwButton action="refresh" onClick={actions.refresh}><Icon name="refresh" />{s.refreshing ? 'Đang cập nhật…' : 'Làm mới'}</SwButton></div>
+      <div className="sw-title"><h2>{table.tableName}</h2><ToneBadge tone={status.tone}>{status.label}</ToneBadge>{meta ? <span className="sw-title-meta">{meta}</span> : null}</div>
+      <div className="sw-actions sw-table-actions"><SwButton action="view-qr" onClick={actions.viewQr}>Xem QR</SwButton>{s.session?.status === 'OPEN' ? <><SwButton action="party-size" onClick={() => openPartySize(store)}>Số khách</SwButton><SwButton action="move-table" onClick={() => openMoveTable(store)}>Chuyển bàn</SwButton></> : null}<span data-sw-empty-close="">{mayClose ? <SwButton action="close" title="Đóng bàn chưa gọi món" onClick={actions.close}>Đóng bàn</SwButton> : null}</span><SwButton action="refresh" onClick={actions.refresh}><Icon name="refresh" />{s.refreshing ? 'Đang cập nhật…' : 'Làm mới'}</SwButton></div>
     </div>
     {s.session ? <>
       <div data-sw-calls="">{(s.serviceRequests || []).map(call => <div key={call.id} className="sw-service-call"><div><strong>{call.kind === 'BILL' ? 'Khách yêu cầu thanh toán' : 'Khách cần nhân viên hỗ trợ'}</strong><small>{`Gửi lúc ${time(call.createdAt)}`}</small></div><SwButton action="resolve-call" data-id={call.id} onClick={() => actions.resolveCall(call.id)}>Đã hỗ trợ</SwButton></div>)}</div>
@@ -249,7 +256,7 @@ function TableView({ store, s }) {
       {customerOpen ? <CustomerDialog store={store} table={table} sessionId={s.session.id} onClosed={() => setCustomerOpen(false)} /> : null}
     </> : (
       <div className="sw-empty"><h3>{table.pendingOrderCount ? 'Bàn còn đơn cũ chưa thanh toán' : 'Bàn trống'}</h3><p>{table.pendingOrderCount ? 'Thu ngân cần xử lý đơn cũ trong mục Mang đi và đơn cũ trước khi mở bàn.' : ''}</p>
-        {blocked ? null : <label className="sw-party-size">Số khách thực tế <input data-sw-input="party-size" type="number" min={1} max={table.seatingCapacity || 1} value={party} onChange={event => setParty(event.target.value)} /></label>}
+        {blocked ? null : <label className="sw-party-size">Số khách thực tế <input data-sw-input="party-size" type="number" min={1} max={200} value={party} onChange={event => setParty(event.target.value)} /></label>}
         <SwButton action="open" primary locked={Boolean(blocked)} onClick={() => actions.open(Number(party || 1))}>Mở bàn phục vụ</SwButton>
       </div>
     )}

@@ -3,7 +3,7 @@
 // stay in one plain module, the React components only render it.
 import { watchChanges } from '@dusko/core/live-updates.js';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
-import { openReceipt } from '../receipt/receipt.jsx';
+import { openReceipt, showReceipt } from '../receipt/receipt.jsx';
 import { showVnpayPayment } from './vnpay-payment.jsx';
 import { showQrPreview } from './qr-preview.jsx';
 
@@ -26,7 +26,7 @@ export function sessionView(session) {
 
 export function createServiceStore({
   request, branchId, role, userId, imageBase = '', initialData, toast,
-  storage = localStorage, confirm = confirmDialog, showQr = showQrPreview, showVnpay = showVnpayPayment, receipt = openReceipt,
+  storage = localStorage, confirm = confirmDialog, showQr = showQrPreview, showVnpay = showVnpayPayment, receipt = openReceipt, bill = showReceipt,
   pollMs = 12000,
 }) {
   const cashierView = role === 'CASHIER';
@@ -141,6 +141,23 @@ export function createServiceStore({
     set({ draft: null, cart: new Map(), notes: new Map(), tab: 'ready' });
     return result;
   }
+  /**
+   * Runs a dialog action. The dialog shows a refusal itself and stays open, so the error is
+   * rethrown instead of becoming the workspace message; the view still refreshes either way.
+   */
+  async function adjust(work, message) {
+    if (state.busy) throw Error('Đang xử lý thao tác khác. Thử lại sau giây lát.');
+    set({ busy: true, message: '', bad: false });
+    try {
+      const result = await work();
+      if (!disposed) { showMessage(message(result)); try { await refresh(true); } catch { /* the next poll catches up */ } }
+      return result;
+    } catch (error) {
+      try { await refresh(); } catch { /* keep the last known view */ }
+      throw error;
+    } finally { if (!disposed) set({ busy: false }); }
+  }
+  const sessionPost = (path, body = {}) => post(`/api/staff/tables/${state.table.id}${path}`, { sessionId: state.session.id, ...body });
   /** Runs a click action: errors become the workspace message, like the previous version. */
   const guarded = fn => async (...args) => { if (state.busy) return; try { await fn(...args); } catch (error) { showMessage(error.message, true); } };
 
@@ -168,10 +185,31 @@ export function createServiceStore({
       try { showQr(await request(`/api/catalog/branches/${branchId}/tables/${state.table.id}/qr`)); }
       finally { set({ busy: false }); }
     },
-    open(partySize) {
-      if (!Number.isInteger(partySize) || partySize < 1 || partySize > (state.table.seatingCapacity || partySize)) throw Error(`Nhập số khách từ 1 đến ${state.table.seatingCapacity || 1}.`);
-      return mutation(async () => { await post(`/api/staff/tables/${state.table.id}/open`, { partySize }); set({ tab: 'menu' }); }, `Đã mở bàn cho ${partySize} khách.`);
+    async open(partySize) {
+      if (!Number.isInteger(partySize) || partySize < 1 || partySize > 200) throw Error('Nhập số khách là số nguyên dương.');
+      const capacity = state.table.seatingCapacity || 0, tableName = state.table.tableName;
+      let allowOverCapacity = false;
+      if (capacity && partySize > capacity) {
+        if (!await confirm({ title: 'Kê thêm ghế?', message: `${tableName} có ${capacity} chỗ.`, details: [['Bàn', tableName], ['Số khách', `${partySize} khách`], ['Sức chứa', `${capacity} chỗ`]], confirmLabel: 'Kê thêm ghế', tone: 'warning' })) return;
+        allowOverCapacity = true;
+      }
+      return mutation(async () => { await post(`/api/staff/tables/${state.table.id}/open`, { partySize, allowOverCapacity }); set({ tab: 'menu' }); }, `Đã mở bàn cho ${partySize} khách.`);
     },
+    cancelItems: (items, reason) => adjust(() => sessionPost('/items/cancel', { items, reason }),
+      result => result.wastedPortions ? `Đã hủy ${result.cancelledPortions} phần, ghi hao hụt ${result.wastedPortions} phần.` : `Đã hủy ${result.cancelledPortions} phần và trả lại nguyên liệu.`),
+    moveItems: body => adjust(() => sessionPost('/items/move', body), result => `Đã chuyển ${result.movedPortions} phần sang ${result.toTable.name}.`),
+    moveTable(toTableId, allowOverCapacity = false) {
+      if (state.draft) return Promise.reject(Error('Còn lượt gọi món chưa rõ đã gửi thành công. Kiểm tra hoặc xóa bản nháp trước khi chuyển bàn.'));
+      return adjust(async () => {
+        const result = await sessionPost('/move', { toTableId, allowOverCapacity });
+        clearDraft(state.table.id);
+        set({ tables: await request(`/api/catalog/branches/${branchId}/tables`) });
+        await selectTable(toTableId);
+        return result;
+      }, result => `Đã chuyển khách từ ${result.fromTable.name} sang ${result.toTable.name}.`);
+    },
+    updatePartySize: (partySize, allowOverCapacity = false) => adjust(() => sessionPost('/party-size', { partySize, allowOverCapacity }), result => `Đã cập nhật ${result.partySize} khách.`),
+    preBill: () => mutation(async () => { const result = await sessionPost('/prebill'); bill({ snapshot: result.snapshot }); }, 'Đã tạo phiếu tạm tính.'),
     confirmOrder: id => mutation(() => post(`/api/staff/orders/${id}/confirm`), 'Đã nhận yêu cầu. Món được chuyển đúng khu vực phục vụ.'),
     reject(id, reason) {
       if (!reason.trim()) throw Error('Nhập lý do để khách biết vì sao yêu cầu bị từ chối.');
@@ -255,7 +293,7 @@ export function createServiceStore({
     clampTablePage(pages) { if (state.tablePage > pages) set({ tablePage: pages }); },
     clampMenuPage(page) { if (state.menuPage !== page) set({ menuPage: page }); },
   };
-  for (const name of ['openTable', 'back', 'refresh', 'viewQr', 'open', 'confirmOrder', 'reject', 'serve', 'resolveCall', 'send', 'retry', 'close', 'clearCustomer', 'applyPromotion', 'checkout'])
+  for (const name of ['openTable', 'back', 'refresh', 'viewQr', 'open', 'confirmOrder', 'reject', 'serve', 'resolveCall', 'send', 'retry', 'close', 'clearCustomer', 'applyPromotion', 'checkout', 'preBill'])
     actions[name] = guarded(actions[name]);
 
   /** Scoped live events: guest calls and orders reach staff as toasts right away. */
@@ -267,9 +305,10 @@ export function createServiceStore({
       'order.created': () => toast.info(`${tableName}: khách vừa gửi yêu cầu gọi món`, 'Kiểm tra và xác nhận để chuyển món xuống bếp.'),
       'table.session.opened': () => toast.info(`${tableName}: vừa mở bàn phục vụ`, 'Khách có thể quét QR để gọi món.'),
       'table.session.closed': () => toast.info(`${tableName}: vừa đóng bàn`, 'Phiên phục vụ đã kết thúc.'),
+      'table.session.moved': () => { if (message.tableId === message.fromTableId) toast.info(`${tableName}: khách đã chuyển sang ${message.toTableName || 'bàn khác'}`); },
       'inventory.changed': () => { productsAt = 0; },
     };
-    const quiet = ['customer.verified', 'order.confirmed', 'order.rejected', 'order.served', 'service.resolved'];
+    const quiet = ['customer.verified', 'order.confirmed', 'order.rejected', 'order.served', 'service.resolved', 'order.items.cancelled', 'order.items.moved', 'table.session.updated'];
     if (!notices[message.action] && !quiet.includes(message.action)) return;
     notices[message.action]?.();
     polling = true;
