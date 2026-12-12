@@ -54,7 +54,7 @@ function AccountList({ users, branchName, open, revoke }) {
       <FilterSelect label="Lọc theo trạng thái" id="account-active" value={active} onChange={event => setActive(event.target.value)}><option value="">Tất cả trạng thái</option><option value="true">Hoạt động</option><option value="false">Đã khóa</option></FilterSelect>
       <ClearFiltersButton className="mod-clear" id="account-clear" disabled={!q && !role && !active} onClick={() => { setSearch(''); setRole(''); setActive(''); }} />
     </div>
-    <PagedTable compact scrollClassName="" headers={['Tài khoản', 'Họ tên', 'Vai trò', 'Chi nhánh', 'Trạng thái', '']} rows={rows} resetKey={`${q}|${role}|${active}`} />
+    <PagedTable compact scrollClassName="" headers={['Tài khoản', 'Họ tên', 'Vai trò', 'Chi nhánh', 'Trạng thái', 'Thao tác']} rows={rows} resetKey={`${q}|${role}|${active}`} />
   </>;
 }
 

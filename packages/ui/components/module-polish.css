@@ -179,26 +179,7 @@
 @media (max-width: 600px) { .app-shell #page .ui-table.mod-compact tbody tr { grid-template-columns: minmax(0, 1fr) auto; } .app-shell #page .ui-table.mod-compact tbody tr:has(.mod-actions-cell) { grid-template-columns: minmax(0, 1fr) auto auto; } }
 
 /* Thực đơn: ⋮ menus for dishes and groups, shared footer. */
-.app-shell #page #menu-admin .ma-table-head, .app-shell #page #menu-admin .ma-product { grid-template-columns: minmax(200px, 1fr) 110px 170px 40px; }
-.app-shell #page #menu-admin .ma-product-actions { grid-column: auto; padding-left: 0; justify-self: end; }
-.app-shell #page #menu-admin .ma-group { display: flex; align-items: center; gap: var(--space-1); }
-.app-shell #page #menu-admin .ma-group .ma-group-filter { flex: 1; min-width: 0; }
-.app-shell #page #menu-admin .ma-group-actions { padding: 0; }
-@media (max-width: 1250px) { .app-shell #page #menu-admin .ma-table-head, .app-shell #page #menu-admin .ma-product { grid-template-columns: minmax(160px, 1fr) 95px 140px 40px; } }
-@media (max-width: 850px) { .app-shell #page #menu-admin .ma-product { grid-template-columns: minmax(0, 1fr) auto; } .app-shell #page #menu-admin .ma-group { min-width: 170px; } }
-@media (max-width: 850px) { .app-shell #page #menu-admin .ma-product { position: relative; padding-right: 52px; } .app-shell #page #menu-admin .ma-product-actions { position: absolute; top: 8px; right: 4px; grid-column: auto; padding: 0; margin: 0; } .app-shell #page #menu-admin .ma-product-actions .mod-row-menu summary { width: 44px; height: 44px; } }
 
-/* Thực đơn, round 2: two-line dish rows (name, then group · code · prep), a drawn
-   placeholder instead of "Chưa có ảnh" text, 40px group rows, a real plus icon. */
-.app-shell #page #menu-admin .ma-action { display: inline-flex; align-items: center; gap: 6px; }
-.app-shell #page #menu-admin .ma-action svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.app-shell #page #menu-admin .ma-group { padding: 2px 0; }
-.app-shell #page #menu-admin .ma-group-filter { min-height: 40px; padding: var(--space-2) var(--space-3); }
-.app-shell #page #menu-admin .ma-photo { width: 48px; height: 48px; min-width: 48px; border-radius: var(--radius-control); }
-.app-shell #page #menu-admin .ma-product { min-height: 72px; }
-.app-shell #page #menu-admin .ma-product-name p { margin: 2px 0 0; }
-.app-shell #page #menu-admin .ma-product-status small { margin-top: var(--space-1); }
-@media (max-width: 600px) { .app-shell #page #menu-admin .ma-product-status { padding-left: 60px; } }
 
 /* Chi nhánh & bàn: inline primary QR action + ⋮ menu, shared footer. */
 .app-shell #page .location-table .manage-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
@@ -289,3 +270,12 @@
   .app-shell #page .overview-task-list > li { grid-template-columns: 44px minmax(0, 1fr) auto; gap: var(--space-2); }
   .app-shell #page .overview-task-count { height: 40px; font-size: var(--fs-lead); }
 }
+/* Combo card (round 8): two facts, price, saving, actions. */
+.app-shell #page .combo-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: var(--space-1) 0; }
+.app-shell #page .combo-facts > div { display: grid; gap: 2px; }
+.app-shell #page .combo-facts dt { font-size: var(--fs-small); color: var(--muted); }
+.app-shell #page .combo-facts dd { margin: 0; font-size: var(--fs-body); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.app-shell #page .combo-card .combo-price { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-3); }
+.app-shell #page .combo-card .combo-saving { min-height: 20px; color: var(--success); font-weight: 600; }
+.app-shell #page .combo-card .combo-saving.is-error { color: var(--danger); }
+.app-shell #page .combo-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

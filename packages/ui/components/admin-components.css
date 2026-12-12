@@ -55,8 +55,6 @@
 /* Pagination controls are compact on desktop: 32px rows-per-page select and
    32x32 page buttons at 13px. Phones keep the 44px touch target via tokens. */
 .ui-page-size { width: 64px; min-width: 64px; height: var(--pager-size); min-height: var(--pager-size); padding: 0 var(--space-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: var(--pager-font); }
-#menu-admin .ma-pagination-meta, #menu-admin .ma-pagination-meta label { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-#menu-admin .ma-pagination .ma-action[data-menu-page] { width: var(--pager-size); min-width: var(--pager-size); height: var(--pager-size); min-height: var(--pager-size); padding: 0; font-size: var(--pager-font); }
 
 /* Badge summary card: white card, a tinted icon badge beside a 14px label,
    28px value and a 12px caption. */

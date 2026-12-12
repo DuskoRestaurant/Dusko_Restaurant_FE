@@ -1,31 +1,31 @@
 // Giá và ưu đãi combo: set a price below the item total, approve to show the combo to customers.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { money } from '@dusko/core/api.js';
+import { money, number } from '@dusko/core/api.js';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
 import { Icon, MetricCard, MetricGrid, StatusBadge } from '@dusko/ui/react/components.jsx';
-import { RuleEvidence } from './ai.jsx';
 
 const live = c => c.approved && Number.isSafeInteger(c.price) && c.price > 0 && c.price < c.total;
 const validPrice = (price, combo) => Number.isSafeInteger(price) && price > 0 && price < combo.total;
 
+// One card = one decision: the dishes, what they cost apart, how often they sell together,
+// the combo price and the saving. No method notes; the user manual explains how combos are found.
 function ComboCard({ combo: c, onSave, onDirty }) {
   const [price, setPrice] = useState(c.price ?? '');
   const value = Number(price);
-  const saving = price === (c.price ?? '') ? (c.price ? `Khách tiết kiệm ${money(c.total - c.price)}` : 'Nhập giá để xem mức giảm')
-    : validPrice(value, c) ? `Khách tiết kiệm ${money(c.total - value)}` : 'Giá combo phải lớn hơn 0 và thấp hơn tổng giá lẻ';
+  const entered = price !== '' && price !== null;
+  const saving = !entered ? '' : validPrice(value, c) ? `Khách tiết kiệm ${money(c.total - value)}` : 'Giá combo phải lớn hơn 0 và thấp hơn tổng giá lẻ';
+  const together = c.explanation?.rule?.confidence;
   return (
     <section className="panel combo-card" data-combo-card={c.id}>
-      <div className="combo-card-head"><h2>{c.items.map(i => i.name).join(' + ')}</h2>{live(c) ? <StatusBadge tone="success">Đang hiển thị</StatusBadge> : <StatusBadge tone="warning">Chờ duyệt</StatusBadge>}</div>
-      <p>Tổng giá lẻ: <strong>{money(c.total)}</strong> · Mỗi món 1 suất</p>
-      <details className="ai-evidence"><summary>Vì sao đề xuất nhóm món này?</summary>
-        {c.explanation ? <><p>{`Đơn đã thanh toán, tạo từ ${c.explanation.from} đến ${c.explanation.to} (UTC+7). A: ${c.explanation.rule.antecedents.join(' + ')}; B: ${c.explanation.rule.consequents.join(' + ')}.`}</p><RuleEvidence rule={c.explanation.rule} /></>
-          : <p>Combo đã lưu không có căn cứ từ bộ dữ liệu hiện tại; không coi tỷ lệ cũ là thống kê mới.</p>}
-      </details>
-      <label>Giá combo (đ)<input type="number" data-price="" min="1" max={c.total - 1} step="1" value={price} placeholder="Nhập giá ưu đãi" onChange={event => { onDirty(); setPrice(event.target.value); }} /></label>
-      <p data-saving="">{saving}</p>
-      <p>{live(c) ? 'Đang hiển thị cho khách' : 'Chưa hiển thị · cần giá ưu đãi hợp lệ và duyệt combo'}</p>
-      <div className="combo-actions"><button className="btn primary" data-key={c.id} data-approve="true" onClick={event => onSave(event.currentTarget, c.id, true, value)}>{c.approved ? 'Lưu giá combo' : 'Duyệt và áp dụng giá'}</button>
-      {c.approved ? <button className="btn secondary" data-key={c.id} data-approve="false" onClick={event => onSave(event.currentTarget, c.id, false)}>Ngừng hiển thị</button> : null}</div>
+      <div className="combo-card-head"><h2>{c.items.map(i => i.name).join(' + ')}</h2>{live(c) ? <StatusBadge tone="success">Đang bán</StatusBadge> : <StatusBadge tone="warning">Chờ duyệt</StatusBadge>}</div>
+      <dl className="combo-facts">
+        <div><dt>Giá lẻ</dt><dd>{money(c.total)}</dd></div>
+        <div><dt>Mua cùng nhau</dt><dd>{Number.isFinite(together) ? `${number(together * 100)}% đơn` : '—'}</dd></div>
+      </dl>
+      <label className="combo-price"><span>Giá combo</span><input type="number" data-price="" min="1" max={c.total - 1} step="1" value={price} placeholder="Nhập giá" onChange={event => { onDirty(); setPrice(event.target.value); }} /></label>
+      <p data-saving="" className={entered && !validPrice(value, c) ? 'combo-saving is-error' : 'combo-saving'}>{saving}</p>
+      <div className="combo-actions"><button className="btn primary" data-key={c.id} data-approve="true" onClick={event => onSave(event.currentTarget, c.id, true, value)}>{c.approved ? 'Lưu giá' : 'Duyệt và bán'}</button>
+      {c.approved ? <button className="btn secondary" data-key={c.id} data-approve="false" onClick={event => onSave(event.currentTarget, c.id, false)}>Ngừng bán</button> : null}</div>
     </section>
   );
 }
@@ -76,7 +76,7 @@ export function ComboApproval({ request, branchId, registerLiveRefresh }) {
       <div className="page-head"><div><h1>Giá và ưu đãi combo</h1></div></div>
       <MetricGrid className="three-metrics">
         <MetricCard label="Đề xuất combo" value={String(combos.length)} icon={<Icon name="tag" />} layout="badge" tint="teal" />
-        <MetricCard label="Đang hiển thị" value={String(combos.filter(live).length)} icon={<Icon name="eye" />} layout="badge" tint="green" />
+        <MetricCard label="Đang bán" value={String(combos.filter(live).length)} icon={<Icon name="eye" />} layout="badge" tint="green" />
         <MetricCard label="Chờ duyệt" value={String(combos.filter(c => !live(c)).length)} icon={<Icon name="alert" />} layout="badge" tint="amber" />
       </MetricGrid>
       <p role="status" className="combo-status">{status}</p>

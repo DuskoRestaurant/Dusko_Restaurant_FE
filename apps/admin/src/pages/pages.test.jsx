@@ -72,11 +72,11 @@ const catalogProducts = Array.from({ length: 28 }, (_, i) => ({ id: i + 1, code:
 
 test('category deletion is admin-only and untrusted catalog labels are escaped', () => {
   const input = { categories: [{ id: 1, name: '<script>bad</script>' }], products: catalogProducts, admin: false, chef: false };
-  const viewer = render(<MenuCatalog {...input} />);
+  const viewer = render(<MenuCatalog {...input} viewState={{ tab: 'groups' }} />);
   expect(viewer.container.querySelector('[data-action="delete-category"]')).toBeNull();
   expect(viewer.container.innerHTML).not.toContain('<script>bad');
   viewer.unmount();
-  const admin = render(<MenuCatalog {...input} admin />);
+  const admin = render(<MenuCatalog {...input} admin viewState={{ tab: 'groups' }} />);
   expect(admin.container.querySelector('[data-action="delete-category"]').dataset.id).toBe('1');
 });
 
@@ -84,10 +84,12 @@ test('catalog filters by category and pages, keeping the view for the next visit
   const viewState = {};
   const { container } = render(<MenuCatalog categories={[{ id: 1, name: 'Món chính' }, { id: 2, name: 'Đồ uống' }]} products={catalogProducts} admin chef viewState={viewState} />);
   expect(container.querySelector('#catalog-pager [data-pager-total]').textContent).toBe('Tổng: 28 dòng');
+  // A group in the "Nhóm món" tab opens the dish list filtered to that group.
+  fireEvent.click(container.querySelector('#catalog-tab-groups'));
   fireEvent.click(container.querySelector('[data-menu-category="2"]'));
-  expect(container.querySelector('#catalog-heading').textContent).toBe('Đồ uống');
-  expect(container.querySelector('[data-menu-category="2"]').getAttribute('aria-pressed')).toBe('true');
-  fireEvent.click(container.querySelector('[data-menu-category="all"]'));
+  expect(container.querySelector('#catalog-category').value).toBe('2');
+  expect(container.querySelector('#catalog-pager [data-pager-total]').textContent).toBe('Tổng: 14 dòng');
+  fireEvent.change(container.querySelector('#catalog-category'), { target: { value: 'all' } });
   fireEvent.click(container.querySelector('#catalog-pager [aria-label="Trang sau"]'));
   expect(container.querySelector('#catalog-pager [aria-current=page]').textContent).toBe('2');
   expect(viewState).toMatchObject({ category: 'all', page: 2 });

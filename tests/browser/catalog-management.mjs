@@ -29,8 +29,9 @@ try{
   await page.goto(server.resolvedUrls.local[0]);await page.locator('#menu-admin').waitFor();
   assert.equal(await page.locator('.ma-product').count(),10);
   await page.locator('#catalog-search').fill('bo luc lac');await page.getByText('Tổng: 14 dòng',{exact:true}).waitFor();checks++;
-  await page.locator('#catalog-search').fill('');await page.locator('[data-menu-category="2"]').click();assert.equal(await page.locator('#catalog-heading').innerText(),'Đồ uống');checks++;
-  await page.locator('[data-menu-category="all"]').click();await page.getByRole('button',{name:'Trang sau',exact:true}).click();assert.equal(await page.locator('#catalog-pager [aria-current=page]').innerText(),'2');assert.equal(await page.locator('#catalog-pager [data-menu-goto]:not([aria-label^="Trang t"]):not([aria-label^="Trang s"]):not([data-pager-edge])').count(),3);checks++;
+  await page.locator('#catalog-search').fill('');await page.locator('#catalog-search').press('Enter');
+  await page.locator('#catalog-tab-groups').click();await page.locator('[data-menu-category="2"]').click();assert.equal(await page.locator('#catalog-category').inputValue(),'2');await page.getByText('Tổng: 14 dòng',{exact:true}).waitFor();checks++;
+  await page.locator('#catalog-category').selectOption('all');await page.getByRole('button',{name:'Trang sau',exact:true}).click();assert.equal(await page.locator('#catalog-pager [aria-current=page]').innerText(),'2');assert.equal(await page.locator('#catalog-pager [data-menu-goto]:not([aria-label^="Trang t"]):not([aria-label^="Trang s"]):not([data-pager-edge])').count(),3);checks++;
   await page.getByRole('button',{name:'Trang trước',exact:true}).click();assert.equal(await page.locator('#catalog-pager [aria-current=page]').innerText(),'1');
   for(const width of [1440,1024,390]){
     await page.setViewportSize({width,height:1000});
@@ -38,6 +39,7 @@ try{
     await page.screenshot({path:`${output}/catalog-${width}.png`,fullPage:true});checks++;
   }
   await page.setViewportSize({width:1440,height:1000});
+  await page.locator('#catalog-tab-groups').click();await page.screenshot({path:`${output}/catalog-groups-1440.png`,fullPage:true});
   await page.locator('summary[aria-label^="Thao tác cho nhóm"]').first().click();await page.locator('[data-action="delete-category"][data-id="1"]').click();
   await page.locator('[name="targetCategoryId"]').selectOption('2');await page.getByRole('button',{name:'Chuyển món và xóa nhóm',exact:true}).click();
   await page.locator('[data-menu-category="1"]').waitFor({state:'detached'});assert.deepEqual(deleted[0],{id:1,body:{targetCategoryId:2}});checks++;

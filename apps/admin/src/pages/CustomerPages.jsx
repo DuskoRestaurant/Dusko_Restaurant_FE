@@ -41,11 +41,11 @@ export function CustomersPage({ engine }) {
     const [label, tone] = customerStatus(c.status);
     const match = `${c.fullName} ${c.phone}`.toLocaleLowerCase('vi').includes(q) && (!tier || tierName(c) === tier) && (!status || (status === 'ACTIVE' ? c.status === 'ACTIVE' : c.status !== 'ACTIVE'));
     return {
-      key: c.id, filtered: !match, cellClass: [, 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', , 'mod-actions-cell'],
+      key: c.id, filtered: !match, cellClass: [, 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', , 'mod-actions-cell'],
       props: { 'data-search': `${c.fullName} ${c.phone}`.toLocaleLowerCase('vi'), 'data-tier': tierName(c), 'data-status': c.status },
       cells: [
         <><button type="button" className="mod-code" data-customer-open={c.id} onClick={() => open(c.id)}>{c.fullName}</button><span className="mod-mobile-only">{`${c.phone} · ${tierName(c)} · ${money(c.totalSpent)}`}</span></>,
-        c.phone, <StatusBadge tone="info">{tierName(c)}</StatusBadge>, `${c.totalVisits} / ${c.totalOrders} / ${money(c.totalSpent)}`, c.lastVisitAt ? date(c.lastVisitAt) : '—',
+        c.phone, <StatusBadge tone="info">{tierName(c)}</StatusBadge>, String(c.totalVisits ?? 0), String(c.totalOrders ?? 0), money(c.totalSpent), c.lastVisitAt ? date(c.lastVisitAt) : '—',
         <StatusBadge tone={tone}>{label}</StatusBadge>,
         <RowMenu label={`Thao tác cho ${c.fullName}`} items={[{ action: 'customer-detail', label: 'Xem chi tiết', icon: 'eye', props: { 'data-id': c.id }, onSelect: () => open(c.id) }]} />,
       ],
@@ -66,7 +66,7 @@ export function CustomersPage({ engine }) {
         <FilterSelect label="Lọc theo trạng thái" id="customer-status" value={status} onChange={event => setStatus(event.target.value)}><option value="">Tất cả trạng thái</option><option value="ACTIVE">Hoạt động</option><option value="OTHER">Đã khóa / ngừng</option></FilterSelect>
         <ClearFiltersButton className="mod-clear" id="customer-clear" disabled={!q && !tier && !status} onClick={() => { setSearch(''); setTier(''); setStatus(''); }} />
       </div>
-      <PagedTable compact headers={['Họ tên', 'Số điện thoại', 'Hạng', 'Lượt / Đơn / Chi tiêu', 'Lần cuối', 'Trạng thái', '']} rows={rows} resetKey={`${q}|${tier}|${status}`} />
+      <PagedTable compact headers={['Họ tên', 'Số điện thoại', 'Hạng', 'Lượt ghé', 'Số đơn', 'Tổng chi tiêu', 'Lần cuối', 'Trạng thái', 'Thao tác']} rows={rows} resetKey={`${q}|${tier}|${status}`} />
     </> : <Empty title="Chưa có khách hàng" detail="Khách đăng ký từ QR hoặc do nhân viên tạo sẽ xuất hiện ở đây." />}
   </>;
 }
@@ -183,7 +183,7 @@ export function PromotionsPage({ engine }) {
       <FilterSelect label="Lọc theo trạng thái" id="promo-active" value={filter.isActive} onChange={event => apply({ isActive: event.target.value })}><option value="">Tất cả trạng thái</option><option value="true">Đang chạy</option><option value="false">Đã tắt</option></FilterSelect>
       <ClearFiltersButton id="promo-clear" disabled={!filtered} onClick={() => apply({ search: '', type: '', isActive: '' })} />
     </div>
-    {promos.length ? <PagedTable compact headers={['Mã', 'Tên', 'Loại', 'Giá trị', 'Đơn tối thiểu', 'Hiệu lực', 'Lượt dùng / Tổng giảm', 'Trạng thái', '']} rows={rows} />
+    {promos.length ? <PagedTable compact headers={['Mã', 'Tên', 'Loại', 'Giá trị', 'Đơn tối thiểu', 'Hiệu lực', 'Lượt dùng / Tổng giảm', 'Trạng thái', 'Thao tác']} rows={rows} />
       : <Empty title="Chưa có khuyến mãi" detail={filtered ? 'Không có khuyến mãi khớp bộ lọc.' : 'Tạo khuyến mãi đầu tiên bằng nút ở trên.'} />}
   </>;
 }
