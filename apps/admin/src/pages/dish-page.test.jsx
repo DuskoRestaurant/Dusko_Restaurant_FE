@@ -28,7 +28,13 @@ test('the request body converts waste to a rate, drops empty rows and keeps the 
   const form = { ...emptyDish(categories), code: ' MON-1 ', name: 'Bò', sellingPrice: '129000', optionGroupIds: [5, 2] };
   form.recipe = [{ key: 1, ingredientId: '7', quantity: '0.2', waste: '20' }, { key: 2, ingredientId: '', quantity: '', waste: '0' }];
   expect(dishBody(form, 'ACTIVE')).toEqual({ name: 'Bò', code: 'MON-1', categoryId: 3, sellingPrice: 129000, costPrice: null, stationType: 'WOK_STATION', prepTimeMinutes: 10, requiresPreparation: true,
-    recipe: [{ ingredientId: 7, quantity: 0.2, wasteRate: 0.2 }], optionGroupIds: [5, 2], status: 'ACTIVE' });
+    recipe: [{ ingredientId: 7, quantity: 0.2, wasteRate: 0.2 }], optionGroupIds: [5, 2], cookingSteps: [], status: 'ACTIVE' });
+  // Steps without text are dropped; ingredients no longer in the recipe are dropped from a step.
+  form.cookingSteps = [{ key: 3, text: ' Ướp bò ', minutes: '10', note: '', ingredientIds: ['7', '9'] }, { key: 4, text: '', minutes: '', note: '', ingredientIds: [] }];
+  expect(dishBody(form).cookingSteps).toEqual([{ text: 'Ướp bò', minutes: 10, note: null, ingredientIds: [7] }]);
+  expect(stepErrors(2, { ...form, cookingSteps: [{ key: 5, text: '', minutes: '', note: 'Lửa lớn', ingredientIds: [] }] })).toEqual({ 'step-5': 'Nhập việc cần làm' });
+  expect(stepErrors(2, form)).toEqual({});
+  expect(dishForm({ code: 'A', cookingSteps: [{ text: 'Xào', minutes: 2, note: null, ingredientIds: [7] }] }).cookingSteps).toMatchObject([{ text: 'Xào', minutes: '2', note: '', ingredientIds: ['7'] }]);
   // A draft's placeholder code is not shown as the dish code.
   expect(dishForm({ code: 'NHAP-AB12', name: 'Nháp', recipes: [] }).code).toBe('');
 });
@@ -76,12 +82,19 @@ test('a new dish saves a draft with only its name, then publishes after every st
   fireEvent.change(container.querySelectorAll('[data-recipe-row] input')[0], { target: { value: '0.2' } });
   expect(container.querySelector('.dish-recipe__note').textContent).toBe('Lấy kho 0,2 kg mỗi suất (đã tính hao hụt)');
   await click('[data-step-next=next]');
+  // Cooking steps: the recipe ingredients are offered as chips with the amount for one portion.
+  fireEvent.change(container.querySelector('[data-cooking-row] input'), { target: { value: 'Xào bò lửa lớn' } });
+  const chip = container.querySelector('.dish-step__chip');
+  expect(chip.textContent).toBe('Bò thăn 0,2 kg');
+  fireEvent.click(chip);
+  await click('[data-step-next=next]');
   fireEvent.click(container.querySelector('[data-option-group="5"] input'));
   await click('[data-step-next=next]');
   expect(container.querySelector('.dish-review').textContent).toMatch(/Độ chín/);
+  expect(container.querySelector('.dish-review__steps').textContent).toMatch(/1\. Xào bò lửa lớn/);
   confirmSpy.mockResolvedValueOnce(true);
   await click('[data-step-next=finish]');
   expect(confirmSpy.mock.calls[0][0]).toMatchObject({ title: 'Áp dụng món lên thực đơn?', confirmLabel: 'Áp dụng' });
-  expect(calls.find(call => call[0] === 'PATCH')).toEqual(['PATCH', '/api/catalog/products/41', expect.objectContaining({ status: 'ACTIVE', code: 'MON-41', recipe: [{ ingredientId: 7, quantity: 0.2, wasteRate: 0 }], optionGroupIds: [5] })]);
+  expect(calls.find(call => call[0] === 'PATCH')).toEqual(['PATCH', '/api/catalog/products/41', expect.objectContaining({ status: 'ACTIVE', code: 'MON-41', recipe: [{ ingredientId: 7, quantity: 0.2, wasteRate: 0 }], optionGroupIds: [5], cookingSteps: [{ text: 'Xào bò lửa lớn', minutes: null, note: null, ingredientIds: [7] }] })]);
   expect(engine.goTo).toHaveBeenCalledWith('catalog');
 });
