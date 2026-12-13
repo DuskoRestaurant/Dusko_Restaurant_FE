@@ -1,6 +1,7 @@
 import '@dusko/core/api.js';
 import './kitchen-scheduling.css';
 
+/** Names of the five stations every restaurant starts with; the real list comes from the backend. */
 export const kitchenStations = {
   WOK_STATION: 'Bếp xào',
   STEAM_STATION: 'Bếp hấp',
@@ -8,6 +9,16 @@ export const kitchenStations = {
   BAR_STATION: 'Quầy pha chế',
   COLD_DISH: 'Món nguội',
 };
+
+/**
+ * Stations in display order, [{code, name}]: the list the policy endpoint sends, or for an older
+ * backend the starting stations named in its slot map.
+ */
+export function stationsFrom(policy) {
+  if (Array.isArray(policy?.stations)) return policy.stations;
+  const codes = policy?.stationSlots ? Object.keys(policy.stationSlots) : Object.keys(kitchenStations);
+  return codes.map(code => ({ code, name: kitchenStations[code] || code }));
+}
 
 const time = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' });
 export const kitchenClock = value => time.format(new Date(value));

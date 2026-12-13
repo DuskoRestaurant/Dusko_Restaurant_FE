@@ -4,8 +4,8 @@
    border on every side; the button moves a card on, tapping the card opens its details.
    Phones and narrow tablets show one column at a time with tabs. */
 .kb-board{display:grid;gap:var(--space-4);min-width:0}
-.kb-toolbar{min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3)}
-.kb-stations{display:flex;flex-wrap:wrap;flex:1 1 auto;gap:var(--space-2);min-width:0;max-width:100%}
+.kb-toolbar{min-width:0;display:flex;flex-wrap:nowrap;align-items:flex-start;justify-content:space-between;gap:var(--space-3)}
+.kb-stations{display:flex;flex-wrap:wrap;flex:1 1 0;gap:var(--space-2);min-width:0;max-width:100%}
 .kb-toolbar__status{display:flex;align-items:center;gap:var(--space-2);margin-left:auto}
 .kb-status{display:inline-flex;align-items:center;gap:var(--space-2);margin:0;padding:var(--space-1) var(--space-3);border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font-size:var(--fs-small);font-weight:600;white-space:nowrap;cursor:default}
 .kb-status__dot{width:8px;height:8px;border-radius:50%;background:#2F9E5B}
@@ -34,7 +34,10 @@
 .kb-card__open{position:absolute;inset:0;z-index:0;width:100%;padding:0;border:0;border-radius:inherit;background:transparent;font-size:var(--fs-body);cursor:pointer}
 .kb-card__open:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .kb-card__row{display:block;margin:0;min-width:0;height:22px;line-height:22px;font-size:var(--fs-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kb-card__sources{display:flex;gap:var(--space-1)}
+.kb-card__sources{display:flex;gap:var(--space-1);min-width:0}
+/* Station chip, top right: an outline pill so it never reads as an order source (filled tags on the left). */
+.kb-station{flex:0 1 auto;min-width:0;max-width:55%;margin-left:auto;height:22px;padding:0 var(--space-2);border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font-size:var(--fs-small);font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kb-station.is-full{border-color:var(--feedback-danger-line);background:var(--danger-soft);color:var(--danger)}
 .kb-source{display:inline-block;height:22px;padding:0 var(--space-2);border-radius:6px;background:var(--surface-sunken);color:var(--ink);font-size:var(--fs-small);font-weight:600;line-height:22px}
 .kb-source--table{background:var(--primary-soft);color:var(--primary-ink)}
 .kb-source--takeaway{background:#E8EEFB;color:#244C9A}
@@ -102,6 +105,7 @@
   .kb-board[data-view=SCHEDULED] .kb-column:not(.kb-column--scheduled),
   .kb-board[data-view=COOKING] .kb-column:not(.kb-column--cooking),
   .kb-board[data-view=COMPLETED] .kb-column:not(.kb-column--completed){display:none}
+  .kb-toolbar{flex-wrap:wrap;align-items:center}
   .kb-stations{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:var(--space-1);scrollbar-width:none}
 }
 

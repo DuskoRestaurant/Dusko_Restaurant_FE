@@ -28,7 +28,7 @@ test('shows the board, advances a batch through the columns and keeps it in the 
   expect(card().closest('[data-column]').dataset.column).toBe('SCHEDULED');
   // One fact per row: source, dish, requests, portions, wait, plan, then the button.
   expect([...card().querySelectorAll('.kb-card__row')].map(row => row.textContent)).toEqual([
-    'Tại bànMang về', '#1Cơm chiên', '⚠ Bàn 01: Ít cay +1', '2 phần', 'Chờ 1 giờ 1 phút · chờ lâu', 'Nấu khoảng 8 phút']);
+    'Tại bànMang vềBếp xào', '#1Cơm chiên', '⚠ Bàn 01: Ít cay +1', '2 phần', 'Chờ 1 giờ 1 phút · chờ lâu', 'Nấu khoảng 8 phút']);
   expect(card().querySelector('.kb-card__requests').classList.contains('has-notes')).toBe(true);
   expect(card().querySelector('[data-ingredients]')).toBeNull();
   expect(card().classList.contains('is-stale')).toBe(true);
@@ -99,16 +99,16 @@ test('waiting order: long waits first, then the optimiser schedule, otherwise th
   expect(waitingOrder(batches, plan, now).map(b => b.id)).toEqual([3, 1, 2]);
 });
 
-test('a full station cannot start another batch; the station chips share the system chip', async () => {
+test('stations come from the backend; a full station cannot start another batch and its cards say so', async () => {
   const at = new Date(Date.now() - 5 * 60000).toISOString();
   const batches = [
-    { id: 1, status: 'COOKING', stationType: 'STEAM_STATION', totalQuantity: 1, scheduledTime: at, startedAt: at, product: { name: 'Cá hấp' }, orderItems: [] },
-    { id: 2, status: 'SCHEDULED', stationType: 'STEAM_STATION', totalQuantity: 1, scheduledTime: at, product: { name: 'Gà hấp' }, orderItems: [] },
+    { id: 1, status: 'COOKING', stationType: 'ST_GRILL', totalQuantity: 1, scheduledTime: at, startedAt: at, product: { name: 'Cá hấp' }, orderItems: [] },
+    { id: 2, status: 'SCHEDULED', stationType: 'ST_GRILL', totalQuantity: 1, scheduledTime: at, product: { name: 'Gà hấp' }, orderItems: [] },
     { id: 3, status: 'SCHEDULED', stationType: 'WOK_STATION', totalQuantity: 1, scheduledTime: at, product: { name: 'Rau xào' }, orderItems: [] },
   ];
   const request = vi.fn(async path => {
     if (path.startsWith('/api/kds/batches?')) return batches;
-    if (path === '/api/kds/branches/1/operating-policy') return { stationSlots: { WOK_STATION: 2, STEAM_STATION: 1, FRY_STATION: 1, BAR_STATION: 0, COLD_DISH: 1 } };
+    if (path === '/api/kds/branches/1/operating-policy') return { stationSlots: { WOK_STATION: 2, ST_GRILL: 1 }, stations: [{ code: 'WOK_STATION', name: 'Bếp xào' }, { code: 'ST_GRILL', name: 'Bếp nướng' }] };
     if (path.startsWith('/api/kds/dispatch-status')) return { pendingOrders: 0, delayed: false };
     throw Object.assign(Error('not found'), { status: 404 });
   });
@@ -116,11 +116,16 @@ test('a full station cannot start another batch; the station chips share the sys
   await act(async () => {});
   const steam = container.querySelector('[data-batch="2"] .kb-card__action');
   expect(steam.disabled).toBe(true);
-  expect(steam.textContent).toBe('Đủ 1/1 mẻ');
+  expect(steam.textContent).toBe('Chờ bếp trống');
+  expect(container.querySelector('[data-batch="2"] .kb-station').textContent).toBe('Bếp nướng · đầy');
+  expect(container.querySelector('[data-batch="2"] .kb-station').classList.contains('is-full')).toBe(true);
+  expect(container.querySelector('[data-batch="3"] .kb-station').textContent).toBe('Bếp xào');
+  expect(container.querySelector('[data-batch="1"] .kb-station').classList.contains('is-full')).toBe(false);
   const wok = container.querySelector('[data-batch="3"] .kb-card__action');
   expect(wok.disabled).toBe(false);
   expect(wok.textContent).toBe('Bắt đầu nấu');
-  const chip = container.querySelector('.ui-chips [data-station="STEAM_STATION"]');
+  const chip = container.querySelector('.ui-chips [data-station="ST_GRILL"]');
   expect(chip.className).toBe('ui-tone--danger');
   expect(chip.querySelector('.ui-chip-dot')).toBeNull();
+  expect([...container.querySelectorAll('.ui-chips button')].map(b => b.dataset.station)).toEqual(['', 'WOK_STATION', 'ST_GRILL']);
 });

@@ -12,6 +12,7 @@ import { ToneBadge } from '@dusko/ui/react/components.jsx';
 import { openOptionGroupDialog } from './OptionGroupDialog.jsx';
 import './dish-page.css';
 
+/** Starting stations, used only when the station list cannot be loaded (stations are managed in Cấu hình bếp). */
 export const STATIONS = [['WOK_STATION', 'Bếp xào'], ['STEAM_STATION', 'Bếp hấp'], ['FRY_STATION', 'Bếp chiên'], ['BAR_STATION', 'Quầy pha chế'], ['COLD_DISH', 'Món nguội']];
 export const DISH_STATUS = { DRAFT: ['Bản nháp', 'neutral'], ACTIVE: ['Đang bán', 'success'], INACTIVE: ['Ngừng bán', 'warning'] };
 const STEPS = [{ key: 'info', label: 'Thông tin món' }, { key: 'recipe', label: 'Định lượng' }, { key: 'cooking', label: 'Cách nấu' }, { key: 'options', label: 'Tùy chọn' }, { key: 'review', label: 'Xem lại' }];
@@ -87,7 +88,10 @@ export function dishBody(form, status) {
   return body;
 }
 
-function InfoStep({ form, set, errors, categories, file, setFile }) {
+/** Stations a dish can go on: the active ones, plus the dish's own station if it has been turned off since. */
+const stationChoices = (stations, current) => stations.filter(s => s.isActive !== false || s.code === current);
+
+function InfoStep({ form, set, errors, categories, stations, file, setFile }) {
   const bind = key => ({ value: form[key], 'aria-invalid': errors[key] ? true : undefined, onChange: event => set({ [key]: event.target.value }) });
   const Err = ({ name }) => errors[name] ? <p className="ui-field__error">{errors[name]}</p> : null;
   return (
@@ -95,7 +99,7 @@ function InfoStep({ form, set, errors, categories, file, setFile }) {
       <Field label="Mã món" required><input name="code" maxLength={40} placeholder="MON-021" {...bind('code')} /><Err name="code" /></Field>
       <Field label="Tên món" required><input name="name" maxLength={120} placeholder="Bò lúc lắc khoai tây" {...bind('name')} /><Err name="name" /></Field>
       <Field label="Nhóm món" required><select name="categoryId" {...bind('categoryId')}><option value="">Chọn nhóm món</option>{categories.map(c => <option key={c.id} value={String(c.id)}>{c.name}</option>)}</select><Err name="categoryId" /></Field>
-      <Field label="Trạm bếp" required><select name="stationType" {...bind('stationType')}>{STATIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+      <Field label="Trạm bếp" required><select name="stationType" {...bind('stationType')}>{stationChoices(stations, form.stationType).map(s => <option key={s.code} value={s.code}>{s.isActive === false ? `${s.name} (đã tắt)` : s.name}</option>)}</select></Field>
       <Field label="Giá bán (đ)" required><input name="sellingPrice" type="number" inputMode="numeric" min={0} step={1000} placeholder="129000" {...bind('sellingPrice')} /><Err name="sellingPrice" /></Field>
       <Field label="Giá vốn tham khảo (đ)"><input name="costPrice" type="number" inputMode="numeric" min={0} step={500} placeholder="Không bắt buộc" {...bind('costPrice')} /><Err name="costPrice" /></Field>
       <Field label="Thời gian chế biến (phút)" required><input name="prepTimeMinutes" type="number" inputMode="numeric" min={1} {...bind('prepTimeMinutes')} /><Err name="prepTimeMinutes" /></Field>
@@ -191,7 +195,7 @@ function OptionsStep({ form, set, groups, onCreate }) {
   );
 }
 
-function ReviewStep({ form, file, categories, ingredients, groups, goStep }) {
+function ReviewStep({ form, file, categories, stations, ingredients, groups, goStep }) {
   const category = categories.find(c => String(c.id) === form.categoryId)?.name || '—';
   const rows = form.recipe.filter(row => row.ingredientId && Number(row.quantity) > 0);
   const steps = form.cookingSteps.filter(row => row.text.trim());
@@ -201,7 +205,7 @@ function ReviewStep({ form, file, categories, ingredients, groups, goStep }) {
     <div className="dish-review">
       <Section title="Thông tin món" step={0}><dl className="dish-review__facts">
         {[['Mã món', form.code || '—'], ['Tên món', form.name || '—'], ['Nhóm món', category], ['Giá bán', form.sellingPrice ? money(Number(form.sellingPrice)) : '—'], ['Giá vốn tham khảo', form.costPrice ? money(Number(form.costPrice)) : '—'],
-          ['Trạm bếp', STATIONS.find(([v]) => v === form.stationType)?.[1] || '—'], ['Thời gian chế biến', `${form.prepTimeMinutes || '—'} phút`], ['Cách phục vụ', form.requiresPreparation ? 'Bếp chế biến' : 'Phục vụ ngay'], ['Ảnh món', file?.name || (form.imageUrl ? 'Đã có ảnh' : 'Chưa có ảnh')]]
+          ['Trạm bếp', stations.find(s => s.code === form.stationType)?.name || '—'], ['Thời gian chế biến', `${form.prepTimeMinutes || '—'} phút`], ['Cách phục vụ', form.requiresPreparation ? 'Bếp chế biến' : 'Phục vụ ngay'], ['Ảnh món', file?.name || (form.imageUrl ? 'Đã có ảnh' : 'Chưa có ảnh')]]
           .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl></Section>
       <Section title={`Định lượng · ${rows.length} nguyên liệu`} step={1}>{rows.length ? <ul className="dish-review__list">{rows.map(row => {
@@ -225,15 +229,18 @@ export function DishPage({ engine, id }) {
   const [status, setStatus] = useState('DRAFT');
   const [form, setForm] = useState(() => emptyDish(categories));
   const [file, setFile] = useState(null);
-  const [lists, setLists] = useState({ ingredients: [], groups: [] });
+  const [lists, setLists] = useState({ ingredients: [], groups: [], stations: STATIONS.map(([code, name]) => ({ code, name })) });
   const [step, setStep] = useState(0), [reached, setReached] = useState(0);
   const [errors, setErrors] = useState({}), [error, setError] = useState(''), [busy, setBusy] = useState(''), [dirty, setDirty] = useState(false);
   useEffect(() => {
     let live = true;
-    Promise.all([engine.api('/api/inventory/ingredients'), engine.api('/api/catalog/option-groups'), dishId ? engine.api(`/api/catalog/products/${dishId}/manage`) : null])
-      .then(([ingredients, groups, product]) => {
+    const stationList = engine.api('/api/kds/stations').then(list => Array.isArray(list) && list.length ? list : null).catch(() => null);
+    Promise.all([engine.api('/api/inventory/ingredients'), engine.api('/api/catalog/option-groups'), dishId ? engine.api(`/api/catalog/products/${dishId}/manage`) : null, stationList])
+      .then(([ingredients, groups, product, stations]) => {
         if (!live) return;
-        setLists({ ingredients: ingredients || [], groups: groups || [] });
+        setLists(current => ({ ingredients: ingredients || [], groups: groups || [], stations: stations || current.stations }));
+        const first = stations?.find(s => s.isActive !== false)?.code;
+        if (!product && first && !stations.some(s => s.code === 'WOK_STATION' && s.isActive !== false)) setForm(current => ({ ...current, stationType: first }));
         if (product) { setForm(dishForm(product)); setStatus(product.status || (product.isActive ? 'ACTIVE' : 'INACTIVE')); setReached(STEPS.length - 1); }
         setLoad({ loading: false, error: '' });
       })
@@ -301,11 +308,11 @@ export function DishPage({ engine, id }) {
     <StepPage title={title} status={dishId ? <ToneBadge tone={tone}>{label}</ToneBadge> : null} steps={STEPS} current={step} reached={reached} onStep={goStep}
       onBack={back} onPrev={() => goStep(step - 1)} onNext={next} onDraft={draft ? saveDraft : undefined} onFinish={finish}
       finishLabel={draft ? 'Lưu và áp dụng' : 'Lưu thay đổi'} busy={busy} error={error} dirty={dirty}>
-      {step === 0 ? <InfoStep form={form} set={set} errors={errors} categories={categories} file={file} setFile={value => { setFile(value); setDirty(true); }} /> : null}
+      {step === 0 ? <InfoStep form={form} set={set} errors={errors} categories={categories} stations={lists.stations} file={file} setFile={value => { setFile(value); setDirty(true); }} /> : null}
       {step === 1 ? <RecipeStep form={form} set={set} errors={errors} ingredients={lists.ingredients} /> : null}
       {step === 2 ? <CookingStep form={form} set={set} errors={errors} ingredients={lists.ingredients} /> : null}
       {step === 3 ? <OptionsStep form={form} set={set} groups={lists.groups} onCreate={createGroup} /> : null}
-      {step === 4 ? <ReviewStep form={form} file={file} categories={categories} ingredients={lists.ingredients} groups={lists.groups} goStep={goStep} /> : null}
+      {step === 4 ? <ReviewStep form={form} file={file} categories={categories} stations={lists.stations} ingredients={lists.ingredients} groups={lists.groups} goStep={goStep} /> : null}
     </StepPage>
   );
 }

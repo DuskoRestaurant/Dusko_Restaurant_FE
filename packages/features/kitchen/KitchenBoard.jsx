@@ -11,7 +11,7 @@ import { openDialog } from '@dusko/ui/react/dialog.jsx';
 import { DialogFrame } from '@dusko/ui/react/DialogFrame.jsx';
 import { FilterChips } from '@dusko/ui/react/components.jsx';
 import { KitchenPolicy } from './KitchenPolicy.jsx';
-import { kitchenClock, kitchenStations, sortKitchenBatches } from './kitchen-scheduling.js';
+import { kitchenClock, sortKitchenBatches, stationsFrom } from './kitchen-scheduling.js';
 
 /** Station load → shared chip tone. */
 const LOAD_TONE = { free: 'success', busy: 'warning', full: 'danger' };
@@ -34,15 +34,17 @@ export function useNow(ms = 1000) {
   return now;
 }
 
-/** Concurrent batches each station can cook (the kitchen settings); null while unknown. */
+/** The branch's stations ([{code, name}]) and the batches each can cook at once; slots null while unknown. */
 export function useStationSlots(request, branchId, reloadKey = 0) {
-  const [slots, setSlots] = useState(null);
+  const [kitchen, setKitchen] = useState({ slots: null, stations: null });
   useEffect(() => {
     let live = true;
-    request(`/api/kds/branches/${branchId}/operating-policy`).then(policy => { if (live) setSlots(policy?.stationSlots || null); }).catch(() => { if (live) setSlots(null); });
+    request(`/api/kds/branches/${branchId}/operating-policy`)
+      .then(policy => { if (live) setKitchen({ slots: policy?.stationSlots || null, stations: policy ? stationsFrom(policy) : null }); })
+      .catch(() => { if (live) setKitchen({ slots: null, stations: null }); });
     return () => { live = false; };
   }, [request, branchId, reloadKey]);
-  return slots;
+  return kitchen;
 }
 
 /** Who a portion is for: the table name, or "Mang về #1A2B" (last characters of the order code). */
@@ -94,9 +96,14 @@ export function batchIngredients(batch) {
   });
 }
 
-/** Load of each station: cooking against its slots, and how many wait. */
-export function stationLoad(batches, slots) {
-  return Object.entries(kitchenStations).map(([key, label]) => {
+/**
+ * Load of each station: cooking against its slots, and how many wait. stations: [{code, name}] in order;
+ * a batch on a station missing from the list (turned off since) still gets a chip.
+ */
+export function stationLoad(batches, slots, stations = stationsFrom(slots ? { stationSlots: slots } : null)) {
+  const list = [...stations];
+  for (const batch of batches) if (batch.stationType && !list.some(s => s.code === batch.stationType)) list.push({ code: batch.stationType, name: batch.stationName || 'Trạm đã tắt' });
+  return list.map(({ code: key, name: label }) => {
     const cooking = batches.filter(b => b.stationType === key && b.status === 'COOKING').length;
     const waiting = batches.filter(b => b.stationType === key && b.status === 'SCHEDULED').length;
     const capacity = slots?.[key] ?? null;
@@ -147,9 +154,9 @@ function planRow(batch, assignment, now) {
   return { text: batchTables(batch) || 'Chưa có bàn nhận' };
 }
 
-/** full: "Đủ 1/1 mẻ" when the batch's station already cooks as many batches as it has slots. */
+/** full: the batch's station already cooks as many batches as it has slots; starting waits for a free slot. */
 function ActionButton({ batch, next, busy, full, onAdvance, actionProps, onPress, onDone, className = '' }) {
-  const blocked = next === 'COOKING' && full;
+  const blocked = next === 'COOKING' && full ? 'Chờ bếp trống' : '';
   return (
     <button type="button" className={`kb-card__action kb-card__action--${next === 'COOKING' ? 'start' : 'done'} ${className}`.trim()} data-kw-batch={batch.id} data-next={next} data-stale={String(isStale(batch))} data-full={blocked ? '' : undefined} disabled={busy || !!blocked}
       {...(actionProps?.(batch, next) || {})}
@@ -164,7 +171,7 @@ function ActionButton({ batch, next, busy, full, onAdvance, actionProps, onPress
  * A clear button over the whole card opens the details; the action button sits above it. No
  * stopPropagation: the admin page handles the action through a document listener.
  */
-function Card({ batch, position, assignment, now, busy, full, isNew, canUndo, onUndo, onAdvance, actionProps, onPress, onOpen }) {
+function Card({ batch, position, assignment, now, busy, full, load, isNew, canUndo, onUndo, onAdvance, actionProps, onPress, onOpen }) {
   const next = nextStatus(batch);
   const stale = isStale(batch, now);
   const sources = batchSources(batch);
@@ -174,7 +181,8 @@ function Card({ batch, position, assignment, now, busy, full, isNew, canUndo, on
   return (
     <article className={`kb-card kb-card--${batch.status.toLowerCase()}${stale ? ' is-stale' : ''}${isNew ? ' is-new' : ''}`} data-batch={batch.id} data-station={batch.stationType}>
       <button type="button" className="kb-card__open" aria-haspopup="dialog" aria-label={`Xem chi tiết ${dishTitle(batch)}`} onClick={() => onOpen(batch)} />
-      <p className="kb-card__row kb-card__sources">{(sources.length ? sources : ['Chưa có đơn']).map(source => <span key={source} className={`kb-source kb-source--${source === 'Tại bàn' ? 'table' : source === 'Mang về' ? 'takeaway' : 'none'}`}>{source}</span>)}</p>
+      <p className="kb-card__row kb-card__sources">{(sources.length ? sources : ['Chưa có đơn']).map(source => <span key={source} className={`kb-source kb-source--${source === 'Tại bàn' ? 'table' : source === 'Mang về' ? 'takeaway' : 'none'}`}>{source}</span>)}
+        {load ? <span className={`kb-station${full && batch.status === 'SCHEDULED' ? ' is-full' : ''}`} data-card-station={batch.stationType} title={load.label}>{full && batch.status === 'SCHEDULED' ? `${load.label} · đầy` : load.label}</span> : null}</p>
       <h3 className="kb-card__row kb-card__title" title={batch.product?.name || 'Món ăn'}>{position ? <span className="kb-card__order">{`#${position}`}</span> : null}{batch.product?.name || 'Món ăn'}</h3>
       <p className={`kb-card__row kb-card__requests${notes.length ? ' has-notes' : options ? ' has-options' : ''}`} data-notes={notes.length} title={[options, ...notes].filter(Boolean).join(' · ') || undefined}>
         {requests ? <>{notes.length ? <span aria-hidden="true">⚠ </span> : null}<span className="kb-card__clip">{requests}</span>{notes.length > 1 ? <b>{` +${notes.length - 1}`}</b> : null}</> : 'Không có yêu cầu riêng'}
@@ -204,7 +212,7 @@ function useTicks(batchId) {
 }
 
 /** Batch details: portions per table with notes, ingredients for the batch, cooking steps, then the button. */
-function BatchDialog({ dispose, batch, assignment, busy, full, onAdvance, actionProps, onPress }) {
+function BatchDialog({ dispose, batch, assignment, busy, full, stationName = '', onAdvance, actionProps, onPress }) {
   const next = nextStatus(batch);
   const portions = batchPortions(batch);
   const ingredients = batchIngredients(batch);
@@ -225,7 +233,7 @@ function BatchDialog({ dispose, batch, assignment, busy, full, onAdvance, action
         {next ? <ActionButton batch={batch} next={next} busy={busy} full={full} onAdvance={onAdvance} actionProps={actionProps} onPress={onPress} className="ui-dialog__button kb-detail__action"
           onDone={() => setTimeout(() => document.querySelector('dialog.kb-detail')?.close(), 0)} /> : null}
       </>}>
-      <p className="kb-detail__meta"><b>{`${batch.totalQuantity} phần`}</b>{[...batchSources(batch), kitchenStations[batch.stationType], ...times].filter(Boolean).map(text => <span key={text}>{text}</span>)}</p>
+      <p className="kb-detail__meta"><b>{`${batch.totalQuantity} phần`}</b>{[...batchSources(batch), stationName, ...times].filter(Boolean).map(text => <span key={text}>{text}</span>)}</p>
       <section className="kb-detail__section" aria-label="Phần cho từng bàn">
         <h3>Phần cho từng bàn</h3>
         <ul className="kb-detail__portions">{portions.map(row => (
@@ -335,17 +343,17 @@ export function KitchenStatus({ updatedAt = null, failed = false, dispatch = nul
 const BELL = 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0';
 /**
  * batches: waiting, cooking and recently finished batches of the branch; assignments: suggested schedule (Map);
- * slots: concurrent batches per station; station / onStation: the chosen station chip ('' = all);
+ * slots: concurrent batches per station; stations: [{code, name}] in order (useStationSlots); station / onStation: the chosen station chip ('' = all);
  * onAdvance(batch, next) or actionProps(batch, next) for pages whose clicks are handled elsewhere;
  * onUndo({ id }) takes the last press back; status: props of KitchenStatus.
  */
-export function KitchenBoard({ batches, assignments = new Map(), slots = null, station = '', onStation, onAdvance, actionProps, onUndo, status, busy = false }) {
+export function KitchenBoard({ batches, assignments = new Map(), slots = null, stations = null, station = '', onStation, onAdvance, actionProps, onUndo, status, busy = false }) {
   const now = useNow(1000);
   const [view, setView] = useState('SCHEDULED');
   const sound = useNewBatchSound();
   const fresh = useNewBatches(batches, sound.play);
   const undo = useUndo(onUndo);
-  const loads = stationLoad(batches, slots);
+  const loads = stationLoad(batches, slots, stations || undefined);
   const scoped = batches.filter(b => !station || b.stationType === station);
   const columns = {
     SCHEDULED: waitingOrder(scoped.filter(b => b.status === 'SCHEDULED'), assignments, now),
@@ -355,9 +363,10 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
   const waitingAll = batches.filter(b => b.status === 'SCHEDULED').length;
   const fullFor = batch => {
     const load = loads.find(item => item.key === batch.stationType);
-    return load?.capacity && load.cooking >= load.capacity ? `Đủ ${load.cooking}/${load.capacity} mẻ` : '';
+    return Boolean(load?.capacity && load.cooking >= load.capacity);
   };
-  const open = batch => openBatchDetails({ batch, assignment: assignments.get(batch.id), busy, full: fullFor(batch), onAdvance, actionProps, onPress: undo.press });
+  const loadOf = batch => loads.find(item => item.key === batch.stationType);
+  const open = batch => openBatchDetails({ batch, assignment: assignments.get(batch.id), busy, full: fullFor(batch), stationName: loadOf(batch)?.label, onAdvance, actionProps, onPress: undo.press });
   return (
     <div className="kb-board" data-view={view}>
       <div className="kb-toolbar">
@@ -383,7 +392,7 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
           <header className="kb-column__head"><h2>{label}</h2><span>{columns[key].length}</span></header>
           <div className="kb-column__list">
             {columns[key].length ? columns[key].map((batch, index) => (
-              <Card key={batch.id} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} now={now} busy={busy} full={fullFor(batch)} isNew={fresh.has(batch.id)}
+              <Card key={batch.id} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} now={now} busy={busy} full={fullFor(batch)} load={loadOf(batch)} isNew={fresh.has(batch.id)}
                 canUndo={undo.canUndo(batch, now)} onUndo={undo.undo} onAdvance={onAdvance} actionProps={actionProps} onPress={undo.press} onOpen={open} />
             )) : <p className="kb-column__empty">{key === 'SCHEDULED' ? 'Không có mẻ chờ' : key === 'COOKING' ? 'Chưa có mẻ đang nấu' : 'Chưa có mẻ vừa xong'}</p>}
           </div>

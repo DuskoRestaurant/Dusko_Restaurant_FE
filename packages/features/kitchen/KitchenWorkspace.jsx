@@ -14,7 +14,7 @@ export function KitchenWorkspace({ request, branchId, pollMs = 15000, canConfigu
   const [view, setView] = useState({ batches: [], finished: [], schedule: null, dispatch: null, updated: null, failed: false, error: '' });
   const [station, setStation] = useSavedStation();
   const [settingsKey, setSettingsKey] = useState(0);
-  const slots = useStationSlots(request, branchId, settingsKey);
+  const { slots, stations } = useStationSlots(request, branchId, settingsKey);
   const [busy, setBusy] = useState(false);
   const live = useRef({ disposed: false, pending: null, again: false, busy: false, controller: null, batches: [] });
 
@@ -96,7 +96,7 @@ export function KitchenWorkspace({ request, branchId, pollMs = 15000, canConfigu
         </div>
       </div>
       <p className="kitchen-error" data-kw-error="" role="alert" hidden={!error}>{error}</p>
-      <KitchenBoard batches={[...batches, ...recent]} assignments={assignments} slots={slots} station={station} onStation={setStation} busy={busy}
+      <KitchenBoard batches={[...batches, ...recent]} assignments={assignments} slots={slots} stations={stations} station={station} onStation={setStation} busy={busy}
         onAdvance={(batch, next) => advance(batch.id, next)} onUndo={undo} status={{ updatedAt: updated, failed, dispatch }} />
     </section>
   );

@@ -67,3 +67,36 @@ test('errors and an empty schedule are shown in the status line', async () => {
   expect(failed.details.querySelector('.ks-status').textContent).toBe('Không tải được cấu hình.');
   expect(failed.details.querySelector('form')).toBeNull();
 });
+
+test('admins manage stations in the settings: the slot fields follow the station list', async () => {
+  let stations = [{ code: 'WOK_STATION', name: 'Bếp xào', isActive: true, dishCount: 4 }, { code: 'COLD_DISH', name: 'Món nguội', isActive: false, dishCount: 0 }];
+  const current = () => ({ ...policy, stationSlots: { WOK_STATION: 2 }, stations: stations.filter(s => s.isActive).map(({ code, name }) => ({ code, name })) });
+  const request = vi.fn(async (path, config = {}) => {
+    if (path === '/api/kds/branches/4/operating-policy') return current();
+    if (path === '/api/kds/stations' && !config.method) return stations;
+    if (path === '/api/kds/stations' && config.method === 'POST') { stations = [...stations, { code: 'ST_1', name: config.body.name, isActive: true, dishCount: 0 }]; return stations.at(-1); }
+    if (path === '/api/kds/stations/ST_1' && config.method === 'PATCH') { stations = stations.map(s => s.code === 'ST_1' ? { ...s, ...config.body } : s); return {}; }
+    if (path === '/api/kds/stations/COLD_DISH' && config.method === 'DELETE') { stations = stations.filter(s => s.code !== 'COLD_DISH'); return {}; }
+    throw Error('unexpected ' + path);
+  });
+  const onSaved = vi.fn();
+  const { container } = render(<KitchenPolicy request={request} branchId={4} getBatches={() => []} onSaved={onSaved} embedded canManageStations />);
+  await settle(); await settle();
+  const slotFields = () => [...container.querySelectorAll('fieldset input')].map(input => input.name);
+  expect(slotFields()).toEqual(['WOK_STATION']);
+  const rows = () => [...container.querySelectorAll('[data-station-row]')].map(row => row.textContent);
+  expect(rows()).toEqual(['4 mónTắt', 'Đã tắtBậtXóa']);
+  fireEvent.change(container.querySelector('[aria-label="Tên trạm mới"]'), { target: { value: 'Bếp nướng' } });
+  await act(async () => { fireEvent.submit(container.querySelector('.ks-stations__add')); });
+  await settle(); await settle();
+  expect(slotFields()).toEqual(['WOK_STATION', 'ST_1']);
+  expect(container.querySelector('[name=ST_1]').value).toBe('1');
+  expect(onSaved).toHaveBeenCalled();
+  await act(async () => { fireEvent.click(container.querySelector('[data-station-toggle="ST_1"]')); });
+  await settle(); await settle();
+  expect(slotFields()).toEqual(['WOK_STATION']);
+  await act(async () => { fireEvent.click(container.querySelector('[data-station-delete="COLD_DISH"]')); });
+  await settle();
+  expect(container.querySelector('[data-station-row="COLD_DISH"]')).toBeNull();
+  expect(container.querySelector('.ks-stations .ks-status').textContent).toBe('Đã xóa Món nguội.');
+});
