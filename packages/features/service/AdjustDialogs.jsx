@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { openDialog } from '@dusko/ui/react/dialog.jsx';
 import { DialogFrame } from '@dusko/ui/react/DialogFrame.jsx';
 import { FilterChips } from '@dusko/ui/react/components.jsx';
-import { money, quantities, sessionView, statusText } from './service-store.js';
+import { dishName, money, quantities, sessionView, statusText } from './service-store.js';
 import { adjustableLines, CANCEL_REASONS, cancelKind, cancelSummary, emptyTables, itemTargets, MANAGER_ROLES, mergeTargets, partyValue, payableLines, paymentBody, paymentState, pickedLines, selectionDue, splitEvenly, TENDER_LABELS } from './service-adjust.js';
 
 
@@ -68,7 +68,7 @@ export function LinePicker({ lines, picked, onChange, locked = () => '', note = 
         const count = picked[item.id] || 0, reason = locked(item);
         return (
           <li key={item.id} data-adjust-line={item.id} data-locked={reason ? 'true' : undefined}>
-            <div className="sw-adjust-line"><b>{item.product.name}</b><small>{reason || note(item) || `${statusText(item)} · ${item.quantity} phần · ${money(item.price * item.quantity)}`}</small></div>
+            <div className="sw-adjust-line"><b>{dishName(item)}</b><small>{reason || note(item) || `${statusText(item)} · ${item.quantity} phần · ${money(item.price * item.quantity)}`}</small></div>
             <div className="sw-stepper">
               <button type="button" className="sw-button" aria-label={`Bớt ${item.product.name}`} disabled={!count} onClick={() => onChange({ ...picked, [item.id]: count - 1 })}>−</button>
               <b aria-label={`Đã chọn ${count} phần ${item.product.name}`}>{count}</b>

@@ -39,7 +39,8 @@ export function filterServiceTables(tables, { search = '', filter = 'ALL', mayPa
     || filter === 'ATTENTION' && needsAttention(table)
     || filter === 'RESERVED' && (table.status === 'RESERVED' || bookedSoon(table))
     || ['SERVING', 'EMPTY'].includes(filter) && table.status === filter && !(filter === 'EMPTY' && bookedSoon(table));
-  return tables.filter(table => table.tableName.toLocaleLowerCase('vi').includes(query) && matches(table)).sort(naturalTableOrder);
+  // Tables stopped in the admin ("Ngừng dùng") never show on the service board.
+  return tables.filter(table => table.isActive !== false && table.tableName.toLocaleLowerCase('vi').includes(query) && matches(table)).sort(naturalTableOrder);
 }
 
 /** Minutes since the session opened as "45 phút" / "1 giờ 5 phút"; '' without a session. */

@@ -240,6 +240,8 @@ const loadPromotionOptions=async(branch=state.branch)=>{const [tiers,products,ca
 async function customerPageData(page,branch){
   if(page==='customers')return {customers:(await api(`/api/customers?branchId=${branch}`)).items||[]};
   if(page==='tiers')return {tiers:await api(`/api/customer-tiers?branchId=${branch}`)};
+  // 'new' and 'edit-<id>' open the promotion page, which loads its own data.
+  if(state.detailId&&(state.detailId==='new'||state.detailId.startsWith('edit-')))return {};
   if(state.detailId){try{return {promotion:await api(`/api/promotions/${encodeURIComponent(state.detailId)}?branchId=${branch}`)};}catch(error){return {promotionError:error.message};}}
   const q=new URLSearchParams({branchId:branch});const {search,type,isActive}=promotionFilter;
   if(search)q.set('search',search);if(type)q.set('type',type);if(isActive!=='')q.set('isActive',isActive);
@@ -419,6 +421,15 @@ async function onClick(ev) {
   if(action==='kitchen-fullscreen') { const root=document.querySelector('.main'); if(!document.fullscreenElement) await root?.requestFullscreen?.(); else await document.exitFullscreen?.(); return; }
   if(action==='qr-view') { const result=await perform(()=>api(`/api/catalog/branches/${state.branch}/tables/${id}/qr`)); if(result) showQrPreview(result); return; }
   if(action==='qr-create'||action==='qr-reissue') { if(!access(['ADMIN','MANAGER'])) return; if(action==='qr-reissue'&&!await confirmDialog({title:'Cấp mã QR mới?',message:'Mã QR đang in sẽ hết hiệu lực ngay sau khi cấp mã mới. Hãy in và thay mã tại bàn.',details:qrDetails(id),confirmLabel:'Cấp mã mới',danger:true})) return; const result=await perform(()=>api(`/api/catalog/branches/${state.branch}/tables/${id}/qr${action==='qr-reissue'?'/reissue':''}`,{method:'POST'}),action==='qr-reissue'?'Đã cấp lại QR.':'Đã tạo mã QR cố định.'); if(result){showQrPreview(result);loadPage();} return; }
+  // "Ngừng dùng" / "Dùng lại" for tables, branches and ingredients: the record stays for history.
+  if(action==='table-toggle'||action==='branch-toggle'||action==='ingredient-toggle') {
+    const kind={'table-toggle':['tables','tableName','bàn',`/api/catalog/branches/${state.branch}/tables/${id}`,['ADMIN','MANAGER'],'Bàn biến khỏi sơ đồ bàn của nhân viên và không mở phục vụ được. Lịch sử đơn vẫn được giữ.'],'branch-toggle':['branches','name','chi nhánh',`/api/catalog/branches/${id}`,['ADMIN'],'Chi nhánh biến khỏi danh sách chọn chi nhánh của nhân viên. Dữ liệu cũ vẫn được giữ.'],'ingredient-toggle':['ingredients','name','nguyên liệu',`/api/inventory/ingredients/${id}/details`,['ADMIN'],'Nguyên liệu không còn chọn được trong định lượng món. Lịch sử kho vẫn được giữ.']}[action];
+    if(!access(kind[4]))return; const item=(state.data[kind[0]]||[]).find(x=>x.id===Number(id)); if(!item)return;
+    const stop=item.isActive!==false, name=item[kind[1]];
+    if(!await confirmDialog({title:`${stop?'Ngừng dùng':'Dùng lại'} ${kind[2]} “${name}”?`,message:stop?kind[5]:`${name} sẽ dùng lại được ngay.`,confirmLabel:stop?'Ngừng dùng':'Dùng lại',tone:stop?'warning':'primary'}))return;
+    const result=await perform(()=>api(kind[3],{method:'PATCH',body:{isActive:!stop}}),stop?`Đã ngừng dùng ${kind[2]}.`:`Đã dùng lại ${kind[2]}.`);
+    if(result){ if(action==='branch-toggle'){state.branches=await api('/api/catalog/branches');shell();} await loadPage(); } return;
+  }
   if(action==='qr-revoke') { if(!access(['ADMIN','MANAGER'])||!await confirmDialog({title:'Khóa mã QR?',message:'Khách sẽ không thể mở thực đơn từ mã QR hiện tại. Bạn có thể cấp mã mới sau đó.',details:qrDetails(id),confirmLabel:'Khóa QR',danger:true})) return; const result=await perform(()=>api(`/api/catalog/branches/${state.branch}/tables/${id}/qr`,{method:'DELETE'}),'Đã khóa QR.'); if(result) loadPage(); return; }
   if(action==='goto-backups' && canAdminister(state.user)) return goTo('backups');
   if(action==='goto-orders') return goTo('orders');

@@ -150,3 +150,6 @@
 .recipe-dialog .recipe-preview{grid-column:1/-1;color:var(--muted);font-size:var(--fs-small);line-height:1.45}
 @media(max-width:640px){.recipe-dialog .recipe-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px}.recipe-dialog .recipe-row>label:first-child{grid-column:1/-1}.recipe-dialog .recipe-row:not(:has(.recipe-remove)){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .inventory-excel-dialog .excel-preview-summary{margin-top:0}
+.location-status-stopped{margin-left:var(--space-2);padding:2px var(--space-2);border-radius:999px;background:var(--surface-sunken);color:var(--muted);font-size:var(--fs-small);font-weight:600}
+.location-table:has(.location-status-stopped){opacity:.72}
+.manage-row-actions{display:inline-flex;gap:var(--space-2)}

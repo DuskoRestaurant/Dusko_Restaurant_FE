@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
 import { DetailList, Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
-import { promotionForm } from './promotion-form.js';
+import { PromotionPage } from './PromotionPage.jsx';
 import { Btn, Empty, PageTitle, PagedTable } from './kit.jsx';
 
 export const money = v => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(v) || 0);
@@ -71,8 +71,35 @@ export function CustomersPage({ engine }) {
   </>;
 }
 
+/** Create / edit a membership tier in the shared form popup; the code is fixed once created. */
+function tierForm(engine, tier) {
+  const { api, branchId, formModal } = engine.promotionContext();
+  const f = (key, label, value, more = {}) => ({ key, label, value, ...more });
+  const count = (value, label) => { const n = Number(value); if (!Number.isFinite(n) || n < 0) throw new Error(`${label} phải là số không âm.`); return n; };
+  formModal(tier ? `Sửa hạng ${tier.name}` : 'Thêm hạng', [
+    ...(tier ? [] : [f('code', 'Mã hạng', '', { required: true, placeholder: 'VANG' })]),
+    f('name', 'Tên hạng', tier?.name || '', { required: true, placeholder: 'Vàng' }),
+    f('minSpent', 'Chi tiêu tối thiểu (đ)', tier?.minSpent ?? 0, { type: 'number', min: 0, step: 'any', required: true }),
+    f('minOrders', 'Số đơn tối thiểu', tier?.minOrders ?? 0, { type: 'number', min: 0, required: true }),
+    f('minVisits', 'Lượt đến tối thiểu', tier?.minVisits ?? 0, { type: 'number', min: 0, required: true }),
+    f('sortOrder', 'Thứ tự (hạng thấp trước)', tier?.sortOrder ?? 0, { type: 'number', min: 0, required: true }),
+  ], async v => {
+    const name = String(v.name || '').trim(); if (!name) throw new Error('Nhập tên hạng.');
+    const body = { name, minSpent: count(v.minSpent, 'Chi tiêu tối thiểu'), minOrders: count(v.minOrders, 'Số đơn tối thiểu'), minVisits: count(v.minVisits, 'Lượt đến tối thiểu'), sortOrder: count(v.sortOrder, 'Thứ tự') };
+    if (!tier) { const code = String(v.code || '').trim().toUpperCase(); if (!code) throw new Error('Nhập mã hạng.'); body.code = code; }
+    return api(tier ? `/api/customer-tiers/${tier.id}?branchId=${branchId}` : `/api/customer-tiers?branchId=${branchId}`, { method: tier ? 'PATCH' : 'POST', body });
+  });
+}
+async function toggleTier(engine, tier) {
+  const stop = tier.isActive !== false;
+  if (!await confirmDialog({ title: `${stop ? 'Ngừng áp dụng' : 'Áp dụng lại'} hạng ${tier.name}?`, message: stop ? 'Khách không được xếp vào hạng này nữa; khách đang ở hạng này giữ nguyên tới lần xếp hạng sau.' : 'Hạng được dùng lại khi xếp hạng khách.', confirmLabel: stop ? 'Ngừng áp dụng' : 'Áp dụng lại', tone: stop ? 'warning' : 'primary' })) return;
+  try { await engine.api(`/api/customer-tiers/${tier.id}?branchId=${engine.state.branch}`, { method: 'PATCH', body: { isActive: !stop } }); engine.toast(stop ? 'Đã ngừng áp dụng hạng.' : 'Đã áp dụng lại hạng.'); await engine.reload(); }
+  catch (error) { engine.toast(error.message, true, 'Chưa cập nhật được hạng'); }
+}
+
 export function TiersPage({ engine }) {
   const items = engine.state.data.tiers || [];
+  const admin = engine.access(['ADMIN']);
   const [search, setSearch] = useState(''), [status, setStatus] = useState('');
   const sorted = [...items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const top = sorted.at(-1);
@@ -84,11 +111,15 @@ export function TiersPage({ engine }) {
     return {
       key: t.id ?? t.code, filtered: !match, cellClass: [, , 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only'],
       props: { 'data-tier-row': t.code || t.id },
-      cells: [<><span className="mod-code">{t.code}</span><span className="mod-mobile-only">{`Từ ${money(t.minSpent)} · ${t.minOrders} đơn · ${t.minVisits} lượt`}</span></>, <StatusBadge tone="info">{t.name}</StatusBadge>, money(t.minSpent), String(t.minOrders), String(t.minVisits), t.discountPercent ? `${t.discountPercent}%` : '—', active ? <StatusBadge tone="success">Đang áp dụng</StatusBadge> : <StatusBadge tone="neutral">Ngừng áp dụng</StatusBadge>],
+      cells: [<><span className="mod-code">{t.code}</span><span className="mod-mobile-only">{`Từ ${money(t.minSpent)} · ${t.minOrders} đơn · ${t.minVisits} lượt`}</span></>, <StatusBadge tone="info">{t.name}</StatusBadge>, money(t.minSpent), String(t.minOrders), String(t.minVisits), t.discountPercent ? `${t.discountPercent}%` : '—', active ? <StatusBadge tone="success">Đang áp dụng</StatusBadge> : <StatusBadge tone="neutral">Ngừng áp dụng</StatusBadge>,
+        admin ? <RowMenu label={`Thao tác cho hạng ${t.name}`} items={[
+          { action: 'tier-edit', label: 'Sửa hạng', icon: 'edit', onSelect: () => tierForm(engine, t) },
+          { action: 'tier-toggle', label: active ? 'Ngừng áp dụng' : 'Áp dụng lại', icon: 'power', danger: active, onSelect: () => toggleTier(engine, t) },
+        ]} /> : null],
     };
   });
   return <>
-    <PageTitle heading="Quản lý hạng khách hàng" tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
+    <PageTitle heading="Quản lý hạng khách hàng" tools={<><Btn label="Làm mới" action="reload" kind="secondary" />{admin ? <Btn label="Thêm hạng" action="tier-new" onClick={() => tierForm(engine, null)} /> : null}</>} />
     <MetricGrid className="three-metrics">
       <MetricCard label="Số hạng" value={String(items.length)} icon={<Icon name="star" />} layout="badge" tint="teal" />
       <MetricCard label="Hạng cao nhất" value={top?.name || '—'} description={top ? `Từ ${money(top.minSpent)}` : 'Chưa có hạng'} icon={<Icon name="shield" />} layout="badge" tint="violet" />
@@ -100,13 +131,19 @@ export function TiersPage({ engine }) {
         <FilterSelect label="Lọc theo trạng thái" id="tier-status" value={status} onChange={event => setStatus(event.target.value)}><option value="">Tất cả trạng thái</option><option value="ACTIVE">Đang áp dụng</option><option value="OFF">Ngừng áp dụng</option></FilterSelect>
         <ClearFiltersButton className="mod-clear" id="tier-clear" disabled={!q && !status} onClick={() => { setSearch(''); setStatus(''); }} />
       </div>
-      <PagedTable compact headers={['Mã', 'Tên hạng', 'Chi tiêu tối thiểu', 'Số đơn tối thiểu', 'Lượt tối thiểu', 'Ưu đãi', 'Trạng thái']} rows={rows} resetKey={`${q}|${status}`} />
-    </> : <Empty title="Chưa có hạng thành viên" detail="Hạng do quản trị viên cấu hình ở máy chủ sẽ xuất hiện ở đây." />}
+      <PagedTable compact headers={['Mã', 'Tên hạng', 'Chi tiêu tối thiểu', 'Số đơn tối thiểu', 'Lượt tối thiểu', 'Ưu đãi', 'Trạng thái', ...(admin ? ['Thao tác'] : [])]} rows={rows} resetKey={`${q}|${status}`} />
+    </> : <Empty title="Chưa có hạng thành viên" detail={admin ? 'Bấm Thêm hạng để tạo hạng đầu tiên.' : 'Hạng do quản trị viên tạo sẽ xuất hiện ở đây.'} />}
   </>;
 }
 
 const promoValue = p => p.type.includes('PERCENTAGE') ? `${p.value}%` : money(p.value);
-const PromoStatus = ({ p }) => p.isActive ? <StatusBadge tone="success">Đang chạy</StatusBadge> : <StatusBadge tone="neutral">Đã tắt</StatusBadge>;
+const PromoStatus = ({ p }) => p.isDraft ? <StatusBadge tone="neutral">Bản nháp</StatusBadge> : p.isActive ? <StatusBadge tone="success">Đang chạy</StatusBadge> : <StatusBadge tone="warning">Đã tắt</StatusBadge>;
+
+async function deletePromotion(engine, p) {
+  if (!await confirmDialog({ title: `Xóa khuyến mãi ${p.code}?`, message: 'Khuyến mãi biến khỏi danh sách và không áp cho đơn mới. Lượt dùng và hóa đơn cũ vẫn được giữ.', details: [['Tên', p.name], ['Lượt đã dùng', String(p.usageCount ?? 0)]], confirmLabel: 'Xóa khuyến mãi', danger: true })) return;
+  try { await engine.api(`/api/promotions/${p.id}?branchId=${engine.state.branch}`, { method: 'DELETE' }); engine.toast(`Đã xóa ${p.code}.`, false, 'Đã xóa khuyến mãi'); if (engine.state.detailId) engine.goTo('promotions'); else engine.reload(); }
+  catch (error) { engine.toast(error.message, true, 'Chưa xóa được khuyến mãi'); }
+}
 
 async function togglePromotion(engine, p) {
   if (!await confirmDialog({
@@ -119,7 +156,7 @@ async function togglePromotion(engine, p) {
   engine.toast(p.isActive ? 'Khuyến mãi không còn áp dụng cho khách.' : 'Khuyến mãi đã được áp dụng cho khách.', false, p.isActive ? 'Đã tắt khuyến mãi' : 'Đã bật khuyến mãi');
   engine.reload();
 }
-const editPromotion = async (engine, p) => promotionForm({ ...engine.promotionContext(), ...(await engine.loadPromotionOptions()) }, p);
+const editPromotion = (engine, p) => engine.goTo('promotions', { detailId: `edit-${p.id}` });
 
 function PromotionDetail({ engine }) {
   const { promotion: p, promotionError } = engine.state.data;
@@ -150,6 +187,7 @@ const TYPE_OPTIONS = [['PERCENTAGE', 'Giảm %'], ['FIXED', 'Giảm tiền'], ['
 export function PromotionsPage({ engine }) {
   const { state } = engine;
   const filter = engine.promotionFilter();
+  if (state.detailId === 'new' || String(state.detailId || '').startsWith('edit-')) return <PromotionPage key={state.detailId} engine={engine} id={state.detailId === 'new' ? 'new' : state.detailId.slice(5)} />;
   if (state.detailId) return <PromotionDetail engine={engine} />;
   const promos = state.data.promotions || [];
   const running = promos.filter(p => p.isActive).length;
@@ -164,13 +202,14 @@ export function PromotionsPage({ engine }) {
       `${date(p.startsAt)} → ${date(p.endsAt)}`, `${p.usageCount ?? 0} / ${money(p.totalDiscount ?? 0)}`, <PromoStatus p={p} />,
       <RowMenu label={`Thao tác cho ${p.code}`} items={[
         { action: 'promo-detail', label: 'Xem chi tiết', icon: 'eye', props: { 'data-id': p.id }, onSelect: () => open(p.id) },
-        { action: 'promo-edit', label: 'Sửa khuyến mãi', icon: 'edit', props: { 'data-id': p.id }, onSelect: async () => promotionForm({ ...engine.promotionContext(), ...state.data }, await engine.api(`/api/promotions/${p.id}?branchId=${state.branch}`)) },
-        { action: 'promo-toggle', label: p.isActive ? 'Tắt khuyến mãi' : 'Bật khuyến mãi', icon: 'power', danger: p.isActive, props: { 'data-id': p.id }, onSelect: () => togglePromotion(engine, p) },
+        { action: 'promo-edit', label: p.isDraft ? 'Tiếp tục soạn' : 'Sửa khuyến mãi', icon: 'edit', props: { 'data-id': p.id }, onSelect: () => editPromotion(engine, p) },
+        !p.isDraft && { action: 'promo-toggle', label: p.isActive ? 'Tắt khuyến mãi' : 'Bật khuyến mãi', icon: 'power', danger: p.isActive, props: { 'data-id': p.id }, onSelect: () => togglePromotion(engine, p) },
+        { action: 'promo-delete', label: 'Xóa khuyến mãi', icon: 'trash', danger: true, props: { 'data-id': p.id }, onSelect: () => deletePromotion(engine, p) },
       ]} />,
     ],
   }));
   return <>
-    <PageTitle heading="Quản lý khuyến mãi" tools={<><Btn label="Làm mới" action="reload" kind="secondary" /><Btn label="Tạo khuyến mãi" action="new-promotion" onClick={() => promotionForm({ ...engine.promotionContext(), ...state.data }, null)} /></>} />
+    <PageTitle heading="Quản lý khuyến mãi" tools={<><Btn label="Làm mới" action="reload" kind="secondary" /><Btn label="Tạo khuyến mãi" action="new-promotion" onClick={() => engine.goTo('promotions', { detailId: 'new' })} /></>} />
     <MetricGrid>
       <MetricCard label="Khuyến mãi" value={String(promos.length)} description={filtered ? 'Theo bộ lọc hiện tại' : 'Tất cả chương trình'} icon={<Icon name="tag" />} layout="badge" tint="teal" />
       <MetricCard label="Đang chạy" value={String(running)} icon={<Icon name="play" />} layout="badge" tint="green" />

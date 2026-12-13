@@ -1,6 +1,6 @@
 // Thực đơn: one list of dishes (tab "Món ăn") and one of groups (tab "Nhóm món"), both in the shared table.
 // Adding and editing a dish open the dish page (DishPage.jsx); selling on/off and recipes stay engine actions.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { money } from '@dusko/core/api.js';
 import { normalizePageSize } from '@dusko/ui/components/admin-components.js';
 import { DataTable, Icon, MetricCard, MetricGrid, Pager, RowMenu, SearchField, StatusBadge, Tabs, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
@@ -9,6 +9,7 @@ import { catalogStatus, selectCatalog } from '../catalog-manager.js';
 import { Btn, PageTitle } from './kit.jsx';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
 import { DishPage } from './DishPage.jsx';
+import { openOptionGroupDialog } from './OptionGroupDialog.jsx';
 
 const STATUS = { ready: ['Đang bán', 'success'], stock: ['Thiếu nguyên liệu', 'warning'], recipe: ['Chưa có công thức', 'danger'], draft: ['Bản nháp', 'neutral'], inactive: ['Ngừng bán', 'warning'] };
 // The status the admin set, then (for dishes on sale) what stops guests from ordering it.
@@ -38,9 +39,9 @@ function ProductRow({ product: p, admin, chef, onEdit, onDelete }) {
 }
 
 /** viewState: the engine keeps tab, search, filters, page and scroll per user and branch across reloads. */
-export function MenuCatalog({ categories, products, admin, chef, viewState = {}, onNew = () => {}, onEdit = () => {}, onDelete = () => {} }) {
+export function MenuCatalog({ categories, products, admin, chef, viewState = {}, onNew = () => {}, onEdit = () => {}, onDelete = () => {}, optionsPanel = null }) {
   const [view, setView] = useState(() => {
-    const initial = { tab: viewState.tab === 'groups' ? 'groups' : 'dishes', search: viewState.search || '', category: viewState.category || 'all', status: viewState.status || 'all', page: viewState.page || 1, pageSize: normalizePageSize(viewState.pageSize) };
+    const initial = { tab: ['groups', 'options'].includes(viewState.tab) ? viewState.tab : 'dishes', search: viewState.search || '', category: viewState.category || 'all', status: viewState.status || 'all', page: viewState.page || 1, pageSize: normalizePageSize(viewState.pageSize) };
     if (initial.category !== 'all' && !categories.some(c => String(c.id) === String(initial.category))) initial.category = 'all';
     return initial;
   });
@@ -61,8 +62,8 @@ export function MenuCatalog({ categories, products, admin, chef, viewState = {},
         <MetricCard label="Ngừng bán" value={String(counts.inactive)} icon={<Icon name="power" />} layout="badge" tint="rose" />
       </MetricGrid>
       <Tabs className="ma-tabs" label="Thực đơn" idPrefix="catalog-tab" value={view.tab} onChange={tab => setView(current => ({ ...current, tab }))}
-        items={[{ id: 'dishes', label: `Món ăn (${products.length})` }, { id: 'groups', label: `Nhóm món (${categories.length})` }]} />
-      {view.tab === 'dishes' ? <section className="ma-panel" role="tabpanel" aria-labelledby="catalog-tab-dishes">
+        items={[{ id: 'dishes', label: `Món ăn (${products.length})` }, { id: 'groups', label: `Nhóm món (${categories.length})` }, ...(admin && optionsPanel ? [{ id: 'options', label: 'Tùy chọn' }] : [])]} />
+      {view.tab === 'options' && optionsPanel ? optionsPanel : view.tab === 'dishes' ? <section className="ma-panel" role="tabpanel" aria-labelledby="catalog-tab-dishes">
         <div className="mod-filters filter-row">
           <SearchField id="catalog-search" label="Tìm món" placeholder="Tìm theo tên hoặc mã món" value={view.search} onChange={search => change({ search })} />
           <FilterSelect label="Nhóm món" id="catalog-category" value={view.category} onChange={event => change({ category: event.target.value })}><option value="all">Tất cả nhóm</option>{categories.map(c => <option key={c.id} value={String(c.id)}>{c.name}</option>)}</FilterSelect>
@@ -98,6 +99,40 @@ export function MenuCatalog({ categories, products, admin, chef, viewState = {},
   );
 }
 
+/** Shared library of dish option groups: rename, change choices or the default, or delete (soft). */
+function OptionLibrary({ engine }) {
+  const [state, setState] = useState({ loading: true, groups: [], error: '' }), [version, setVersion] = useState(0);
+  useEffect(() => {
+    let live = true;
+    engine.api('/api/catalog/option-groups').then(groups => { if (live) setState({ loading: false, groups: groups || [], error: '' }); }).catch(error => { if (live) setState({ loading: false, groups: [], error: error.message }); });
+    return () => { live = false; };
+  }, [version]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reload = () => setVersion(n => n + 1);
+  const remove = async group => {
+    if (!await confirmDialog({ title: `Xóa nhóm “${group.name}”?`, message: 'Nhóm bị gỡ khỏi mọi món đang dùng. Đơn và hóa đơn cũ vẫn giữ lựa chọn đã chọn.', details: [['Số món đang dùng', String(group._count?.products ?? 0)]], confirmLabel: 'Xóa nhóm', danger: true })) return;
+    try { await engine.api(`/api/catalog/option-groups/${group.id}`, { method: 'DELETE' }); engine.toast(`Đã xóa nhóm ${group.name}.`, false, 'Đã xóa nhóm tùy chọn'); reload(); }
+    catch (error) { engine.toast(error.message, true, 'Chưa xóa được nhóm'); }
+  };
+  return (
+    <section className="ma-panel" role="tabpanel" aria-labelledby="catalog-tab-options">
+      <div className="mod-filters filter-row"><Btn label="Tạo nhóm tùy chọn" action="option-new" className="btn primary filter-row-end" onClick={() => openOptionGroupDialog({ request: engine.api, onSaved: reload })} /></div>
+      {state.error ? <p className="ma-empty">{state.error}</p> : state.loading ? <p className="ma-empty">Đang tải…</p> : state.groups.length ? (
+        <DataTable className="mod-paged" tableClassName="mod-compact" scrollClassName="table-scroll" headers={['Nhóm tùy chọn', 'Các mức', 'Số món dùng', 'Thao tác']}>
+          {state.groups.map(group => <tr key={group.id} data-option-row={group.id}>
+            <td><b>{group.name}</b></td>
+            <td>{group.choices.map(c => c.isDefault ? `${c.name} (mặc định)` : c.name).join(' · ')}</td>
+            <td>{String(group._count?.products ?? 0)}</td>
+            <td className="mod-actions-cell"><RowMenu label={`Thao tác cho nhóm ${group.name}`} items={[
+              { action: 'option-edit', label: 'Sửa nhóm', icon: 'edit', onSelect: () => openOptionGroupDialog({ request: engine.api, group, onSaved: reload }) },
+              { action: 'option-delete', label: 'Xóa nhóm', icon: 'trash', danger: true, onSelect: () => remove(group) },
+            ]} /></td>
+          </tr>)}
+        </DataTable>
+      ) : <p className="ma-empty">Chưa có nhóm tùy chọn. Tạo nhóm như Độ cay, Độ chín để khách chọn khi gọi món.</p>}
+    </section>
+  );
+}
+
 export function CatalogPage({ engine }) {
   const { state } = engine;
   if (state.detailId && engine.access(['ADMIN'])) return <DishPage key={`${state.detailId}:${state.branch}`} engine={engine} id={state.detailId} />;
@@ -109,6 +144,7 @@ export function CatalogPage({ engine }) {
   return <>
     <PageTitle heading="Thực đơn" tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
     <MenuCatalog key={`${state.user?.id}:${state.branch}`} categories={state.data.categories} products={state.data.products} admin={engine.access(['ADMIN'])} chef={engine.access(['ADMIN', 'MANAGER', 'CHEF'])} viewState={engine.catalogView()}
-      onNew={() => engine.goTo('catalog', { detailId: 'new' })} onEdit={p => engine.goTo('catalog', { detailId: p.id })} onDelete={remove} />
+      onNew={() => engine.goTo('catalog', { detailId: 'new' })} onEdit={p => engine.goTo('catalog', { detailId: p.id })} onDelete={remove}
+      optionsPanel={engine.access(['ADMIN']) ? <OptionLibrary engine={engine} /> : null} />
   </>;
 }

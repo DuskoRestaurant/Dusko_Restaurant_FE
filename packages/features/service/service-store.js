@@ -24,6 +24,11 @@ export function sessionView(session) {
   return { active, waiting, ready, unsettled, total: active.reduce((sum, order) => sum + order.finalAmount, 0) };
 }
 
+/** Product id of a basket line key (a product id, or "id|picks" for a dish with options). */
+/** Dish name with the options picked for it: "Bò lúc lắc (Tái · Ít cay)". */
+export const dishName = item => { const label = Array.isArray(item?.options) ? item.options.map(o => o.choice).filter(Boolean).join(' · ') : ''; return label ? `${item.product?.name || ''} (${label})` : item.product?.name || ''; };
+export const lineProductId = key => typeof key === 'number' ? key : Number(String(key).split('|')[0]);
+
 export function createServiceStore({
   request, branchId, role, userId, imageBase = '', initialData, toast, manager = false,
   storage = localStorage, confirm = confirmDialog, showQr = showQrPreview, showVnpay = showVnpayPayment, receipt = openReceipt, bill = showReceipt,
@@ -36,7 +41,7 @@ export function createServiceStore({
     tables: initialData?.tables || [], products: initialData?.products || [], table: null, session: null, serviceRequests: [],
     tab: 'confirm', paymentMethod: 'CASH', promotionCode: '', promotions: [], promotionError: '',
     filter: 'ALL', search: '', tablePage: 1, menuSearch: '', menuPage: 1, category: 'ALL',
-    cart: new Map(), notes: new Map(), busy: false, message: '', bad: false, draft: null,
+    cart: new Map(), notes: new Map(), choices: new Map(), busy: false, message: '', bad: false, draft: null,
     lastUpdated: initialData ? new Date() : null, syncError: false, liveConnected: false,
     openingTableId: null, refreshing: false, tabFocus: 0, pageFocus: 0, cartPrices: 0, panelEpoch: 0,
   };
@@ -92,7 +97,7 @@ export function createServiceStore({
     const patch = { ...eligible(result), products, table: { ...state.table, ...result.table }, session: result.session, serviceRequests: result.serviceRequests || [] };
     if (pricesChanged) Object.assign(patch, { message: 'Giá món trong giỏ vừa thay đổi. Kiểm tra lại trước khi gửi.', bad: true });
     if (state.session?.id !== result.session?.id) {
-      Object.assign(patch, { paymentMethod: 'CASH', promotionCode: '', cart: new Map(), notes: new Map(), draft: readDraft(id), panelEpoch: state.panelEpoch + 1 });
+      Object.assign(patch, { paymentMethod: 'CASH', promotionCode: '', cart: new Map(), notes: new Map(), choices: new Map(), draft: readDraft(id), panelEpoch: state.panelEpoch + 1 });
       if (result.table.status === 'EMPTY') patch.table.pendingOrderCount = 0;
     }
     set(patch);
@@ -108,7 +113,7 @@ export function createServiceStore({
     const next = sessionView(result.session);
     set({
       ...eligible(result), paymentMethod: 'CASH', promotionCode: '', products, table: { ...table, ...result.table }, session: result.session,
-      serviceRequests: result.serviceRequests || [], cart: new Map(), notes: new Map(), draft: readDraft(id), lastUpdated: new Date(), syncError: false,
+      serviceRequests: result.serviceRequests || [], cart: new Map(), notes: new Map(), choices: new Map(), draft: readDraft(id), lastUpdated: new Date(), syncError: false,
       tab: cashierView && next.active.length ? 'bill' : next.waiting.length ? 'confirm' : next.ready.length ? 'ready' : next.active.length ? 'bill' : 'menu',
       panelEpoch: state.panelEpoch + 1,
     });
@@ -138,7 +143,7 @@ export function createServiceStore({
     if (draft.sessionId !== state.session?.id) throw Error('Bản nháp thuộc phiên bàn trước. Xóa bản nháp và kiểm tra lại với khách.');
     const result = await post(`/api/staff/tables/${state.table.id}/orders`, draft);
     clearDraft(state.table.id);
-    set({ draft: null, cart: new Map(), notes: new Map(), tab: 'ready' });
+    set({ draft: null, cart: new Map(), notes: new Map(), choices: new Map(), tab: 'ready' });
     return result;
   }
   /**
@@ -169,7 +174,7 @@ export function createServiceStore({
     },
     async back() {
       closeVnpay?.(); ++selection;
-      set({ table: null, session: null, cart: new Map(), notes: new Map() });
+      set({ table: null, session: null, cart: new Map(), notes: new Map(), choices: new Map() });
       await refresh();
     },
     selectTab(tab) { set(s => ({ tab, tabFocus: s.tabFocus + 1 })); },
@@ -249,19 +254,33 @@ export function createServiceStore({
     },
     serve: itemId => mutation(() => post(`/api/staff/tables/${state.table.id}/serve`, { itemIds: [itemId] }), 'Đã ghi nhận món được mang ra bàn.'),
     resolveCall: id => mutation(() => post(`/api/staff/tables/${state.table.id}/service-requests/${id}/resolve`), 'Đã ghi nhận hỗ trợ khách.'),
+    /**
+     * Change a basket line. A line is a product id, or "id|groupId:choiceId,…" for a dish with options
+     * (one line per set of picks; addWithOptions creates it).
+     */
     change(id, delta) {
-      const product = state.products.find(p => p.id === id);
+      const product = state.products.find(p => p.id === lineProductId(id));
       if (state.draft || !product || delta > 0 && (!product.isActive || product.canOrder === false)) return;
       const q = Math.max(0, Math.min(delta > 0 ? Math.min(1000, product.maxOrderQuantity ?? 1000) : 1000, (state.cart.get(id) || 0) + delta));
       const cart = new Map(state.cart), notes = new Map(state.notes);
       if (q) cart.set(id, q); else { cart.delete(id); notes.delete(id); }
       set({ cart, notes });
     },
+    /** picks: [{ groupId, choiceId }] for every option group of the dish, in the dish's order. */
+    addWithOptions(productId, picks, quantity = 1) {
+      const product = state.products.find(p => p.id === productId);
+      if (state.draft || !product || !product.isActive || product.canOrder === false) return;
+      const key = `${productId}|${picks.map(pick => `${pick.groupId}:${pick.choiceId}`).join(',')}`;
+      const label = picks.map(pick => product.options?.find(g => g.id === pick.groupId)?.choices.find(c => c.id === pick.choiceId)?.name).filter(Boolean).join(' · ');
+      const cart = new Map(state.cart), choices = new Map(state.choices || []);
+      cart.set(key, Math.min(1000, (cart.get(key) || 0) + quantity)); choices.set(key, { options: picks, label });
+      set({ cart, choices });
+    },
     note(id, value) { const notes = new Map(state.notes); notes.set(id, value); set({ notes }); },
     send() {
       const items = [...state.cart].filter(([, q]) => q > 0).map(([id, quantity]) => {
-        const note = state.notes.get(id)?.trim();
-        return { productId: id, quantity, price: state.products.find(p => p.id === id).sellingPrice, ...(note ? { note } : {}) };
+        const note = state.notes.get(id)?.trim(), productId = lineProductId(id), options = state.choices?.get(id)?.options;
+        return { productId, quantity, price: state.products.find(p => p.id === productId).sellingPrice, ...(note ? { note } : {}), ...(options ? { options } : {}) };
       });
       if (!items.length || state.draft) return;
       const draft = { id: crypto.randomUUID(), sessionId: state.session.id, items };
@@ -280,7 +299,7 @@ export function createServiceStore({
       if (state.draft) throw Error('Còn lượt gọi món chưa rõ đã gửi thành công. Kiểm tra hoặc xóa bản nháp trước khi đóng bàn.');
       const tableName = state.table.tableName;
       if (!await confirm({ title: 'Đóng bàn chưa gọi món?', message: `${tableName} sẽ trở về trạng thái trống. Món đang chọn trong giỏ sẽ được bỏ.`, details: [['Bàn', tableName], ['Đã gọi món', 'Chưa có lượt nào'], ['Món trong giỏ', `${[...state.cart.values()].reduce((sum, n) => sum + n, 0)} món sẽ bị bỏ`], ['Thanh toán', 'Không phát sinh']], confirmLabel: 'Đóng bàn', tone: 'warning' })) return;
-      return mutation(async () => { await post(`/api/staff/tables/${state.table.id}/close-empty`); clearDraft(state.table.id); set({ cart: new Map(), notes: new Map(), table: null, session: null }); }, 'Đã đóng bàn, không phát sinh thanh toán.');
+      return mutation(async () => { await post(`/api/staff/tables/${state.table.id}/close-empty`); clearDraft(state.table.id); set({ cart: new Map(), notes: new Map(), choices: new Map(), table: null, session: null }); }, 'Đã đóng bàn, không phát sinh thanh toán.');
     },
     async clearCustomer() {
       const tableId = state.table.id, sessionId = state.session?.id, v = view(), customer = state.session?.verifiedCustomer;

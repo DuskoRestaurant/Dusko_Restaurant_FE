@@ -54,14 +54,18 @@ export function DishDialog({ detail, api, canAdd, add, onClosed }) {
 function DialogBody({ detail, api, canAdd, add, close, pending, setPending }) {
   const { product: p, line, max } = detail;
   const [quantity, setQuantity] = useState(1);
-  const [note, setNote] = useState(line?.note || '');
+  const groups = p.options || [];
+  const [note, setNote] = useState(groups.length ? '' : line?.note || '');
+  // One choice per option group, starting on each group's default.
+  const [picks, setPicks] = useState(() => Object.fromEntries(groups.map(group => [group.id, (group.choices.find(c => c.isDefault) || group.choices[0])?.id])));
   const [error, setError] = useState('');
   const able = Boolean(canAdd && p.canOrder && max);
   async function submit(event) {
     event.preventDefault(); if (pending || !able) return;
     setPending(true);
     try {
-      const success = await add(p.id, quantity, note.trim());
+      const options = groups.length ? groups.map(group => ({ groupId: group.id, choiceId: picks[group.id] })) : undefined;
+      const success = await add(p.id, quantity, note.trim(), options);
       if (success === false) throw Error('Chưa thêm được món. Vui lòng thử lại.');
       close(true);
     } catch (failure) { setError(failure.message); setPending(false); }
@@ -73,9 +77,19 @@ function DialogBody({ detail, api, canAdd, add, close, pending, setPending }) {
       <form id="guest-detail-form" onSubmit={submit}>
         <span id="guest-detail-quantity-label">Số lượng thêm</span>
         <div className="cart-stepper guest-detail-stepper" role="group" aria-labelledby="guest-detail-quantity-label"><button type="button" data-detail-minus="" aria-label="Giảm số lượng" disabled={pending || quantity <= 1} onClick={() => setQuantity(q => nextDishQuantity(q, -1, max))}>−</button><output id="guest-detail-quantity" aria-live="polite">{quantity}</output><button type="button" data-detail-plus="" aria-label="Tăng số lượng" disabled={pending || quantity >= max || !canAdd || !p.canOrder} onClick={() => setQuantity(q => nextDishQuantity(q, 1, max))}>+</button></div>
-        <label htmlFor="guest-detail-note">Ghi chú cho món <small>(không bắt buộc)</small></label>
+        {groups.map(group => (
+          <fieldset key={group.id} className="guest-detail-options" data-option-group={group.id}>
+            <legend>{group.name}</legend>
+            <div className="guest-option-chips">{group.choices.map(choice => (
+              <label key={choice.id} className={`guest-option-chip${picks[group.id] === choice.id ? ' is-on' : ''}`}>
+                <input type="radio" name={`guest-option-${group.id}`} value={choice.id} checked={picks[group.id] === choice.id} disabled={pending} onChange={() => setPicks(current => ({ ...current, [group.id]: choice.id }))} />{choice.name}
+              </label>
+            ))}</div>
+          </fieldset>
+        ))}
+        <label htmlFor="guest-detail-note">{groups.length ? 'Ghi chú khác' : 'Ghi chú cho món'} <small>(không bắt buộc)</small></label>
         <textarea id="guest-detail-note" maxLength={500} rows={2} placeholder={dishNotePlaceholder(p)} value={note} onChange={event => setNote(event.target.value)} />
-        <p className="guest-note-hint">{(line ? `Món này đã có ${line.quantity} suất trong giỏ chung. Ghi chú áp dụng cho toàn bộ món này. Để trống sẽ giữ ghi chú hiện tại. ` : '') + 'Nhân viên sẽ xác nhận khả năng đáp ứng yêu cầu. Phụ thu, nếu có, cần được xác nhận riêng.'}</p>
+        <p className="guest-note-hint">{(line && !groups.length ? `Món này đã có ${line.quantity} suất trong giỏ chung. Ghi chú áp dụng cho toàn bộ món này. Để trống sẽ giữ ghi chú hiện tại. ` : '') + 'Nhân viên sẽ xác nhận khả năng đáp ứng yêu cầu. Phụ thu, nếu có, cần được xác nhận riêng.'}</p>
         <p className="guest-detail-error" role="alert" hidden={!error}>{error}</p>
       </form>
     </div></div>

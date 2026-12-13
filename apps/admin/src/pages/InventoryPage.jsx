@@ -36,11 +36,12 @@ function StockTab({ items, admin }) {
         <>{`${number(i.availableStock ?? i.currentStock)} ${i.unit}`}{Number(i.shortage) > 0 ? <small className="cell-sub inventory-short">{`Thiếu ${number(i.shortage)} ${i.unit}`}</small> : null}</>,
         `${number(i.minStock)} ${i.unit}`,
         <details><summary>{`${i.recipes?.length || 0} món`}</summary>{(i.recipes || []).map(r => <div key={r.product.id} className="inventory-recipe-link"><Btn plain kind="text" action="inventory-recipe" data-id={r.product.id} label={r.product.name} /><small>{`${number(r.quantity)} ${i.unit}/suất`}</small></div>)}</details>,
-        <StatusBadge tone={tone}>{label}</StatusBadge>,
+        i.isActive === false ? <StatusBadge tone="neutral">Ngừng dùng</StatusBadge> : <StatusBadge tone={tone}>{label}</StatusBadge>,
         admin ? <RowMenu label={`Thao tác cho ${i.name}`} items={[
           { action: 'receive-stock', label: 'Nhập hàng', icon: 'download', props: { 'data-id': i.id } },
           { action: 'adjust-stock', label: 'Đếm kho', icon: 'box', props: { 'data-id': i.id } },
           { action: 'edit-ingredient', label: 'Sửa thông tin', icon: 'edit', props: { 'data-id': i.id } },
+          { action: 'ingredient-toggle', label: i.isActive === false ? 'Dùng lại' : 'Ngừng dùng', icon: 'power', danger: i.isActive !== false, props: { 'data-id': i.id } },
         ]} /> : null,
       ],
     };

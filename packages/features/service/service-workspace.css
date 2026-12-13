@@ -398,3 +398,16 @@
 .service-workspace .sw-booking-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);justify-content:flex-end}
 @media(max-width:700px){.service-workspace .sw-booking-list li{grid-template-columns:minmax(0,1fr);gap:var(--space-2)}.service-workspace .sw-booking-time{grid-auto-flow:column;justify-content:start;align-items:center;gap:var(--space-3)}.service-workspace .sw-booking-actions{justify-content:flex-start}.service-workspace .sw-booking-actions .sw-button{flex:1 1 40%}}
 .service-workspace .sw-table-tools{display:flex;gap:var(--space-2);margin-left:auto}.service-workspace .sw-table-tools .sw-refresh{margin:0}
+
+/* Staff dish options popup (DishOptionsDialog.jsx) and option labels in the table basket. */
+.sw-option-group{display:grid;gap:var(--space-2);margin:0;padding:0;border:0;min-width:0}
+.sw-option-group legend{padding:0;margin-bottom:var(--space-2);font-size:var(--fs-body);font-weight:700}
+.sw-option-chips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.sw-option-chip{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 var(--space-4);border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);font-weight:600;cursor:pointer}
+.sw-option-chip input{position:absolute;opacity:0;pointer-events:none}
+.sw-option-chip.is-on{border-color:var(--primary);background:var(--primary);color:var(--on-primary)}
+.sw-option-chip:focus-within{outline:2px solid var(--focus-ring);outline-offset:2px}
+.sw-option-count{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);font-weight:700}
+.sw-options-dialog .sw-stepper{display:flex;align-items:center;gap:var(--space-3)}
+.sw-options-dialog .sw-stepper .sw-button{width:44px;min-height:44px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);font:inherit;font-weight:700}
+.sw-cart-options{display:block;color:var(--primary-ink);font-size:var(--fs-small);font-weight:600}

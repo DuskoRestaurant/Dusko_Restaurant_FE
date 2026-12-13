@@ -15,7 +15,7 @@ function TableCard({ table: t, token, canManageQr, hidden }) {
   const id = { 'data-id': t.id };
   return (
     <article className="location-table" data-location-table="" data-name={t.tableName} data-status={t.status} hidden={hidden}>
-      <header className="location-table-heading"><strong>{t.tableName}</strong><span className={`location-status location-status-${t.status.toLowerCase()}`}>{STATUS[t.status] || t.status}</span></header>
+      <header className="location-table-heading"><strong>{t.tableName}</strong>{t.isActive === false ? <span className="location-status location-status-stopped">Ngừng dùng</span> : <span className={`location-status location-status-${t.status.toLowerCase()}`}>{STATUS[t.status] || t.status}</span>}</header>
       <div className="location-table-facts"><div><span>Sức chứa</span><strong>{`${number(t.seatingCapacity)} chỗ`}</strong></div><div><span>Mã QR</span><strong>{!token ? 'Chưa tạo' : token.isActive ? 'Đang hoạt động' : 'Đã khóa'}</strong></div></div>
       {t.unconfirmedOrderCount ? <p className="location-pending">{`${number(t.unconfirmedOrderCount)} yêu cầu chờ xác nhận`}</p> : null}
       <footer className="manage-actions">
@@ -24,6 +24,7 @@ function TableCard({ table: t, token, canManageQr, hidden }) {
           {canManageQr ? (token?.isActive ? <Small label="Xem QR" action="qr-view" id={t.id} /> : <Small label={token ? 'Mở lại QR' : 'Tạo QR'} action="qr-create" id={t.id} />) : null}
           <RowMenu label={`Thao tác cho ${t.tableName}`} items={[
             { action: 'edit-table', label: 'Sửa bàn', icon: 'edit', props: id },
+            { action: 'table-toggle', label: t.isActive === false ? 'Dùng lại bàn' : 'Ngừng dùng bàn', icon: 'power', danger: t.isActive !== false, props: id },
             canManageQr && token?.isActive && { action: 'qr-revoke', label: 'Khóa QR', icon: 'ban', danger: true, props: id },
             canManageQr && token && { action: 'qr-reissue', label: 'Cấp mã QR mới', icon: 'refresh', props: id },
           ]} />
@@ -44,7 +45,7 @@ export function LocationsManager({ branches, tables, qr = [], branchId, admin, c
   return (
     <div id="locations-manager">
       <details className="panel location-branches"><summary>{`Quản lý chi nhánh (${branches.length})`}</summary>
-        {branches.map(b => <div key={b.id} className="manage-row"><div><strong>{b.name}</strong><small>{`${b.code} · ${b.address || 'Chưa có địa chỉ'}`}</small></div>{admin ? <Small label="Sửa" action="edit-branch" id={b.id} /> : null}</div>)}
+        {branches.map(b => <div key={b.id} className="manage-row" data-stopped={b.isActive === false ? 'true' : undefined}><div><strong>{b.name}{b.isActive === false ? <span className="location-status location-status-stopped">Ngừng dùng</span> : null}</strong><small>{`${b.code} · ${b.address || 'Chưa có địa chỉ'}`}</small></div>{admin ? <span className="manage-row-actions"><Small label="Sửa" action="edit-branch" id={b.id} /><Small label={b.isActive === false ? 'Dùng lại' : 'Ngừng dùng'} action="branch-toggle" id={b.id} /></span> : null}</div>)}
         {admin ? <Small label="Thêm chi nhánh" action="new-branch" id="" /> : null}
       </details>
       <section className="panel">

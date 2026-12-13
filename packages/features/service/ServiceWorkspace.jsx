@@ -10,7 +10,8 @@ import { tableDispatchStatus } from '../kitchen/kitchen-dispatch.js';
 import { serviceMenuPage } from './service-menu.js';
 import { bookingText, filterServiceTables, seatedFor, serviceTableFilters, tableStatus, tableTask } from './service-tables.js';
 import { ReservationsPanel } from './ReservationsPanel.jsx';
-import { money, PAYMENT_LABELS, quantities, sessionView, shortCode, statusText, time } from './service-store.js';
+import { dishName, lineProductId, money, PAYMENT_LABELS, quantities, sessionView, shortCode, statusText, time } from './service-store.js';
+import { openDishOptions } from './DishOptionsDialog.jsx';
 import { openAdjustBill, openCancelItems, openMerge, openMoveItems, openMoveTable, openPartySize, openPayItems, openPayment, openWalkOut } from './AdjustDialogs.jsx';
 
 const Busy = createContext(false);
@@ -60,7 +61,7 @@ function ListView({ store, s }) {
   const { actions } = store;
   const [bookings, setBookings] = useState(false);
   const tables = filterServiceTables(s.tables, { search: s.search, filter: s.filter, mayPay: store.mayPay });
-  if (bookings) return <ReservationsPanel store={store} tables={s.tables} onClose={() => setBookings(false)} />;
+  if (bookings) return <ReservationsPanel store={store} tables={s.tables.filter(t => t.isActive !== false)} onClose={() => setBookings(false)} />;
   return <>
     <div className="sw-table-controls">
       <SearchField placeholder="Tìm theo tên bàn" label="Tìm bàn" data-sw-input="table-search" value={s.search} onChange={actions.setSearch} />
@@ -104,7 +105,7 @@ function ConfirmPanel({ store, s, v, image }) {
     {v.waiting.length ? v.waiting.map(order => (
       <article key={order.id} className="sw-order">
         <div className="sw-order-head"><strong>{`Khách gửi lúc ${time(order.createdAt)}`}</strong><small>{`Lượt ${shortCode(order)}`}</small></div>
-        <ul>{order.items.map((item, i) => <li key={item.id ?? i}><div className="sw-line-item"><FoodPhoto product={item.product} image={image} /><div><b>{`${item.product.name} × ${item.quantity}`}</b>{item.note ? <p className="sw-note">{item.note}</p> : null}</div></div><span>{money(item.price * item.quantity)}</span></li>)}</ul>
+        <ul>{order.items.map((item, i) => <li key={item.id ?? i}><div className="sw-line-item"><FoodPhoto product={item.product} image={image} /><div><b>{`${dishName(item)} × ${item.quantity}`}</b>{item.note ? <p className="sw-note">{item.note}</p> : null}</div></div><span>{money(item.price * item.quantity)}</span></li>)}</ul>
         <div className="sw-actions sw-confirm-actions"><SwButton action="confirm" primary data-id={order.id} onClick={() => store.actions.confirmOrder(order.id)}>Nhận yêu cầu</SwButton><SwButton action="show-reject" data-id={order.id} onClick={() => setRejecting(r => ({ ...r, [order.id]: true }))}>Từ chối</SwButton></div>
         <div className="sw-reject" data-reject={order.id} hidden={!rejecting[order.id]}><label>Lý do từ chối<input maxLength={500} placeholder="Ví dụ: khách gửi nhầm món" data-reason={order.id} value={reasons[order.id] || ''} onChange={event => setReasons(r => ({ ...r, [order.id]: event.target.value }))} /></label><SwButton action="reject" data-id={order.id} locked={!(reasons[order.id] || '').trim()} onClick={() => store.actions.reject(order.id, reasons[order.id] || '')}>Xác nhận từ chối</SwButton></div>
       </article>
@@ -117,23 +118,23 @@ function ReadyPanel({ store, s, v, image }) {
   return <>
     <h3 className="ui-sr-only">{`Mang món đến ${s.table.tableName}`}</h3>
     {v.ready.length ? v.ready.map(item => (
-      <article key={item.id} className="sw-ready"><div className="sw-line-item"><FoodPhoto product={item.product} image={image} /><div><div className="sw-ready-name"><strong>{item.product.name}</strong><b className="sw-quantity" aria-label={`Số lượng ${item.quantity}`}>{`× ${item.quantity}`}</b></div><small>{`${item.product.requiresPreparation ? 'Bếp đã làm xong' : 'Phục vụ trực tiếp'} · lượt ${shortCode(item.order)}`}</small>{item.note ? <p className="sw-note">{item.note}</p> : null}</div></div><SwButton action="serve" primary data-item={item.id} onClick={() => store.actions.serve(item.id)}>Đã mang ra</SwButton></article>
+      <article key={item.id} className="sw-ready"><div className="sw-line-item"><FoodPhoto product={item.product} image={image} /><div><div className="sw-ready-name"><strong>{dishName(item)}</strong><b className="sw-quantity" aria-label={`Số lượng ${item.quantity}`}>{`× ${item.quantity}`}</b></div><small>{`${item.product.requiresPreparation ? 'Bếp đã làm xong' : 'Phục vụ trực tiếp'} · lượt ${shortCode(item.order)}`}</small>{item.note ? <p className="sw-note">{item.note}</p> : null}</div></div><SwButton action="serve" primary data-item={item.id} onClick={() => store.actions.serve(item.id)}>Đã mang ra</SwButton></article>
     )) : <Empty text="Chưa có món cần mang ra" />}
-    {cooking.length ? <section className="sw-progress" aria-label="Trạng thái bếp"><h4>Bếp đang xử lý</h4>{cooking.map((item, i) => <p key={item.id ?? i}><span className="sw-cooking-item"><b>{item.product.name}</b><strong className="sw-quantity">{`× ${item.quantity}`}</strong></span><span className="sw-cooking-state">{statusText(item)}</span></p>)}</section> : null}
+    {cooking.length ? <section className="sw-progress" aria-label="Trạng thái bếp"><h4>Bếp đang xử lý</h4>{cooking.map((item, i) => <p key={item.id ?? i}><span className="sw-cooking-item"><b>{dishName(item)}</b><strong className="sw-quantity">{`× ${item.quantity}`}</strong></span><span className="sw-cooking-state">{statusText(item)}</span></p>)}</section> : null}
   </>;
 }
 
 function Cart({ store, s }) {
   const { actions } = store;
   const entries = [...s.cart].filter(([, q]) => q > 0);
-  const product = id => s.products.find(p => p.id === id);
+  const product = id => s.products.find(p => p.id === lineProductId(id));
   const unavailable = entries.some(([id, q]) => { const p = product(id); return !p?.canOrder || q > (p.maxOrderQuantity ?? 1000); });
   const count = entries.reduce((n, [, q]) => n + q, 0);
   return (
     <section className="sw-cart" id="sw-cart" tabIndex={-1} data-sw-cart="">
       <h3>{`Giỏ món của ${s.table.tableName}`}</h3><a className="sw-menu-return" href="#sw-menu">← Tiếp tục chọn món</a>
       <div className="sw-cart-lines" role="region" aria-label="Các món đã chọn" tabIndex={0}>{entries.length ? entries.map(([id, q]) => { const p = product(id); return (
-        <div key={id} className="sw-cart-item"><div><strong>{p.name}</strong><span>{money(p.sellingPrice * q)}</span></div><div className="sw-stepper"><SwButton action="minus" data-product={id} aria-label={`Giảm ${p.name}`} onClick={() => actions.change(id, -1)}>−</SwButton><b>{q}</b><SwButton action="add" data-product={id} aria-label={`Tăng ${p.name}`} onClick={() => actions.change(id, 1)}>+</SwButton></div><input data-sw-input="note" data-product={id} maxLength={500} aria-label={`Ghi chú cho ${p.name}`} placeholder="Ghi chú: ít cay, không hành…" value={s.notes.get(id) || ''} onChange={event => actions.note(id, event.target.value)} /></div>
+        <div key={id} className="sw-cart-item"><div><strong>{p.name}{s.choices?.get(id)?.label ? <small className="sw-cart-options">{s.choices.get(id).label}</small> : null}</strong><span>{money(p.sellingPrice * q)}</span></div><div className="sw-stepper"><SwButton action="minus" data-product={id} aria-label={`Giảm ${p.name}`} onClick={() => actions.change(id, -1)}>−</SwButton><b>{q}</b><SwButton action="add" data-product={id} aria-label={`Tăng ${p.name}`} onClick={() => actions.change(id, 1)}>+</SwButton></div><input data-sw-input="note" data-product={id} maxLength={500} aria-label={`Ghi chú cho ${p.name}`} placeholder="Ghi chú: ít cay, không hành…" value={s.notes.get(id) || ''} onChange={event => actions.note(id, event.target.value)} /></div>
       ); }) : <p>Giỏ món trống.</p>}</div>
       <div className="sw-cart-footer"><div className="sw-bill-total"><span>Tạm tính</span><strong>{money(entries.reduce((n, [id, q]) => n + product(id).sellingPrice * q, 0))}</strong></div><p data-sw-cart-warning="" hidden={!unavailable}>Giỏ có món thiếu nguyên liệu hoặc vượt số suất còn lại. Giảm số lượng hoặc bỏ món trước khi gửi.</p>{/* Keyed by lock state: a fresh button when it unlocks, so it shows its final colour at once (no fade from the locked style), as before. */}<SwButton key={entries.length && !s.draft && !unavailable ? 'open' : 'locked'} action="send" primary locked={!(entries.length && !s.draft && !unavailable)} onClick={actions.send}>{`Gửi ${count} món`}</SwButton></div>
     </section>
@@ -156,8 +157,8 @@ function MenuPanel({ store, s, image }) {
     <div className="sw-filters"><SearchField placeholder="Tìm theo tên món" label="Tìm món" data-sw-input="menu-search" value={s.menuSearch} onChange={actions.setMenuSearch} /><FilterSelect label="Nhóm món" data-sw-input="category" value={s.category} onChange={event => actions.setCategory(event.target.value)}><option value="ALL">Tất cả nhóm món</option>{categories.map(name => <option key={name}>{name}</option>)}</FilterSelect><ClearFiltersButton disabled={!s.menuSearch && s.category === 'ALL'} onClick={() => { actions.setMenuSearch(''); actions.setCategory('ALL'); }} /></div>
     <div className="sw-menu-layout">
       <div className="sw-menu-results">
-        <div className="sw-products" data-sw-products="" role="region" aria-label="Các món trong thực đơn" tabIndex={0} ref={products}>{result.items.length ? result.items.map(p => { const quantity = s.cart.get(p.id) || 0, url = image(p); return (
-          <SwButton key={p.id} action="add" className={`sw-product ${s.cart.has(p.id) ? 'sw-product-selected' : ''}`} data-product={p.id} aria-label={`Thêm ${p.name}`} title={p.name} locked={p.canOrder === false || Boolean(s.draft)} onClick={() => actions.change(p.id, 1)}>
+        <div className="sw-products" data-sw-products="" role="region" aria-label="Các món trong thực đơn" tabIndex={0} ref={products}>{result.items.length ? result.items.map(p => { const quantity = [...s.cart].reduce((sum, [key, q]) => lineProductId(key) === p.id ? sum + q : sum, 0), url = image(p); return (
+          <SwButton key={p.id} action="add" className={`sw-product ${quantity ? 'sw-product-selected' : ''}`} data-product={p.id} aria-label={`Thêm ${p.name}`} title={p.name} locked={p.canOrder === false || Boolean(s.draft)} onClick={() => p.options?.length ? openDishOptions({ product: p, onAdd: (picks, count) => actions.addWithOptions(p.id, picks, count) }) : actions.change(p.id, 1)}>
             <span className="sw-photo">{url ? <img src={url} alt="" loading="lazy" /> : <span>Chưa có ảnh</span>}</span>
             <span className="sw-product-info"><strong>{p.name}</strong><span data-sw-price="">{money(p.sellingPrice)}</span><small data-sw-stock={p.id}>{p.canOrder === false ? p.availabilityReason || 'Tạm chưa thể đặt' : p.requiresPreparation ? 'Bếp chế biến' : 'Phục vụ trực tiếp'}</small></span>
             <span className="sw-add-mark" aria-hidden="true">+</span><span className="sw-menu-quantity" data-sw-menu-quantity="" aria-hidden="true" hidden={!quantity}>{quantity}</span>
@@ -211,7 +212,7 @@ function BillPanel({ store, s, v, onCustomer }) {
           {v.active.map(order => (
             <tbody key={order.id} data-sw-order={order.id}>
               <tr className="sw-bill-round"><th scope="rowgroup" colSpan={3}>{`Lượt ${time(order.createdAt)} · ${order.source === 'CUSTOMER_QR' ? 'Khách gọi qua QR' : 'Nhân viên gọi'}`}</th></tr>
-              {order.items.map((item, i) => <tr key={item.id ?? i}><td><b>{item.product.name}</b><small>{statusText(item)}</small>{item.note ? <span className="sw-note">{item.note}</span> : null}</td><td>{item.quantity}</td><td>{money(item.price * item.quantity)}</td></tr>)}
+              {order.items.map((item, i) => <tr key={item.id ?? i}><td><b>{dishName(item)}</b><small>{statusText(item)}</small>{item.note ? <span className="sw-note">{item.note}</span> : null}</td><td>{item.quantity}</td><td>{money(item.price * item.quantity)}</td></tr>)}
               {order.discountAmount ? <tr className="sw-bill-discount"><td colSpan={2}>Ưu đãi</td><td>{`−${money(order.discountAmount)}`}</td></tr> : null}
             </tbody>
           ))}

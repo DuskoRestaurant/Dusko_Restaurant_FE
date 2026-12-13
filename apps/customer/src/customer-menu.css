@@ -190,3 +190,14 @@ body:has(.customer-layout) .guest-menu-heading h2{font-size:var(--fs-h2)}
 /* Round 4: on phones the three table actions form a tidy grid (call staff | bill,
    then order history across) instead of wrapping unevenly. */
 @media(max-width:540px){.guest-table-tools{display:grid;grid-template-columns:1fr 1fr}.guest-table-tools #service-actions,body:has(.customer-layout) .guest-table-tools .service-actions{display:contents}.guest-table-tools button{width:100%}.guest-table-tools .guest-history-button{grid-column:1/-1}}
+
+/* Dish options in the dish popup (Độ cay, Độ chín…): one row of chips per group, the default picked. */
+.guest-detail-options{display:grid;gap:var(--space-2);margin:0 0 var(--space-3);padding:0;border:0;min-width:0}
+.guest-detail-options legend{padding:0;margin-bottom:var(--space-2);font-size:var(--fs-body);font-weight:700}
+.guest-option-chips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.guest-option-chip{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:0 var(--space-4);border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font-size:var(--fs-body);font-weight:600;cursor:pointer}
+.guest-option-chip input{position:absolute;opacity:0;pointer-events:none}
+.guest-option-chip.is-on{border-color:var(--primary);background:var(--primary);color:var(--on-primary)}
+.guest-option-chip:focus-within{outline:2px solid var(--focus-ring);outline-offset:2px}
+.guest-cart-name{display:grid;min-width:0}
+.guest-cart-options{color:var(--primary-ink);font-size:var(--fs-small);font-weight:600}
