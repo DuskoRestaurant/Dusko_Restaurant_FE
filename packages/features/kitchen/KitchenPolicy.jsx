@@ -30,7 +30,7 @@ function PolicyForm({ policy, busy, onSubmit, onInput, onReload }) {
 }
 
 /** request(path, config); getBatches() gives the board's batches for naming preview rows; onSaved() after a save. */
-export function KitchenPolicy({ request, branchId, getBatches, onSaved }) {
+export function KitchenPolicy({ request, branchId, getBatches, onSaved, embedded = false }) {
   const [policy, setPolicy] = useState(null);
   const [formKey, setFormKey] = useState(0);
   const [status, setStatus] = useState('');
@@ -91,12 +91,18 @@ export function KitchenPolicy({ request, branchId, getBatches, onSaved }) {
     finally { end(); }
   }
 
-  return (
-    <details className="ks-policy" onToggle={event => { if (event.currentTarget.open && !policyRef.current) void load(); }}>
-      <summary>Mục tiêu và năng lực bếp</summary>
+  // In the "Cấu hình bếp" popup the form loads at once; the older collapsible panel loads on first open.
+  useEffect(() => { if (embedded) void load(); }, [embedded]); // eslint-disable-line react-hooks/exhaustive-deps
+  const body = <>
       <div data-ks-form="">{policy ? <PolicyForm key={formKey} policy={policy} busy={busy} onSubmit={submit} onInput={() => setPreview(null)} onReload={() => void load()} /> : null}</div>
       <p className="ks-status" role="status">{status}</p>
       <div data-ks-preview="">{preview ? <ol className="ks-preview">{preview.map((item, index) => <li key={`${item.id}-${index}`}>{item.text}</li>)}</ol> : null}</div>
+  </>;
+  if (embedded) return <div className="ks-policy ks-policy--embedded">{body}</div>;
+  return (
+    <details className="ks-policy" onToggle={event => { if (event.currentTarget.open && !policyRef.current) void load(); }}>
+      <summary>Mục tiêu và năng lực bếp</summary>
+      {body}
     </details>
   );
 }

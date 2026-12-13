@@ -13,7 +13,7 @@ const url=server.resolvedUrls.local[0];
 const browser=await chromium.launch({channel:'msedge',headless:true});
 const pages=(only||'catalog,inventory,customers,tiers,promotions,accounts,analytics,receipts,locations').split(',');
 const report={};
-try{for(const page of pages)for(const width of [1440,390]){
+try{for(const page of pages)for(const width of (process.env.WIDTHS||'1440,390').split(',').map(Number)){
  const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce',deviceScaleFactor:1});
  await ctx.clock.setFixedTime(now);
  await ctx.addInitScript(u=>{sessionStorage.setItem('dusko_token','fixture');sessionStorage.setItem('dusko_user',JSON.stringify(u));},user);

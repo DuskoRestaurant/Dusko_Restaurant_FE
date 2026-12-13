@@ -12,7 +12,7 @@ const CloseIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 
 
 /**
  * title, size (sm 440 · md 560 · lg 760), tone of the main button (primary | danger | warning),
- * onSubmit (the body is a <form>), submitLabel, submitDisabled, pending (locks closing, shows "Đang lưu…"),
+ * onSubmit (the panel is then a <form>; without it, a <div> that may hold its own form), submitLabel, submitDisabled, pending (locks closing, shows "Đang lưu…"),
  * error (a message string shown above the footer), footer (replaces the default buttons),
  * summary ([label, value] rows) with summaryFirst to show it before the fields.
  */
@@ -24,6 +24,8 @@ export function DialogFrame({
   const own = useRef(null), ref = dialogRef || own, id = useRef(nextId()).current;
   const close = () => { if (!pending && ref.current?.open) ref.current.close(); };
   const variant = ['danger', 'warning'].includes(tone) ? tone : 'primary';
+  // Without a submit action the panel is a plain block, so a popup may hold its own form.
+  const Panel = onSubmit ? 'form' : 'div';
   // Start on the first field; a popup without fields focuses its body, not the close button.
   useLayoutEffect(() => {
     if (focus) return;
@@ -35,7 +37,7 @@ export function DialogFrame({
     <ModalDialog dialogRef={ref} focus={focus} className={`ui-dialog ui-dialog--${DIALOG_SIZES.includes(size) ? size : 'md'}${className ? ` ${className}` : ''}`}
       aria-labelledby={label ? undefined : `${id}-title`} aria-label={label} onClose={onClose}
       onCancel={event => { if (pending) event.preventDefault(); }} onClick={event => { if (event.target === ref.current) close(); }} {...props}>
-      <form className={`ui-dialog__panel${formClassName ? ` ${formClassName}` : ''}`} noValidate={!validate || undefined} onSubmit={event => { event.preventDefault(); if (!pending && !submitDisabled) onSubmit?.(event); }}>
+      <Panel className={`ui-dialog__panel${formClassName ? ` ${formClassName}` : ''}`} {...(onSubmit ? { noValidate: !validate || undefined, onSubmit: event => { event.preventDefault(); if (!pending && !submitDisabled) onSubmit(event); } } : {})}>
         <header className="ui-dialog__header">
           <h2 className="ui-dialog__title" id={`${id}-title`}>{title}</h2>
           <button type="button" className="ui-dialog__close" data-close="" aria-label="Đóng" disabled={pending} onClick={close}><CloseIcon /></button>
@@ -53,7 +55,7 @@ export function DialogFrame({
             {onSubmit ? <button type="submit" className={`ui-dialog__button ui-dialog__button--${variant}`} data-confirm="accept" disabled={pending || submitDisabled} aria-busy={pending || undefined}>{pending ? pendingLabel : submitLabel}</button> : null}
           </>}
         </footer>
-      </form>
+      </Panel>
     </ModalDialog>
   );
 }

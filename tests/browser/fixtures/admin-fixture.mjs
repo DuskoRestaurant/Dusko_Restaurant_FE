@@ -15,10 +15,22 @@ const promotions=Array.from({length:6},(_,i)=>({id:i+1,code:'KM'+(i+1),name:['Gi
 const users=Array.from({length:9},(_,i)=>({id:i+1,username:['admin','quanly.q1','thungan.q1','phucvu.an','phucvu.binh','bep.cuong','bep.dung','thungan.gv','quanly.gv'][i],fullName:['Quản trị hệ thống','Ngô Thanh Tùng','Hồ Ngọc Vy','Lý Văn An','Mai Thanh Bình','Phan Đức Cường','Trịnh Văn Dũng','Đỗ Kim Ngân','Châu Minh Quân'][i],role:['ADMIN','MANAGER','CASHIER','WAITER','WAITER','CHEF','CHEF','CASHIER','MANAGER'][i],branchId:i===0?null:(i<7?1:2),branch:i===0?null:branches[i<7?0:1],isActive:i!==4}));
 const analytics=products.map(p=>({productId:p.id,productName:p.name,sellingPrice:p.sellingPrice,costPrice:p.costPrice,grossProfit:p.costPrice==null?null:p.sellingPrice-p.costPrice,foodCostRatioPct:p.costPrice==null?null:Math.round(p.costPrice/p.sellingPrice*1000)/10,isHighFoodCost:p.costPrice!=null&&p.costPrice/p.sellingPrice>0.35}));
 const receipt=i=>({id:'r'+i,snapshot:{code:'HD-20261209-CN01-'+String(i).padStart(3,'0'),restaurantName:'DUSKO RESTAURANT',address:branches[0].address,tableName:'Bàn 0'+(i%9+1),issuedAt:new Date(now-i*3600000).toISOString(),openedAt:new Date(now-i*3600000-3600000).toISOString(),paidAt:new Date(now-i*3600000).toISOString(),staffName:'Thu ngân ca sáng',paymentMethods:[i%2?'CASH':'VNPAY'],subtotal:645000,discount:0,total:645000-i*10000,items:[{name:'Cơm chiên hải sản',quantity:5,price:129000,total:645000}]}});
+const recipe=(name,unit,quantity,wasteRate=0)=>({quantity,wasteRate,ingredient:{id:name.length,name,unit}});
+const kitchenProducts={1:{name:'Bò lúc lắc',recipes:[recipe('Bò thăn','kg',0.2,0.2),recipe('Khoai tây','kg',0.15)]},2:{name:'Cơm chiên hải sản',recipes:[recipe('Gạo','kg',0.2),recipe('Tôm sú','kg',0.12,0.1)]},3:{name:'Lẩu thái chua cay',recipes:[recipe('Tôm sú','kg',0.2,0.1),recipe('Mực','kg',0.15)]},4:{name:'Chả giò rế',recipes:[recipe('Thịt heo','kg',0.1)]},5:{name:'Trà đào cam sả',recipes:[recipe('Đào ngâm','kg',0.05)]},6:{name:'Gỏi ngó sen tôm thịt',recipes:[recipe('Ngó sen','kg',0.12,0.15)]}};
+const kItem=(id,table,quantity,note)=>({id,quantity,note,order:{table:{tableName:table}}});
+export const kitchenBatches=[
+ {id:11,status:'SCHEDULED',stationType:'WOK_STATION',productId:1,totalQuantity:2,scheduledTime:new Date(now-78*60000).toISOString(),orderItems:[kItem(1,'Bàn 03',1),kItem(2,'Bàn 07',1,'Ít cay')]},
+ {id:12,status:'SCHEDULED',stationType:'WOK_STATION',productId:2,totalQuantity:3,scheduledTime:new Date(now-4*60000).toISOString(),orderItems:[kItem(3,'Bàn 05',3)]},
+ {id:13,status:'SCHEDULED',stationType:'FRY_STATION',productId:4,totalQuantity:1,scheduledTime:new Date(now-2*60000).toISOString(),orderItems:[kItem(4,'Bàn 02',1)]},
+ {id:14,status:'SCHEDULED',stationType:'BAR_STATION',productId:5,totalQuantity:2,scheduledTime:new Date(now-60000).toISOString(),orderItems:[kItem(5,'Bàn 08',2,'Ít đường')]},
+ {id:15,status:'COOKING',stationType:'WOK_STATION',productId:3,totalQuantity:1,scheduledTime:new Date(now-12*60000).toISOString(),startedAt:new Date(now-7*60000).toISOString(),orderItems:[kItem(6,'Bàn 02',1)]},
+ {id:16,status:'COOKING',stationType:'WOK_STATION',productId:2,totalQuantity:2,scheduledTime:new Date(now-9*60000).toISOString(),startedAt:new Date(now-3*60000).toISOString(),orderItems:[kItem(7,'Bàn 10',2)]},
+ {id:17,status:'COMPLETED',stationType:'COLD_DISH',productId:6,totalQuantity:2,scheduledTime:new Date(now-20*60000).toISOString(),completedAt:new Date(now-2*60000).toISOString(),orderItems:[kItem(8,'Bàn 03',2)]},
+].map(b=>({...b,batchCode:'ME-'+b.id,product:kitchenProducts[b.productId]}));
 export function data(page,u){const p=u.pathname;
  if(p==='/api/auth/profile')return user;
  if(p==='/api/bootstrap')return{user,branches,branchId:1,page,resources:{},revision:1};
- if(p==='/api/workspace'){const m=u.searchParams.get('module');if(m==='locations')return{branches,tables,qr};if(m==='inventory')return{ingredients,plan:null,history};if(m==='overview')return{dashboard:{todayRevenue:4250000,totalOrdersCount:17,lowStockCount:3,lowStockItems:ingredients.slice(0,3)},orders:[],batches:[{id:1,status:'SCHEDULED',scheduledTime:new Date(now-75*60000).toISOString()},{id:2,status:'COOKING',scheduledTime:new Date(now-10*60000).toISOString()}]};if(m==='orders')return{orders:[],products,tables};return{categories,products};}
+ if(p==='/api/workspace'){const m=u.searchParams.get('module');if(m==='locations')return{branches,tables,qr};if(m==='inventory')return{ingredients,plan:null,history};if(m==='overview')return{dashboard:{todayRevenue:4250000,totalOrdersCount:17,lowStockCount:3,lowStockItems:ingredients.slice(0,3)},orders:[],batches:[{id:1,status:'SCHEDULED',scheduledTime:new Date(now-75*60000).toISOString()},{id:2,status:'COOKING',scheduledTime:new Date(now-10*60000).toISOString()}]};if(m==='orders')return{orders:[],products,tables};if(m==='kitchen')return kitchenBatches;return{categories,products};}
  if(p==='/api/catalog/branches')return branches;if(p==='/api/catalog/products')return products;if(p==='/api/catalog/categories')return categories;
  if(/tables$/.test(p))return tables;
  if(p==='/api/customers')return{items:customers};if(p==='/api/customer-tiers')return tiers;if(p==='/api/promotions')return promotions;
@@ -27,6 +39,9 @@ export function data(page,u){const p=u.pathname;
  if(p==='/api/combos/approval')return{combos:[{id:'1+3',items:[{name:'Gỏi ngó sen tôm thịt'},{name:'Cơm chiên hải sản'}],total:218000,price:189000,approved:true,explanation:null},{id:'2+8',items:[{name:'Trà đào cam sả'},{name:'Cà phê sữa đá'}],total:78000,price:null,approved:false,explanation:null},{id:'4+5',items:[{name:'Bò lúc lắc khoai tây'},{name:'Nước ép dưa hấu'}],total:168000,price:null,approved:false,explanation:null}],saved:[]};
  if(p==='/api/fp-pipeline')return{dataset:null};
  if(p==='/api/fp-pipeline/datasets')return{datasets:[]};
- if(p==='/api/kds/batches')return[];
+ if(p==='/api/kds/batches')return kitchenBatches;
+ if(/operating-policy$/.test(p))return{version:1,mode:'ADVISORY',priority:'BALANCED',targetCompletionMinutes:20,targetDishGapMinutes:5,solverConfigured:true,stationSlots:{WOK_STATION:2,STEAM_STATION:1,FRY_STATION:2,BAR_STATION:1,COLD_DISH:1}};
+ if(/schedules\/current$/.test(p))return{status:'OFF'};
+ if(p==='/api/kds/dispatch-status')return{pendingOrders:0};
  if(p==='/api/orders')return[];
  return undefined;}

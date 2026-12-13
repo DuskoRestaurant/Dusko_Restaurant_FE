@@ -66,7 +66,7 @@ function Workspace({ user, shell, branches, request, api, onSwitch, onPassword, 
         {branches.length ? <div className="staff-branch"><FilterSelect label="Chi nhánh" id="staff-branch" value={branchId} onChange={event => setBranchId(Number(event.target.value))}>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</FilterSelect></div> : null}
       </div>
       {shell === 'kitchen'
-        ? <div id="service-workspace" className="staff-app-surface"><KitchenWorkspace key={branchId} request={request} branchId={branchId} /></div>
+        ? <div id="service-workspace" className="staff-app-surface"><KitchenWorkspace key={branchId} request={request} branchId={branchId} canConfigure={canManage(user)} /></div>
         : <ServiceArea key={branchId} request={request} branchId={branchId} cashier={shell === 'cashier'} userId={user.id} imageBase={api} manager={canManage(user)} />}
     </main>
   </>;

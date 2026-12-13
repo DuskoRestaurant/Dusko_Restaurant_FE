@@ -15,7 +15,7 @@ const admin=[
  ['branch-new','locations','[data-action="new-branch"]'],['table-new','locations','[data-action="new-table"]'],['table-edit','locations','[data-action="edit-table"]'],
  ['product-new','catalog','[data-action="new-product"]'],['recipe','catalog','[data-action="recipe"]'],
  ['ingredient-new','inventory','[data-action="new-ingredient"]'],['inventory-import','inventory','[data-action="open-inventory-import"]'],
- ['promotion-new','promotions','[data-action="new-promotion"]'],
+ ['promotion-new','promotions','[data-action="new-promotion"]'],['kitchen-settings','kitchen','[data-action="kitchen-settings"]'],
 ];
 const want=name=>!only||only.split(',').includes(name);
 const browser=await chromium.launch({channel:'msedge',headless:true});

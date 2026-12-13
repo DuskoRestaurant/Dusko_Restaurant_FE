@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { BusyButton } from './kit.jsx';
 import { OverviewPage } from './OverviewPage.jsx';
@@ -53,19 +53,24 @@ test('the busy action button reads "Đang xử lý…" while the engine runs it'
   expect(button.getAttribute('aria-busy')).toBe('true');
 });
 
-test('kitchen groups stale, waiting and cooking batches and filters by station', () => {
+test('kitchen board puts batches in status columns, long waits first, and filters by station chip', async () => {
   const old = new Date(Date.now() - 61 * 60000).toISOString();
   const batch = (id, status, stationType, scheduledTime = now) => ({ id, batchCode: 'BEP-' + id, status, stationType, scheduledTime, totalQuantity: 2, product: { name: 'Món ' + id }, orderItems: [{ id, quantity: 2, order: { table: { tableName: 'Bàn ' + id }, orderCode: 'L-' + id } }] });
-  const state = { kitchenStatus: 'ALL', kitchenStation: 'ALL', kitchenLastUpdated: null, kitchenError: null, data: { batches: [batch(1, 'SCHEDULED', 'WOK_STATION', old), batch(2, 'SCHEDULED', 'FRY_STATION'), batch(3, 'COOKING', 'WOK_STATION')], kitchenDispatch: { pendingOrders: 0 } } };
-  const engine = { state, access: () => false, mountPolicy: vi.fn() };
-  const { container, rerender } = render(<KitchenPage engine={engine} />);
-  expect([...container.querySelectorAll('.kitchen-group')].map(g => g.dataset.kitchenGroup)).toEqual(['stale', 'waiting', 'cooking']);
-  expect(container.querySelector('[data-batch="1"] .kt-action').dataset.stale).toBe('true');
-  expect(container.querySelector('[data-batch="3"] .kt-action').dataset.action).toBe('batch-done');
-  expect(engine.mountPolicy).not.toHaveBeenCalled();
-  state.kitchenStation = 'WOK_STATION';
-  rerender(<KitchenPage engine={engine} />);
-  expect(container.querySelector('.kitchen-statusline').textContent).toMatch(/1 mẻ chờ nấu.*1 mẻ đang nấu.*2 mẻ đang hiển thị/);
+  const state = { branch: 1, kitchenLastUpdated: null, kitchenError: null, data: { batches: [batch(2, 'SCHEDULED', 'FRY_STATION'), batch(1, 'SCHEDULED', 'WOK_STATION', old), batch(3, 'COOKING', 'WOK_STATION')], kitchenDispatch: { pendingOrders: 0 } } };
+  const engine = { state, access: () => false, api: vi.fn(async () => ({ stationSlots: { WOK_STATION: 1, FRY_STATION: 2 } })), policyProps: vi.fn() };
+  const { container } = render(<KitchenPage engine={engine} />);
+  await act(async () => {});
+  const column = key => [...container.querySelectorAll(`[data-column="${key}"] [data-batch]`)].map(card => card.dataset.batch);
+  expect(column('SCHEDULED')).toEqual(['1', '2']);
+  expect(column('COOKING')).toEqual(['3']);
+  expect(container.querySelector('[data-batch="1"] [data-next]').dataset.stale).toBe('true');
+  expect(container.querySelector('[data-batch="3"] [data-next]').dataset.action).toBe('batch-done');
+  expect(container.querySelector('[data-station="WOK_STATION"]').className).toMatch(/kb-chip--full/);
+  expect(container.querySelector('[data-station="FRY_STATION"]').className).toMatch(/kb-chip--free/);
+  expect(container.querySelector('[data-action="kitchen-settings"]')).toBeNull();
+  fireEvent.click(container.querySelector('[data-station="WOK_STATION"]'));
+  expect(column('SCHEDULED')).toEqual(['1']);
+  localStorage.removeItem('dusko-admin-kitchen-station');
 });
 
 const catalogProducts = Array.from({ length: 28 }, (_, i) => ({ id: i + 1, code: `P${i + 1}`, name: i === 0 ? 'Bò lúc lắc' : `Món ${i + 1}`, categoryId: i < 14 ? 1 : 2, isActive: i !== 1, canOrder: i !== 2, _count: { recipes: i === 3 ? 0 : 1 }, sellingPrice: 59000 }));

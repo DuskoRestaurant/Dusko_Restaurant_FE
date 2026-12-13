@@ -147,7 +147,7 @@ function InventoryImportDialog({ dispose, ingredients, request, toast, onSaved }
   const rows = preview?.result?.rows.length || 0, receiving = (preview?.mode || 'RECEIVE') === 'RECEIVE';
   return (
     <DialogFrame dialogRef={ref} className="admin-dialog inventory-excel-dialog" title="Nhập dữ liệu kho từ Excel" label="Nhập kho từ Excel" size="md"
-      onClose={dispose} onSubmit={ready ? submit : undefined} pending={!!preview?.saving}
+      onClose={dispose} onSubmit={submit} submitDisabled={!ready} pending={!!preview?.saving}
       footer={<>
         <button type="button" className="ui-dialog__button ui-dialog__button--secondary ui-dialog__footer-start" data-action="inventory-template" disabled={templateBusy || undefined} onClick={downloadTemplate}>{templateBusy ? 'Đang tạo mẫu…' : 'Tải mẫu Excel'}</button>
         <button type="button" className="ui-dialog__button ui-dialog__button--cancel" data-confirm="cancel" disabled={!!preview?.saving} onClick={() => ref.current?.close()}>Hủy</button>
