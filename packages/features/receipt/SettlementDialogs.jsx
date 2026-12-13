@@ -22,7 +22,7 @@ function RefundDialog({ dispose, request, branchId, manager, settlement, onDone 
   const largest = [...settlement.payments].sort((a, b) => b.amount - a.amount)[0]?.method || 'CASH';
   const [reason, setReason] = useState(''), [method, setMethod] = useState(largest), [approval, setApproval] = useState(NO_APPROVAL);
   return (
-    <AdjustDialog dispose={dispose} tone="danger" title={`Hoàn tiền · ${settlement.code}`} confirmLabel={`Hoàn ${money(settlement.total)}`}
+    <AdjustDialog dispose={dispose} tone="danger" title={`Hoàn tiền · ${settlement.code}`} detailsFirst confirmLabel={`Hoàn ${money(settlement.total)}`}
       details={[['Số tiền hoàn', money(settlement.total)]]}
       ready={reason.trim().length >= 2 && (manager || approvalReady(approval))}
       submit={async () => { await request(`/api/staff/settlements/${settlement.id}/refund`, { method: 'POST', body: { branchId, reason: reason.trim(), refundMethod: method, ...(manager ? {} : { approval: approvalBody(approval) }) } }); onDone?.(`Đã hoàn ${money(settlement.total)}.`); }}>
@@ -37,7 +37,7 @@ function FixPaymentsDialog({ dispose, request, branchId, manager, settlement, on
   const [lines, setLines] = useState(() => settlement.payments.map(line => ({ method: line.method, amount: line.amount, tendered: line.tendered ?? '' })));
   const [reason, setReason] = useState(''), [approval, setApproval] = useState(NO_APPROVAL);
   return (
-    <AdjustDialog dispose={dispose} title={`Sửa phương thức · ${settlement.code}`} confirmLabel="Lưu"
+    <AdjustDialog dispose={dispose} title={`Sửa phương thức · ${settlement.code}`} detailsFirst confirmLabel="Lưu"
       details={[['Tổng đã thu', money(settlement.total)]]}
       ready={paymentState(lines, settlement.total).valid && reason.trim().length >= 2 && (manager || approvalReady(approval))}
       submit={async () => { await request(`/api/staff/settlements/${settlement.id}/payments`, { method: 'POST', body: { branchId, payments: paymentBody(lines), reason: reason.trim(), ...(manager ? {} : { approval: approvalBody(approval) }) } }); onDone?.('Đã sửa phương thức thanh toán.'); }}>

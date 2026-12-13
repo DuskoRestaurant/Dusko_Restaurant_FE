@@ -1,66 +1,48 @@
-// Management dialogs in React (they replace the engine's HTML modals, same markup and classes):
-// the generic form dialog, the recipe editor, the Excel inventory import and the AI result dialog.
+// Management dialogs in React, in the shared popup frame (DialogFrame): the generic form dialog,
+// the recipe editor, the Excel inventory import and the AI result dialog.
 // Each is opened with openDialog() on <body>; closing the native <dialog> disposes it.
-import { createElement, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import { openDialog } from '@dusko/ui/react/dialog.jsx';
+import { CheckField, DialogFrame, Field as FrameField, FileField } from '@dusko/ui/react/DialogFrame.jsx';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
 import { recipeEntries } from './management.js';
-import { Btn } from './pages/kit.jsx';
 
 const number = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 }).format(Number(value) || 0);
-
-/** dialog.modal-wrap: closes on the dimmed area; Escape is refused while `locked` (a save in flight). */
-function ModalWrap({ dispose, className = '', label, locked = false, dialogRef, children }) {
-  const own = useRef(null), ref = dialogRef || own;
-  useLayoutEffect(() => { const dialog = ref.current; if (!dialog.open) dialog.showModal?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <dialog ref={ref} className={`modal-wrap${className ? ` ${className}` : ''}`} aria-label={label} onClose={dispose}
-      onCancel={event => { if (locked) event.preventDefault(); }} onClick={event => { if (event.target === ref.current) ref.current.close(); }}>
-      {children}
-    </dialog>
-  );
-}
-const closeOf = ref => () => ref.current?.close();
 // One management dialog at a time, as before.
-const open = render => { document.querySelectorAll('dialog.modal-wrap').forEach(dialog => dialog.open ? dialog.close() : dialog.remove()); return openDialog(render); };
+const open = render => { document.querySelectorAll('dialog.admin-dialog').forEach(dialog => dialog.open ? dialog.close() : dialog.remove()); return openDialog(render); };
+const IMAGE_TYPES = 'image/jpeg,image/png,image/webp';
 
 function Field({ field: f }) {
-  if (f.type === 'checkbox') return <label className="check-field"><span>{f.label}</span><input name={f.key} type="checkbox" defaultChecked={!!f.value} /></label>;
-  if (f.options) return <label className=""><span>{f.label}</span><select name={f.key} defaultValue={f.options.some(o => String(o.value) === String(f.value)) ? String(f.value) : undefined}>{f.options.map(o => <option key={String(o.value)} value={o.value}>{o.label}</option>)}</select></label>;
-  const extra = f.type === 'file' ? { accept: 'image/jpeg,image/png,image/webp' } : { defaultValue: f.value ?? '' };
-  return <label className=""><span>{f.label}</span><input name={f.key} type={f.type || 'text'} {...extra} required={f.required || undefined} min={f.min} step={f.step || undefined} /></label>;
+  if (f.type === 'checkbox') return <CheckField className="check-field" name={f.key} label={f.label} defaultChecked={!!f.value} />;
+  if (f.type === 'file') return <FileField label={f.label} name={f.key} accept={f.accept || IMAGE_TYPES} required={f.required} buttonLabel={f.buttonLabel || 'Chọn ảnh'} emptyLabel={f.emptyLabel || 'Chưa chọn ảnh'} />;
+  if (f.options) return <FrameField label={f.label} required={f.required} wide={f.wide}><select name={f.key} defaultValue={f.options.some(o => String(o.value) === String(f.value)) ? String(f.value) : undefined}>{f.options.map(o => <option key={String(o.value)} value={o.value}>{o.label}</option>)}</select></FrameField>;
+  return <FrameField label={f.label} required={f.required} wide={f.wide}><input name={f.key} type={f.type || 'text'} defaultValue={f.value ?? ''} required={f.required || undefined} min={f.min} step={f.step || undefined} placeholder={f.placeholder} inputMode={f.type === 'number' ? 'decimal' : undefined} /></FrameField>;
 }
 
-function FormDialog({ dispose, heading, fields, submit, description, submitLabel, onSaved }) {
+function FormDialog({ dispose, heading, fields, submit, description, submitLabel, tone, onSaved }) {
   const ref = useRef(null), errorRef = useRef(null);
   const [saving, setSaving] = useState(false), [error, setError] = useState({ text: '', n: 0 });
   useEffect(() => { if (error.n) errorRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [error]);
   const onSubmit = async event => {
-    event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget));
     setSaving(true);
     try { const result = await submit(values); if (result !== null) { ref.current?.close(); await onSaved(result); } }
     catch (err) { setError(current => ({ text: err.message, n: current.n + 1 })); }
     finally { setSaving(false); }
   };
+  // Short forms stay one column; longer ones use two columns on wide screens.
+  const wide = fields.filter(f => f.type !== 'checkbox' && f.type !== 'file').length > 3;
   return (
-    <ModalWrap dispose={dispose} label={heading} locked={saving} dialogRef={ref}>
-      <div className="modal wide">
-        <button className="modal-close" type="button" aria-label="Đóng" onClick={closeOf(ref)}>×</button>
-        <h2>{heading}</h2>
-        {description ? <p className="form-help">{description}</p> : null}
-        <form className="manage-form" onSubmit={onSubmit}>
-          {fields.map(f => <Field key={f.key} field={f} />)}
-          <p className="form-error" role="alert" hidden={!error.n} ref={errorRef}>{error.text}</p>
-          <button type="submit" className="btn" disabled={saving}>{submitLabel}</button>
-        </form>
-      </div>
-    </ModalWrap>
+    <DialogFrame dialogRef={ref} className="admin-dialog" formClassName="manage-form" title={heading} label={heading} size={wide ? 'lg' : 'sm'} tone={tone}
+      onClose={dispose} onSubmit={onSubmit} submitLabel={submitLabel} pending={saving} error={error.text} errorRef={errorRef}>
+      {description ? <p className="ui-dialog__message form-help">{description}</p> : null}
+      <div className={wide ? 'ui-form-grid' : 'ui-form-stack'}>{fields.map(f => <Field key={f.key} field={f} />)}</div>
+    </DialogFrame>
   );
 }
-/** fields: [{key, label, value, type, options, required, min, step}]; submit(values) returns null to keep the dialog open. */
-export function openFormDialog(heading, fields, submit, { description = '', submitLabel = 'Lưu', onSaved = () => {} } = {}) {
-  return open(dispose => createElement(FormDialog, { dispose, heading, fields, submit, description, submitLabel, onSaved }));
+/** fields: [{key, label, value, type, options, required, min, step, wide, placeholder}]; submit(values) returns null to keep the dialog open. */
+export function openFormDialog(heading, fields, submit, { description = '', submitLabel = 'Lưu', tone = 'primary', onSaved = () => {} } = {}) {
+  return open(dispose => createElement(FormDialog, { dispose, heading, fields, submit, description, submitLabel, tone, onSaved }));
 }
 
 let rowKey = 0;
@@ -75,7 +57,7 @@ function RecipeDialog({ dispose, product, recipe, ingredients, editable, request
     return i && q > 0 && w >= 0 && w < 100 ? `Kho cần ${(q / (1 - w / 100)).toLocaleString('vi-VN', { maximumFractionDigits: 3 })} ${i.unit} cho mỗi suất, đã tính hao hụt.` : 'Chọn nguyên liệu và nhập định lượng thực tế.';
   };
   const save = async () => {
-    if (saving) return; setSaving(true);
+    if (saving) return; setSaving(true); setError('');
     try {
       const items = recipeEntries(rows.map(row => ({ ingredientId: row.ingredientId, quantity: row.quantity, wasteRate: Number(row.waste) / 100 })));
       await request(`/api/catalog/products/${product.id}/recipe`, { method: 'PUT', body: { items } });
@@ -83,27 +65,27 @@ function RecipeDialog({ dispose, product, recipe, ingredients, editable, request
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
   };
-  const off = !editable || undefined;
+  const off = !editable || undefined, canSave = editable && ingredients.length > 0;
+  const close = () => ref.current?.close();
   return (
-    <ModalWrap dispose={dispose} label={`Định lượng ${product.name}`} dialogRef={ref}>
-      <div className="modal wide">
-        <button className="modal-close" type="button" aria-label="Đóng" onClick={closeOf(ref)}>×</button>
-        <h2>{`Định lượng · ${product.name}`}</h2>
-        <p className="form-help">Định lượng cho <strong>1 suất</strong> · Đơn vị kho · Hao hụt (%)</p>
-        {!ingredients.length ? <p>Chưa có nguyên liệu. Thêm nguyên liệu trong Kho trước khi cấu hình món.</p> : null}
-        <div id="recipe-rows">{rows.map(row => (
-          <div className="recipe-row" key={row.key}>
-            <label>Nguyên liệu<select className="recipe-ingredient" disabled={off} value={row.ingredientId} onChange={event => change(row.key, { ingredientId: event.target.value })}><option value="">Chọn nguyên liệu</option>{ingredients.map(i => <option key={i.id} value={String(i.id)}>{`${i.name} (${i.unit})`}</option>)}</select></label>
-            <label>Lượng cho 1 suất<input className="recipe-quantity" type="number" min="0.001" step="any" placeholder="Nhập định lượng" value={row.quantity} disabled={off} onChange={event => change(row.key, { quantity: event.target.value })} /></label>
-            <label>Hao hụt (%)<input className="recipe-waste" type="number" min="0" max="99.9" step="any" value={row.waste} disabled={off} onChange={event => change(row.key, { waste: event.target.value })} /></label>
-            {editable ? <button type="button" className="btn text recipe-remove" onClick={() => setRows(current => current.filter(item => item.key !== row.key))}>Xóa</button> : null}
-            <small className="recipe-preview">{preview(row)}</small>
-          </div>
-        ))}</div>
-        <p className="form-error" role="alert" hidden={!error}>{error}</p>
-        {editable && ingredients.length ? <><Btn label="Thêm nguyên liệu" action="recipe-add" kind="secondary" onClick={() => setRows(current => [...current, recipeRow(null)])} />{' '}<Btn label="Lưu định lượng" action="recipe-save" disabled={saving || undefined} onClick={save} /></> : null}
-      </div>
-    </ModalWrap>
+    <DialogFrame dialogRef={ref} className="admin-dialog recipe-dialog" title={`Định lượng · ${product.name}`} label={`Định lượng ${product.name}`} size="lg"
+      onClose={dispose} onSubmit={canSave ? save : undefined} pending={saving} error={error}
+      footer={<>
+        {canSave ? <button type="button" className="ui-dialog__button ui-dialog__button--secondary ui-dialog__footer-start" data-action="recipe-add" onClick={() => setRows(current => [...current, recipeRow(null)])}>+ Thêm nguyên liệu</button> : null}
+        <button type="button" className="ui-dialog__button ui-dialog__button--cancel" data-confirm="cancel" disabled={saving} onClick={close}>{canSave ? 'Hủy' : 'Đóng'}</button>
+        {canSave ? <button type="submit" className="ui-dialog__button ui-dialog__button--primary" data-confirm="accept" data-action="recipe-save" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu định lượng'}</button> : null}
+      </>}>
+      {!ingredients.length ? <p className="ui-dialog__message">Chưa có nguyên liệu. Thêm nguyên liệu trong Kho trước khi cấu hình món.</p> : null}
+      <div id="recipe-rows">{rows.map(row => (
+        <div className="recipe-row" key={row.key}>
+          <FrameField label="Nguyên liệu"><select className="recipe-ingredient" disabled={off} value={row.ingredientId} onChange={event => change(row.key, { ingredientId: event.target.value })}><option value="">Chọn nguyên liệu</option>{ingredients.map(i => <option key={i.id} value={String(i.id)}>{`${i.name} (${i.unit})`}</option>)}</select></FrameField>
+          <FrameField label="Lượng cho 1 suất"><input className="recipe-quantity" type="number" inputMode="decimal" min="0.001" step="any" placeholder="0" value={row.quantity} disabled={off} onChange={event => change(row.key, { quantity: event.target.value })} /></FrameField>
+          <FrameField label="Hao hụt (%)"><input className="recipe-waste" type="number" inputMode="decimal" min="0" max="99.9" step="any" value={row.waste} disabled={off} onChange={event => change(row.key, { waste: event.target.value })} /></FrameField>
+          {editable ? <button type="button" className="recipe-remove" aria-label="Xóa nguyên liệu này" title="Xóa" onClick={() => setRows(current => current.filter(item => item.key !== row.key))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg></button> : null}
+          <small className="recipe-preview">{preview(row)}</small>
+        </div>
+      ))}</div>
+    </DialogFrame>
   );
 }
 export function openRecipeDialog(props) { return open(dispose => createElement(RecipeDialog, { dispose, ...props })); }
@@ -111,7 +93,7 @@ export function openRecipeDialog(props) { return open(dispose => createElement(R
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 let excelTools;
 const loadExcelTools = () => excelTools || (excelTools = import('./inventory-excel.js'));
-function ImportPreview({ preview, onSubmit }) {
+function ImportPreview({ preview }) {
   if (!preview) return null;
   if (preview.loading) return <p className="excel-loading">Đang đọc và kiểm tra file…</p>;
   if (preview.error) return <p className="excel-errors">{preview.error}</p>;
@@ -124,7 +106,6 @@ function ImportPreview({ preview, onSubmit }) {
       {result.rows.length ? <ul>{result.rows.slice(0, 8).map((row, index) => <li key={index}><span>{row.name}</span><strong>{`${number(row.quantity)} ${row.unit}`}</strong></li>)}{result.rows.length > 8 ? <li className="muted">{`và ${result.rows.length - 8} dòng khác`}</li> : null}</ul> : null}
       {result.errors.length ? <div className="excel-errors"><strong>Sửa các dòng này trong Excel rồi chọn lại file:</strong><ul>{result.errors.slice(0, 8).map((error, index) => <li key={index}>{error}</li>)}</ul>{result.errors.length > 8 ? <p>{`Còn ${result.errors.length - 8} lỗi khác.`}</p> : null}</div> : null}
     </div>
-    <button id="inventory-excel-submit" className="btn" disabled={saving || result.errors.length > 0 || !result.rows.length || undefined} onClick={onSubmit}>{saving ? 'Đang lưu…' : mode === 'RECEIVE' ? `Cộng ${result.rows.length} dòng vào kho` : `Cập nhật ${result.rows.length} số đếm`}</button>
     {saveError.map((message, index) => <p key={index} className="excel-errors">{message}</p>)}
   </>;
 }
@@ -162,20 +143,22 @@ function InventoryImportDialog({ dispose, ingredients, request, toast, onSaved }
       ref.current?.close(); await onSaved();
     } catch (error) { setPreview(p => p?.importId === importId ? { ...p, saving: false, saveError: [...p.saveError, error.message] } : p); }
   };
+  const ready = preview?.result && !preview.saving && !preview.result.errors.length && preview.result.rows.length > 0;
+  const rows = preview?.result?.rows.length || 0, receiving = (preview?.mode || 'RECEIVE') === 'RECEIVE';
   return (
-    <ModalWrap dispose={dispose} className="inventory-excel-wrap" label="Nhập kho từ Excel" locked={!!preview?.saving} dialogRef={ref}>
-      <section className="modal wide inventory-excel-modal">
-        <button className="modal-close" type="button" aria-label="Đóng" onClick={closeOf(ref)}>×</button>
-        <h2>Nhập dữ liệu kho từ Excel</h2><p>Tối đa 500 dòng · .xlsx · 10 MB</p>
-        <div className="inventory-template-actions"><Btn label="Tải mẫu Excel có dữ liệu kho" action="inventory-template" kind="secondary" disabled={templateBusy || undefined} onClick={downloadTemplate} /></div>
-        <div className="excel-form">
-          <label className="field"><span>Thao tác</span><select id="inventory-import-mode" ref={modeRef} defaultValue="RECEIVE" onChange={() => { if (fileRef.current.files?.[0]) showPreview(); }}><option value="RECEIVE">Nhập hàng vừa giao · cộng vào số đang có</option><option value="COUNT">Đếm kho · thay bằng tổng số đang có</option></select></label>
-          <label className="field"><span>Chọn file Excel (.xlsx)</span><input id="inventory-excel-file" type="file" accept={`.xlsx,${XLSX}`} ref={fileRef} onChange={showPreview} /></label>
-          <p className="form-help">Dùng sheet “Nhap hang” hoặc “Dem kho” tương ứng. Không sửa mã nguyên liệu trong mẫu.</p>
-        </div>
-        <div id="inventory-excel-preview" aria-live="polite"><ImportPreview preview={preview} onSubmit={submit} /></div>
-      </section>
-    </ModalWrap>
+    <DialogFrame dialogRef={ref} className="admin-dialog inventory-excel-dialog" title="Nhập dữ liệu kho từ Excel" label="Nhập kho từ Excel" size="md"
+      onClose={dispose} onSubmit={ready ? submit : undefined} pending={!!preview?.saving}
+      footer={<>
+        <button type="button" className="ui-dialog__button ui-dialog__button--secondary ui-dialog__footer-start" data-action="inventory-template" disabled={templateBusy || undefined} onClick={downloadTemplate}>{templateBusy ? 'Đang tạo mẫu…' : 'Tải mẫu Excel'}</button>
+        <button type="button" className="ui-dialog__button ui-dialog__button--cancel" data-confirm="cancel" disabled={!!preview?.saving} onClick={() => ref.current?.close()}>Hủy</button>
+        <button type="submit" id="inventory-excel-submit" className={`ui-dialog__button ui-dialog__button--${receiving ? 'primary' : 'warning'}`} data-confirm="accept" disabled={!ready || undefined}>{preview?.saving ? 'Đang lưu…' : !rows ? 'Nhập kho' : receiving ? `Cộng ${rows} dòng vào kho` : `Cập nhật ${rows} số đếm`}</button>
+      </>}>
+      <div className="ui-form-stack excel-form">
+        <FrameField label="Thao tác"><select id="inventory-import-mode" ref={modeRef} defaultValue="RECEIVE" onChange={() => { if (fileRef.current.files?.[0]) showPreview(); }}><option value="RECEIVE">Nhập hàng vừa giao · cộng vào số đang có</option><option value="COUNT">Đếm kho · thay bằng tổng số đang có</option></select></FrameField>
+        <FileField label="File Excel (.xlsx, tối đa 500 dòng)" id="inventory-excel-file" accept={`.xlsx,${XLSX}`} inputRef={fileRef} onChange={showPreview} buttonLabel="Chọn file" emptyLabel="Chưa chọn file" />
+      </div>
+      <div id="inventory-excel-preview" aria-live="polite"><ImportPreview preview={preview} /></div>
+    </DialogFrame>
   );
 }
 export function openInventoryImportDialog(props) { return open(dispose => createElement(InventoryImportDialog, { dispose, ...props })); }
@@ -200,14 +183,12 @@ export function IngredientPlan({ rows }) {
 
 function AiActionDialog({ dispose, title, intro, children, onNext, nextLabel }) {
   const ref = useRef(null);
-  useLayoutEffect(() => { if (!ref.current.open) ref.current.showModal?.(); }, []);
-  const close = closeOf(ref);
+  const close = () => ref.current?.close();
   return (
-    <dialog ref={ref} className="ai-action-dialog" onClose={dispose}>
-      <header><h2>{title}</h2><button type="button" data-close="" aria-label="Đóng" onClick={close}>×</button></header>
-      <p>{intro}</p>{children}
-      <div className="ai-next-actions"><button type="button" className="btn secondary" data-close="" onClick={close}>Đóng</button>{onNext ? <button type="button" className="btn" data-next="" onClick={() => { close(); onNext(); }}>{nextLabel}</button> : null}</div>
-    </dialog>
+    <DialogFrame dialogRef={ref} className="ai-action-dialog" title={title} size="lg" onClose={dispose} message={intro}
+      footer={<><button type="button" className="ui-dialog__button ui-dialog__button--cancel" data-close="" onClick={close}>Đóng</button>{onNext ? <button type="button" className="ui-dialog__button ui-dialog__button--primary" data-next="" onClick={() => { close(); onNext(); }}>{nextLabel}</button> : null}</>}>
+      {children}
+    </DialogFrame>
   );
 }
 export function openAiActionDialog({ title, intro, content, onNext, nextLabel }) {

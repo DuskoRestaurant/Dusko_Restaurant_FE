@@ -1,7 +1,8 @@
-// Shared confirmation popup (React; confirm-dialog.css applies unchanged). A centred card with a
-// round tone badge, a large title, a short description and optional blocks: an info box listing the
-// consequences, a details box of label/value rows and extra fields (such as an Authenticator code).
-// The two footer buttons are equal width; the confirm button is teal, red for danger, amber for warning.
+// Shared confirmation popup (React; styles in confirm-dialog.css). A compact card: a tone icon beside
+// the title and a short message, then optional blocks: an info box listing the consequences, a details
+// box of label/value rows and extra fields (such as an Authenticator code). Cancel and the confirm
+// button sit bottom-right (two equal buttons on phones); the confirm button is teal, red for danger,
+// amber for warning. Create / edit forms use DialogFrame.jsx instead.
 import { useRef } from 'react';
 import { ModalDialog, openDialog } from './dialog.jsx';
 
@@ -27,8 +28,8 @@ export function ConfirmBody({
   return (
     <form className={`app-confirm__body app-confirm__body--${variant}`} noValidate ref={formRef} onSubmit={onSubmit} onInput={onInput} onChange={onChange}>
       <span className={`app-confirm__badge app-confirm__badge--${variant}`} aria-hidden="true"><svg viewBox="0 0 24 24">{BADGES[variant]}</svg></span>
-      <h2 className="app-confirm__title" id={`${id}-title`}>{title}</h2>
-      {message ? <p className="app-confirm__message">{message}</p> : null}
+      <div className="app-confirm__heading"><h2 className="app-confirm__title" id={`${id}-title`}>{title}</h2>
+        {message ? <p className="app-confirm__message">{message}</p> : null}</div>
       {info ? <div className={`app-confirm__info app-confirm__info--${variant}`}>{info.title ? <strong>{info.title}</strong> : null}<ul>{(info.items || []).map((item, index) => <li key={index}><Check /><span>{item}</span></li>)}</ul></div> : null}
       {details.length ? <dl className="app-confirm__details">{details.map(([label, value], index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> : null}
       {children}

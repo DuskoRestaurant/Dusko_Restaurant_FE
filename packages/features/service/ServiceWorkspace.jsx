@@ -1,6 +1,7 @@
 // Table service workspace: same markup and classes as the previous string templates
 // (service-workspace.css applies unchanged). State and actions live in service-store.js.
 import './service-styles.js';
+import { CheckField, DialogFrame, Field } from '@dusko/ui/react/DialogFrame.jsx';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { FilterChips, Icon, MetricCard, MetricGrid, SearchField, Tabs, ToneBadge, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
@@ -80,23 +81,20 @@ function ListView({ store, s }) {
 function CustomerDialog({ store, table, sessionId, onClosed }) {
   const dialog = useRef(null);
   const [phone, setPhone] = useState(''), [checked, setChecked] = useState(false), [status, setStatus] = useState(''), [pending, setPending] = useState(false);
-  useEffect(() => { dialog.current.showModal(); }, []);
-  async function submit(event) {
-    event.preventDefault(); if (pending) return;
-    setPending(true); setStatus('Đang xác nhận…');
+  async function submit() {
+    setPending(true); setStatus('');
     try { await store.actions.verifyCustomer({ tableId: table.id, sessionId, phone: phone.trim() }); dialog.current?.close(); }
     catch (error) { setStatus(error.message); }
     finally { setPending(false); }
   }
   return createPortal(
-    <dialog ref={dialog} className="sw-customer-dialog" aria-label={`Gắn khách hàng · ${table.tableName}`} onClose={onClosed}>
-      <form onSubmit={submit}><h2>{`Gắn khách hàng · ${table.tableName}`}</h2>
-        <label>Số điện thoại<input name="phone" type="tel" inputMode="tel" autoComplete="tel" required maxLength={20} placeholder="09xx xxx xxx" value={phone} onChange={event => setPhone(event.target.value)} /></label>
-        <label className="sw-customer-check"><input type="checkbox" required checked={checked} onChange={event => setChecked(event.target.checked)} /> Đã đối chiếu số điện thoại trực tiếp với khách tại bàn</label>
-        <p role="status" data-error="">{status}</p>
-        <div><button type="submit" disabled={pending}>Xác nhận gắn khách</button><button type="button" data-close="" onClick={() => dialog.current.close()}>Đóng</button></div>
-      </form>
-    </dialog>, document.body);
+    <DialogFrame dialogRef={dialog} className="sw-customer-dialog" title={`Gắn khách hàng · ${table.tableName}`} label={`Gắn khách hàng · ${table.tableName}`} size="sm"
+      onClose={onClosed} onSubmit={submit} submitLabel="Gắn khách" pending={pending} pendingLabel="Đang xác nhận…" cancelLabel="Đóng" error={status} focus="input[name=phone]">
+      <div className="ui-form-stack">
+        <Field label="Số điện thoại" required><input name="phone" type="tel" inputMode="tel" autoComplete="tel" required maxLength={20} placeholder="09xx xxx xxx" value={phone} onChange={event => setPhone(event.target.value)} /></Field>
+        <CheckField label="Đã đối chiếu số điện thoại trực tiếp với khách tại bàn" required checked={checked} onChange={event => setChecked(event.target.checked)} />
+      </div>
+    </DialogFrame>, document.body);
 }
 
 function ConfirmPanel({ store, s, v, image }) {

@@ -2,8 +2,8 @@
 // guest count. Each dialog keeps its inputs while the server answers and shows the server's
 // reason inline when it refuses, so staff fix the input instead of starting over.
 import { useEffect, useRef, useState } from 'react';
-import { ModalDialog, openDialog } from '@dusko/ui/react/dialog.jsx';
-import { ConfirmBody, confirmId } from '@dusko/ui/react/ConfirmDialog.jsx';
+import { openDialog } from '@dusko/ui/react/dialog.jsx';
+import { DialogFrame } from '@dusko/ui/react/DialogFrame.jsx';
 import { FilterChips } from '@dusko/ui/react/components.jsx';
 import { money, quantities, sessionView, statusText } from './service-store.js';
 import { adjustableLines, CANCEL_REASONS, cancelKind, cancelSummary, emptyTables, itemTargets, MANAGER_ROLES, mergeTargets, partyValue, payableLines, paymentBody, paymentState, pickedLines, selectionDue, splitEvenly, TENDER_LABELS } from './service-adjust.js';
@@ -37,27 +37,25 @@ export const approvalReady = value => Boolean(value.managerId) && /^\d{4,6}$/.te
 export const approvalBody = value => ({ managerId: Number(value.managerId), pin: value.pin });
 const managerHere = store => store.isManager || MANAGER_ROLES.includes(store.role);
 
-export function AdjustDialog({ dispose, title, tone = 'primary', confirmLabel, ready, submit, details = [], message = '', closer, children }) {
-  const ref = useRef(null), id = useRef(confirmId()).current;
-  const [error, setError] = useState(null), [pending, setPending] = useState(false);
+/** A service-screen form popup in the shared frame: the server's refusal shows inline and the inputs stay. */
+export function AdjustDialog({ dispose, title, tone = 'primary', confirmLabel, ready, submit, details = [], detailsFirst = false, message = '', closer, size = 'md', children }) {
+  const ref = useRef(null);
+  const [error, setError] = useState(''), [pending, setPending] = useState(false);
   const close = () => { if (ref.current?.open) ref.current.close(); };
   if (closer) closer.close = close;
-  async function onSubmit(event) {
-    event.preventDefault();
+  async function onSubmit() {
     if (pending || !ready) return;
-    setPending(true); setError(null);
+    setPending(true); setError('');
     try { await submit(); close(); }
-    catch (failure) { setError({ message: failure.message }); }
+    catch (failure) { setError(failure.message); }
     finally { setPending(false); }
   }
   return (
-    <ModalDialog dialogRef={ref} className={`app-confirm app-confirm--${tone} sw-adjust-dialog`} aria-labelledby={`${id}-title`} onClose={dispose}
-      onClick={event => { if (event.target === ref.current && !pending) close(); }}>
-      <ConfirmBody tone={tone} id={id} title={title} message={message} details={details} error={error} confirmLabel={pending ? 'Đang xử lý…' : confirmLabel}
-        accept={{ disabled: pending || !ready, 'aria-busy': pending || undefined }} cancel={{ onClick: close, disabled: pending }} cancelLabel="Đóng" onSubmit={onSubmit}>
-        <div className="sw-adjust">{children}</div>
-      </ConfirmBody>
-    </ModalDialog>
+    <DialogFrame dialogRef={ref} className="sw-adjust-dialog" title={title} tone={tone} size={size} onClose={dispose} onSubmit={onSubmit} validate={false}
+      submitLabel={confirmLabel} submitDisabled={!ready} pending={pending} pendingLabel="Đang xử lý…" cancelLabel="Đóng"
+      error={error} summary={details} summaryFirst={detailsFirst} message={message}>
+      <div className="sw-adjust">{children}</div>
+    </DialogFrame>
   );
 }
 
@@ -164,7 +162,7 @@ function MoveTableDialog({ dispose, store }) {
   const chosen = targets?.find(table => String(table.id) === target);
   const active = adjustableLines(s.session);
   return (
-    <AdjustDialog dispose={dispose} title={`Chuyển bàn · ${s.table.tableName}`} confirmLabel={chosen ? `Chuyển sang ${chosen.tableName}` : 'Chuyển bàn'}
+    <AdjustDialog dispose={dispose} title={`Chuyển bàn · ${s.table.tableName}`} detailsFirst confirmLabel={chosen ? `Chuyển sang ${chosen.tableName}` : 'Chuyển bàn'}
       ready={Boolean(chosen && (partySize <= chosen.seatingCapacity || extra))}
       details={[['Số khách', `${partySize} khách`], ['Món đã gọi', `${quantities(active)} món`]]}
       submit={() => store.actions.moveTable(chosen.id, extra)}>
@@ -229,7 +227,7 @@ function PaymentDialog({ dispose, store }) {
   const [lines, setLines] = useState([{ method: s.paymentMethod === 'POS_CARD' ? 'POS_CARD' : 'CASH', amount: due, tendered: '' }]);
   const state = paymentState(lines, due);
   return (
-    <AdjustDialog dispose={dispose} title={`Thanh toán · ${s.table.tableName}`} confirmLabel={state.change ? `Đã nhận, thối ${money(state.change)}` : 'Đã nhận đủ tiền'}
+    <AdjustDialog dispose={dispose} title={`Thanh toán · ${s.table.tableName}`} detailsFirst confirmLabel={state.change ? `Đã nhận, thối ${money(state.change)}` : 'Đã nhận đủ tiền'}
       ready={state.valid} details={[['Cần thu', money(due)]]} submit={() => store.actions.checkoutWith(paymentBody(lines))}>
       <PaymentLines due={due} lines={lines} onChange={setLines} />
     </AdjustDialog>
@@ -326,7 +324,7 @@ function WalkOutDialog({ dispose, store }) {
   const unstarted = adjustableLines(s.session).filter(item => !cancelKind(item).wasted);
   const lost = v.total - unstarted.reduce((sum, item) => sum + item.price * item.quantity, 0);
   return (
-    <AdjustDialog dispose={dispose} tone="danger" title={`Khách bỏ về · ${s.table.tableName}`} confirmLabel="Ghi nhận và đóng bàn"
+    <AdjustDialog dispose={dispose} tone="danger" title={`Khách bỏ về · ${s.table.tableName}`} detailsFirst confirmLabel="Ghi nhận và đóng bàn"
       message="Món chưa nấu được hủy và trả nguyên liệu; phần còn lại ghi thất thu."
       details={[['Ghi thất thu', money(Math.max(lost, 0))], ...(unstarted.length ? [['Hủy món chưa nấu', `${quantities(unstarted)} phần`]] : [])]}
       ready={reason.trim().length >= 2 && (isManager || approvalReady(approval))}

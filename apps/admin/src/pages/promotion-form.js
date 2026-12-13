@@ -12,24 +12,24 @@ export function promotionForm({ api, branchId, formModal, tiers: tiersList = [],
   const toDateInput = v => v ? new Date(v).toISOString().slice(0, 10) : '';
   formModal(p ? 'Sửa khuyến mãi' : 'Tạo khuyến mãi', [
     f('name', 'Tên khuyến mãi', p?.name || '', { required: true }),
-    f('code', 'Mã khuyến mãi (2–32 ký tự, chữ hoa/số)', p?.code || '', { required: true }),
-    f('description', 'Mô tả', p?.description || ''),
+    f('code', 'Mã khuyến mãi', p?.code || '', { required: true, placeholder: 'VD: TET2027' }),
+    f('description', 'Mô tả', p?.description || '', { wide: true }),
     f('type', 'Loại khuyến mãi', p?.type || 'PERCENTAGE', { options: [
       { value: 'PERCENTAGE', label: 'Giảm % toàn đơn' }, { value: 'FIXED', label: 'Giảm tiền toàn đơn' },
       { value: 'ITEM_PERCENTAGE', label: 'Giảm % món' }, { value: 'ITEM_FIXED', label: 'Giảm tiền món' },
       { value: 'CATEGORY_PERCENTAGE', label: 'Giảm % nhóm món' }, { value: 'GIFT', label: 'Tặng món' },
     ]}),
     f('value', 'Giá trị (% hoặc số tiền)', p?.value ?? '', { type: 'number', min: 0, step: 'any', required: true }),
-    f('maxDiscount', 'Giảm tối đa (để trống = không giới hạn)', p?.maxDiscount ?? '', { type: 'number', min: 0, step: 'any' }),
+    f('maxDiscount', 'Giảm tối đa', p?.maxDiscount ?? '', { type: 'number', min: 0, step: 'any', placeholder: 'Không giới hạn' }),
     f('minOrderAmount', 'Đơn tối thiểu', p?.minOrderAmount ?? 0, { type: 'number', min: 0, step: 'any' }),
-    f('tierId', 'Hạng áp dụng (để trống = mọi hạng)', p?.eligibleTiers?.[0]?.tierId || '', { options: tierOptions }),
-    f('allowGuest', 'Áp dụng cho khách vãng lai (không có hạng)', p ? !!p.allowGuest : true, { type: 'checkbox' }),
-    f('productId', 'Món áp dụng / món quà tặng', scopeProduct, { options: productOptions }),
-    f('categoryId', 'Nhóm món áp dụng', scopeCategory, { options: categoryOptions }),
     f('startsAt', 'Bắt đầu', toDateInput(p?.startsAt), { type: 'date' }),
     f('endsAt', 'Kết thúc', toDateInput(p?.endsAt), { type: 'date' }),
-    f('totalLimit', 'Giới hạn tổng lượt dùng (trống = không giới hạn)', p?.totalLimit ?? '', { type: 'number', min: 1 }),
-    f('perCustomerLimit', 'Giới hạn mỗi khách (trống = không giới hạn)', p?.perCustomerLimit ?? '', { type: 'number', min: 1 }),
+    f('productId', 'Món áp dụng / món quà tặng', scopeProduct, { options: productOptions }),
+    f('categoryId', 'Nhóm món áp dụng', scopeCategory, { options: categoryOptions }),
+    f('totalLimit', 'Tổng lượt dùng tối đa', p?.totalLimit ?? '', { type: 'number', min: 1, placeholder: 'Không giới hạn' }),
+    f('perCustomerLimit', 'Lượt dùng mỗi khách', p?.perCustomerLimit ?? '', { type: 'number', min: 1, placeholder: 'Không giới hạn' }),
+    f('tierId', 'Hạng áp dụng', p?.eligibleTiers?.[0]?.tierId || '', { options: tierOptions, wide: true }),
+    f('allowGuest', 'Áp dụng cho khách vãng lai (không có hạng)', p ? !!p.allowGuest : true, { type: 'checkbox' }),
     f('stackingAllowed', 'Cho phép cộng dồn với khuyến mãi khác', !!p?.stackingAllowed, { type: 'checkbox' }),
     f('isActive', 'Đang hoạt động', p ? !!p.isActive : true, { type: 'checkbox' }),
   ], async v => {
@@ -45,5 +45,5 @@ export function promotionForm({ api, branchId, formModal, tiers: tiersList = [],
     if (v.categoryId) scopes.push({ scopeType: 'CATEGORY', categoryId: Number(v.categoryId) });
     const body = { name, code, description: v.description || null, type: v.type, value, maxDiscount: v.maxDiscount === '' ? null : Number(v.maxDiscount), minOrderAmount: Number(v.minOrderAmount) || 0, startsAt: v.startsAt || null, endsAt: v.endsAt || null, totalLimit: v.totalLimit === '' ? null : Number(v.totalLimit), perCustomerLimit: v.perCustomerLimit === '' ? null : Number(v.perCustomerLimit), stackingAllowed: v.stackingAllowed === 'on', allowGuest: v.allowGuest === 'on', isActive: v.isActive === 'on', scopes, tierIds: v.tierId ? [Number(v.tierId)] : [] };
     return api(p ? `/api/promotions/${p.id}?branchId=${branchId}` : `/api/promotions?branchId=${branchId}`, { method: p ? 'PATCH' : 'POST', body });
-  }, { description: 'Giảm giá chỉ tính ở máy chủ khi thanh toán; trang này không tự tính tiền. Backend kiểm tra lại mọi điều kiện: loại, giá trị, ngày, giới hạn lượt dùng và hạng.' });
+  }, { submitLabel: p ? 'Lưu thay đổi' : 'Tạo khuyến mãi' });
 }

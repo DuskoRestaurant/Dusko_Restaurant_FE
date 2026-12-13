@@ -60,7 +60,7 @@ function SeatDialog({ dispose, store, tables, row, onSeated }) {
   const [tableId, setTableId] = useState(row.tableId && free.some(t => t.id === row.tableId) ? String(row.tableId) : ''), [extra, setExtra] = useState(false);
   const table = free.find(t => String(t.id) === tableId), over = table && row.partySize > table.seatingCapacity;
   return (
-    <AdjustDialog dispose={dispose} title={`Nhận khách · ${row.customerName}`} confirmLabel={table ? `Mở ${table.tableName}` : 'Nhận khách'} ready={Boolean(table && (!over || extra))}
+    <AdjustDialog dispose={dispose} title={`Nhận khách · ${row.customerName}`} detailsFirst confirmLabel={table ? `Mở ${table.tableName}` : 'Nhận khách'} ready={Boolean(table && (!over || extra))}
       details={[['Giờ đặt', timeOf(row.reservedAt)], ['Số khách', `${row.partySize} khách`]]}
       submit={async () => { await store.request(`/api/staff/reservations/${row.id}/seat`, { method: 'POST', body: { branchId: store.branchId, tableId: table.id, allowOverCapacity: extra } }); onSeated(table.id); }}>
       <label className="sw-adjust-field">Bàn<select data-booking="seat-table" value={tableId} onChange={event => { setTableId(event.target.value); setExtra(false); }}><option value="">{free.length ? 'Chọn bàn trống' : 'Không còn bàn trống'}</option>{free.map(t => <option key={t.id} value={t.id}>{`${t.tableName} · ${t.seatingCapacity} chỗ`}</option>)}</select></label>
