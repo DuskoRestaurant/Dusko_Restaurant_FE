@@ -1,7 +1,7 @@
 // Kitchen board shared by the staff kitchen app and the admin kitchen page: station chips with their
 // load, a small connection status, then three columns (waiting → cooking → done) like a task board.
-// A card moves to the next column with one button, never by dragging, and the last press can be undone
-// for a few seconds. Waiting batches are numbered in cooking order: the suggested schedule when it is on,
+// A card moves to the next column with one button, never by dragging; the card just moved keeps a
+// "Hoàn tác" button for 25 seconds (the server allows 30). Waiting batches are numbered in cooking order: the suggested schedule when it is on,
 // otherwise first come first served, and long waits go first. Every card has the same rows, one fact
 // per row on a single line, so all cards are the same size; tapping a card opens its details.
 import './kitchen-board.css';
@@ -13,11 +13,10 @@ import { KitchenPolicy } from './KitchenPolicy.jsx';
 import { kitchenClock, kitchenStations, sortKitchenBatches } from './kitchen-scheduling.js';
 
 export const STALE_AFTER = 60 * 60 * 1000;
-/** The board offers undo this long after a press (the server allows 30 seconds). */
-export const UNDO_SHOWN_MS = 8000;
+/** A moved card keeps its undo button this long (the server allows 30 seconds). */
+export const UNDO_SHOWN_MS = 25000;
 const NEW_FLASH_MS = 8000;
 const COLUMNS = [['SCHEDULED', 'Chờ nấu', 'Chờ'], ['COOKING', 'Đang nấu', 'Đang nấu'], ['COMPLETED', 'Xong · chờ mang ra', 'Xong']];
-const STATUS_NAME = { SCHEDULED: 'Chờ nấu', COOKING: 'Đang nấu', COMPLETED: 'Xong' };
 const amount = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 });
 const rounded = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const dayMonth = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' });
@@ -154,11 +153,12 @@ function ActionButton({ batch, next, busy, onAdvance, actionProps, onPress, onDo
 
 /**
  * One batch, one fact per row: where the orders come from, the dish, special requests, portions, time,
- * plan, then the button (finished batches show who the portions are for and "Chờ mang ra" instead).
+ * plan, then the button (finished batches show who the portions are for and "Chờ mang ra" instead);
+ * a card just moved on this screen also has "Hoàn tác".
  * A clear button over the whole card opens the details; the action button sits above it. No
  * stopPropagation: the admin page handles the action through a document listener.
  */
-function Card({ batch, position, assignment, now, busy, isNew, onAdvance, actionProps, onPress, onOpen }) {
+function Card({ batch, position, assignment, now, busy, isNew, canUndo, onUndo, onAdvance, actionProps, onPress, onOpen }) {
   const next = nextStatus(batch);
   const stale = isStale(batch, now);
   const sources = batchSources(batch);
@@ -176,8 +176,11 @@ function Card({ batch, position, assignment, now, busy, isNew, onAdvance, action
       <p className="kb-card__row kb-card__qty">{`${batch.totalQuantity} phần`}</p>
       <p className={`kb-card__row kb-card__timer${stale ? ' is-late' : ''}`} data-kitchen-time={batch.scheduledTime}>{timeRow(batch, now)}{stale ? ' · chờ lâu' : ''}</p>
       <p className={`kb-card__row kb-card__plan${plan.late ? ' is-late' : ''}`} title={plan.text}>{plan.text}</p>
-      {next ? <ActionButton batch={batch} next={next} busy={busy} onAdvance={onAdvance} actionProps={actionProps} onPress={onPress} />
-        : <p className="kb-card__waiting">Chờ mang ra</p>}
+      <div className="kb-card__actions">
+        {canUndo ? <button type="button" className="kb-card__undo" data-kw-undo={batch.id} onClick={() => onUndo(batch)}>Hoàn tác</button> : null}
+        {next ? <ActionButton batch={batch} next={next} busy={busy} onAdvance={onAdvance} actionProps={actionProps} onPress={onPress} />
+          : canUndo ? null : <p className="kb-card__waiting">Chờ mang ra</p>}
+      </div>
     </article>
   );
 }
@@ -306,42 +309,24 @@ function useNewBatches(batches, onArrive) {
   return fresh;
 }
 
-/** After a press, "Hoàn tác" is offered once the batch shows up in its next column. */
-function useUndo(batches, onUndo) {
-  const pressed = useRef(null);
-  const [offer, setOffer] = useState(null);
-  useEffect(() => {
-    const press = pressed.current;
-    if (!press) return;
-    if (Date.now() - press.at > UNDO_SHOWN_MS) { pressed.current = null; return; }
-    const batch = batches.find(b => b.id === press.id);
-    if (!batch || batch.status === press.from) return;
-    pressed.current = null;
-    setOffer({ id: batch.id, name: batch.product?.name || 'Món ăn', to: batch.status });
-  }, [batches]);
-  useEffect(() => {
-    if (!offer) return undefined;
-    const timer = setTimeout(() => setOffer(current => current === offer ? null : current), UNDO_SHOWN_MS);
-    return () => clearTimeout(timer);
-  }, [offer]);
-  const press = batch => { if (onUndo) pressed.current = { id: batch.id, from: batch.status, at: Date.now() }; };
-  const undo = async () => { const current = offer; setOffer(null); if (current) await onUndo(current); };
-  return { offer, press, undo };
+/** Cards moved on this screen in the last UNDO_SHOWN_MS keep a "Hoàn tác" button. */
+function useUndo(onUndo) {
+  const [pressed, setPressed] = useState(() => new Map());
+  const press = batch => { if (onUndo) setPressed(current => new Map(current).set(batch.id, { from: batch.status, at: Date.now() })); };
+  const canUndo = (batch, now) => { const item = pressed.get(batch.id); return Boolean(item && batch.status !== item.from && now - item.at < UNDO_SHOWN_MS); };
+  const undo = async batch => { setPressed(current => { const next = new Map(current); next.delete(batch.id); return next; }); await onUndo(batch); };
+  return { press, canUndo, undo };
 }
 
-/** Connection status in one line: up to date, orders on their way to the kitchen, or offline. */
+/** Shown only when something is wrong: orders still on their way to the kitchen, or no connection. */
 export function KitchenStatus({ updatedAt = null, failed = false, dispatch = null }) {
   const clock = updatedAt ? kitchenClock(updatedAt) : '';
-  let tone = 'ok', text = clock ? `Đã cập nhật ${clock}` : 'Đang tải…', detail = 'Màn hình tự cập nhật khi có thay đổi.';
-  if (dispatch?.pendingOrders) {
-    tone = dispatch.delayed ? 'late' : 'wait';
-    text = `${dispatch.pendingOrders} đơn đang chuyển bếp`;
-    detail = dispatch.delayed ? 'Chậm hơn bình thường. Hệ thống tự thử lại, không cần gửi lại món.' : 'Hệ thống tự chuyển, không cần gửi lại món.';
-  }
-  if (failed) { tone = 'offline'; text = clock ? `Mất kết nối · dữ liệu lúc ${clock}` : 'Mất kết nối'; detail = 'Các mẻ đang hiện vẫn xử lý được. Màn hình tự thử lại.'; }
-  return <p className={`kb-status kb-status--${tone}`} data-kw-sync="" role="status" title={detail}><span className="kb-status__dot" aria-hidden="true" />{text}</p>;
+  if (failed) return <p className="kb-status kb-status--offline" data-kw-sync="" role="status"><span className="kb-status__dot" aria-hidden="true" />{clock ? `Mất kết nối · dữ liệu lúc ${clock}` : 'Mất kết nối'}</p>;
+  if (!dispatch?.pendingOrders) return null;
+  return <p className={`kb-status kb-status--${dispatch.delayed ? 'late' : 'wait'}`} data-kw-sync="" role="status"><span className="kb-status__dot" aria-hidden="true" />{`${dispatch.pendingOrders} đơn đang chuyển bếp`}</p>;
 }
 
+const BELL = 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0';
 /**
  * batches: waiting, cooking and recently finished batches of the branch; assignments: suggested schedule (Map);
  * slots: concurrent batches per station; station / onStation: the chosen station chip ('' = all);
@@ -353,7 +338,7 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
   const [view, setView] = useState('SCHEDULED');
   const sound = useNewBatchSound();
   const fresh = useNewBatches(batches, sound.play);
-  const undo = useUndo(batches, onUndo);
+  const undo = useUndo(onUndo);
   const loads = stationLoad(batches, slots);
   const scoped = batches.filter(b => !station || b.stationType === station);
   const columns = {
@@ -362,8 +347,6 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
     COMPLETED: scoped.filter(b => b.status === 'COMPLETED').sort((a, b) => Date.parse(b.completedAt || 0) - Date.parse(a.completedAt || 0)),
   };
   const waitingAll = batches.filter(b => b.status === 'SCHEDULED').length;
-  const scheduled = columns.SCHEDULED.some(b => assignments.get(b.id)?.startAt);
-  const order = { SCHEDULED: scheduled ? 'Theo lịch gợi ý · chờ lâu lên đầu' : 'Vào trước làm trước · chờ lâu lên đầu', COOKING: 'Bắt đầu trước ở trên', COMPLETED: 'Vừa xong ở trên' };
   const open = batch => openBatchDetails({ batch, assignment: assignments.get(batch.id), busy, onAdvance, actionProps, onPress: undo.press });
   return (
     <div className="kb-board" data-view={view}>
@@ -378,7 +361,9 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
         </div>
         <div className="kb-toolbar__status">
           {status ? <KitchenStatus {...status} /> : null}
-          <button type="button" className="kb-sound" aria-pressed={sound.on} data-kw-sound="" onClick={sound.toggle}>{sound.on ? 'Âm báo: bật' : 'Âm báo: tắt'}</button>
+          <button type="button" className="kb-sound" aria-pressed={sound.on} aria-label={sound.on ? 'Tắt âm báo đơn mới' : 'Bật âm báo đơn mới'} title={sound.on ? 'Tắt âm báo' : 'Bật âm báo'} data-kw-sound="" onClick={sound.toggle}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={BELL} />{sound.on ? null : <path d="M3 3l18 18" />}</svg>
+          </button>
         </div>
       </div>
       <div className="kb-tabs" role="tablist" aria-label="Cột bếp">{COLUMNS.map(([key, label, short]) => (
@@ -387,21 +372,14 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
       <div className="kb-columns">{COLUMNS.map(([key, label]) => (
         <section key={key} className={`kb-column kb-column--${key.toLowerCase()}`} data-column={key} aria-label={label}>
           <header className="kb-column__head"><h2>{label}</h2><span>{columns[key].length}</span></header>
-          <p className="kb-column__order" data-column-order="">{order[key]}</p>
           <div className="kb-column__list">
             {columns[key].length ? columns[key].map((batch, index) => (
               <Card key={batch.id} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} now={now} busy={busy} isNew={fresh.has(batch.id)}
-                onAdvance={onAdvance} actionProps={actionProps} onPress={undo.press} onOpen={open} />
+                canUndo={undo.canUndo(batch, now)} onUndo={undo.undo} onAdvance={onAdvance} actionProps={actionProps} onPress={undo.press} onOpen={open} />
             )) : <p className="kb-column__empty">{key === 'SCHEDULED' ? 'Không có mẻ chờ' : key === 'COOKING' ? 'Chưa có mẻ đang nấu' : 'Chưa có mẻ vừa xong'}</p>}
           </div>
         </section>
       ))}</div>
-      {undo.offer ? (
-        <div className="kb-undo" role="status" data-kw-undo={undo.offer.id}>
-          <span className="kb-undo__text">{`${undo.offer.name} → ${STATUS_NAME[undo.offer.to]}`}</span>
-          <button type="button" className="kb-undo__button" data-kw-undo-button="" onClick={undo.undo}>Hoàn tác</button>
-        </div>
-      ) : null}
     </div>
   );
 }

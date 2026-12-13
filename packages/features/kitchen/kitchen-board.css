@@ -1,5 +1,5 @@
 /* Kitchen board (KitchenBoard.jsx): station chips and a one-line connection status, then three columns
-   Chờ nấu → Đang nấu → Xong · chờ mang ra, each at most 340px wide. Every card has the same seven rows,
+   Chờ nấu → Đang nấu → Xong · chờ mang ra, each at most 340px wide. No status text while all is well. Every card has the same seven rows,
    one fact per row on a single line (long text ends in "…"), so all cards are the same size. One 1px
    border on every side; the button moves a card on, tapping the card opens its details.
    Phones and narrow tablets show one column at a time with tabs. */
@@ -23,15 +23,15 @@
 .kb-status--late .kb-status__dot{background:var(--tint-amber-ink,#A15C07)}
 .kb-status--offline{border-color:var(--feedback-danger-line);color:var(--danger)}
 .kb-status--offline .kb-status__dot{background:var(--danger)}
-.kb-sound{min-height:var(--kitchen-action-height,48px);padding:0 var(--space-3);border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-body);font-weight:600;cursor:pointer;white-space:nowrap}
+.kb-sound{display:inline-grid;place-items:center;width:var(--kitchen-action-height,48px);min-height:var(--kitchen-action-height,48px);padding:0;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--primary-ink);font-size:var(--fs-body);cursor:pointer}
+.kb-sound svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kb-sound[aria-pressed=false]{color:var(--muted)}
 .kb-tabs{display:none}
 .kb-columns{display:grid;grid-template-columns:repeat(3,minmax(0,340px));gap:var(--space-4);align-items:start}
 .kb-column{min-width:0;padding:var(--space-3);border-radius:14px;background:var(--surface-sunken)}
-.kb-column__head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:0 var(--space-1)}
+.kb-column__head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:0 var(--space-1) var(--space-3)}
 .kb-column__head h2{margin:0;font-size:var(--fs-lead);font-weight:700}
 .kb-column__head span{min-width:28px;padding:2px var(--space-2);border-radius:999px;background:var(--surface);font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
-.kb-column__order{margin:2px var(--space-1) var(--space-3);color:var(--muted);font-size:var(--fs-small);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kb-column__list{display:grid;gap:var(--space-3)}
 .kb-column__empty{margin:0;padding:var(--space-5) var(--space-3);border:1px dashed var(--line-strong);border-radius:12px;color:var(--muted);text-align:center;font-size:var(--fs-body)}
 .kb-card{position:relative;display:grid;grid-template-rows:repeat(6,auto) var(--kitchen-action-height,48px);gap:6px;min-width:0;padding:var(--space-3);border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ink);transition:border-color .15s ease}
@@ -68,9 +68,12 @@
 .kb-card__action:disabled{opacity:.55;cursor:wait}
 .kb-card__action:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .kb-card__waiting{display:grid;place-items:center;margin:0;border-radius:10px;background:var(--surface-sunken);color:var(--muted);font-size:var(--fs-body);font-weight:600}
-.kb-undo{position:fixed;left:50%;bottom:var(--space-5);z-index:30;display:flex;align-items:center;gap:var(--space-4);max-width:calc(100vw - 32px);padding:var(--space-2) var(--space-2) var(--space-2) var(--space-4);border-radius:12px;background:var(--ink);color:var(--surface);font-size:var(--fs-body);font-weight:600;transform:translateX(-50%);box-shadow:0 8px 24px rgba(16,24,40,.18)}
-.kb-undo__text{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kb-undo__button{flex:none;min-height:var(--kitchen-action-height,48px);padding:0 var(--space-4);border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.kb-card__actions{position:relative;z-index:1;display:flex;gap:var(--space-2);min-width:0}
+.kb-card__actions>*{flex:1 1 auto;min-width:0}
+.kb-card__undo{flex:0 0 auto;min-height:var(--kitchen-action-height,48px);padding:0 var(--space-3);border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-body);font-weight:700;cursor:pointer}
+.kb-card__undo:only-child{flex:1 1 auto}
+.kb-card__undo:hover{background:var(--surface-sunken)}
+.kb-card__undo:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
 .kitchen-error{margin:0;padding:var(--space-2) var(--space-3);border-radius:10px;background:var(--danger-soft);color:var(--danger);font-size:var(--fs-body)}
 .kitchen-error[hidden]{display:none}
 .kb-detail .ui-dialog__body{display:grid;gap:var(--space-4)}

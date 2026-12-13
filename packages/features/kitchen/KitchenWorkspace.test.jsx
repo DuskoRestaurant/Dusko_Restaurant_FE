@@ -32,7 +32,7 @@ test('shows the board, advances a batch through the columns and keeps it in the 
   expect(card().querySelector('.kb-card__requests').classList.contains('has-notes')).toBe(true);
   expect(card().querySelector('[data-ingredients]')).toBeNull();
   expect(card().classList.contains('is-stale')).toBe(true);
-  expect(container.querySelector('[data-column-order]').textContent).toBe('Vào trước làm trước · chờ lâu lên đầu');
+  expect(container.querySelector('[data-column-order]')).toBeNull();
   await act(async () => { fireEvent.click(card().querySelector('.kb-card__open')); });
   const detail = document.querySelector('dialog.kb-detail');
   expect(detail.querySelector('h2').textContent).toBe('Cơm chiên');
@@ -53,13 +53,13 @@ test('shows the board, advances a batch through the columns and keeps it in the 
   await act(async () => {});
   expect(calls).toContainEqual(['PATCH', '/api/kds/batches/7/status', { branchId: 1, status: 'COOKING' }]);
   expect(card().closest('[data-column]').dataset.column).toBe('COOKING');
-  // A wrong press can be taken back for a few seconds.
-  expect(container.querySelector('[data-kw-undo]').textContent).toBe('Cơm chiên → Đang nấuHoàn tác');
-  await act(async () => { fireEvent.click(container.querySelector('[data-kw-undo-button]')); });
+  // The card just moved keeps a "Hoàn tác" button.
+  expect(card().querySelector('[data-kw-undo]').textContent).toBe('Hoàn tác');
+  await act(async () => { fireEvent.click(card().querySelector('[data-kw-undo]')); });
   await act(async () => {});
   expect(calls).toContainEqual(['POST', '/api/kds/batches/7/undo', { branchId: 1 }]);
   expect(card().closest('[data-column]').dataset.column).toBe('SCHEDULED');
-  expect(container.querySelector('[data-kw-undo]')).toBeNull();
+  expect(card().querySelector('[data-kw-undo]')).toBeNull();
   await act(async () => { fireEvent.click(card().querySelector('[data-next="COOKING"]')); });
   await act(async () => {});
   expect(card().querySelector('.kb-card__plan').textContent).toBe('Còn khoảng 8 phút');
@@ -69,7 +69,11 @@ test('shows the board, advances a batch through the columns and keeps it in the 
   expect(card().closest('[data-column]').dataset.column).toBe('COMPLETED');
   expect(card().querySelector('.kb-card__action')).toBeNull();
   expect(card().querySelector('.kb-card__plan').textContent).toBe('Bàn 01: 1 phần · Bàn 04: 1 phần · Mang về #2320: 1 phần');
-  expect(card().querySelector('.kb-card__waiting').textContent).toBe('Chờ mang ra');
+  expect(card().querySelector('[data-kw-undo]').textContent).toBe('Hoàn tác');
+  expect(card().querySelector('.kb-card__waiting')).toBeNull();
+  // Sound is a bell icon.
+  expect(container.querySelector('[data-kw-sound]').textContent).toBe('');
+  expect(container.querySelector('[data-kw-sound]').getAttribute('aria-label')).toBe('Tắt âm báo đơn mới');
 
   // A batch that arrives later flashes.
   batches = [...batches, { id: 8, status: 'SCHEDULED', stationType: 'WOK_STATION', totalQuantity: 1, scheduledTime: new Date().toISOString(), product: { name: 'Lẩu' }, orderItems: [] }];
