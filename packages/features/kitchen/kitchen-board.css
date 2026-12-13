@@ -3,7 +3,7 @@
    Phones and narrow tablets show one column at a time with tabs. */
 .kb-board{display:grid;gap:var(--space-4);min-width:0}
 .kb-stations{display:flex;flex-wrap:wrap;gap:var(--space-2)}
-.kb-chip{display:inline-flex;align-items:center;gap:var(--space-2);min-height:40px;padding:0 var(--space-4);border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-body);font-weight:600;cursor:pointer;white-space:nowrap}
+.kb-chip{display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--kitchen-action-height,48px);padding:0 var(--space-4);border:1px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-body);font-weight:600;cursor:pointer;white-space:nowrap}
 .kb-chip b{font-variant-numeric:tabular-nums}
 .kb-chip small{font-size:var(--fs-small);font-weight:500;color:inherit;opacity:.85}
 .kb-chip--free{background:var(--success-soft,#E7F6EC);border-color:#8FCFA5;color:#166534}
@@ -52,7 +52,7 @@
 .ks-policy--embedded{display:grid;gap:var(--space-3)}
 @media(max-width:900px){
   .kb-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-1);padding:var(--space-1);border-radius:12px;background:var(--surface-sunken)}
-  .kb-tabs button{display:flex;align-items:center;justify-content:center;gap:var(--space-1);min-height:44px;padding:0 var(--space-2);border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:var(--fs-small);font-weight:600;cursor:pointer}
+  .kb-tabs button{display:flex;align-items:center;justify-content:center;gap:var(--space-1);min-height:var(--kitchen-action-height,48px);padding:0 var(--space-2);border:0;border-radius:9px;background:transparent;color:var(--ink);font:inherit;font-size:var(--fs-body);font-weight:600;cursor:pointer}
   .kb-tabs button[aria-selected=true]{background:var(--surface);box-shadow:0 1px 2px rgba(16,24,40,.08)}
   .kb-tabs b{font-variant-numeric:tabular-nums}
   .kb-columns{grid-template-columns:minmax(0,1fr)}
@@ -63,7 +63,7 @@
   .kb-board[data-view=COMPLETED] .kb-column:not(.kb-column--completed){display:none}
   .kb-stations{flex-wrap:nowrap;overflow-x:auto;padding-bottom:var(--space-1);scrollbar-width:none}
 }
-@media(pointer:coarse){.kb-chip{min-height:44px}}
+
 .ks-policy--embedded .ks-form{display:grid;gap:var(--space-4)}
 .ks-policy--embedded .ks-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3) var(--space-4)}
 .ks-policy--embedded .ks-fields label{display:grid;gap:6px;margin:0;font-size:var(--fs-small);font-weight:600}

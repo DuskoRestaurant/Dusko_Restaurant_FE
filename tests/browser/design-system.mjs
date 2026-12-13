@@ -55,7 +55,7 @@ async function check(page,name,width){
  for(const title of measurement.pageTitles){assert.equal(title.font,'24px');assert.equal(title.weight,'600')}
  if(width===1440){const sidebarWidth=await page.locator('.sidebar').count()?await page.locator('.sidebar').evaluate(el=>el.getBoundingClientRect().width):null;if(sidebarWidth!==null)assert.equal(sidebarWidth,232);for(const header of measurement.tableHeaders)assert.equal(header.height,44);for(const row of measurement.tableRows)assert.ok(row.height>=44&&row.height<=56,JSON.stringify(row))}
  for(const action of measurement.actions)assert.ok([28,32,36,44,48,56].some(height=>Math.abs(action.height-height)<1),`${name}: action height ${action.height}: ${action.text}`);
- await assertSurfaceContrast(page,['h1','h2','h3','h4','label','button','p','.ui-metric>span','.ui-metric>strong','.guest-dish-price strong','.sw-product span','.kw-ticket li']);
+ await assertSurfaceContrast(page,['h1','h2','h3','h4','label','button','p','.ui-metric>span','.ui-metric>strong','.guest-dish-price strong','.sw-product span','.kb-card__tables']);
  if([1440,390].includes(width))await page.screenshot({path:path.join(output,name+'-'+width+'.png'),fullPage:true,animations:'disabled'});
  results.push({name,...measurement,scale});
 }
@@ -98,9 +98,10 @@ try {
  await employee.locator('[data-sw=table]').click();await employee.locator('[data-sw=tab][data-tab=menu]').click();await employee.locator('.sw-product').first().waitFor();
  await employee.locator('.sw-product').first().click();await employee.locator('.sw-cart-item').first().waitFor();
  for(const width of [1440,768,390,320])await check(employee,'staff-menu',width);
- await employee.locator('#switch-role').click();await employee.locator('[data-shell=kitchen]').click();await employee.locator('.kw-ticket').waitFor();
- assert.match(await employee.locator('.kw-wait').innerText(),/Từ lúc nhận:.*1 giờ/s);
- assert.match(await employee.locator('.kw-wait').innerText(),/Chờ lâu · Cần kiểm tra/);
+ await employee.locator('#switch-role').click();await employee.locator('[data-shell=kitchen]').click();await employee.locator('.kb-card').first().waitFor();
+ // The board puts long waits first and marks them.
+ assert.match(await employee.locator('[data-column=SCHEDULED] .kb-card').first().locator('.kb-card__timer').innerText(),/Chờ 1 giờ.*chờ lâu/s);
+ assert.equal(await employee.locator('[data-column=SCHEDULED] .kb-card').first().evaluate(el=>el.classList.contains('is-stale')),true);
  for(const width of [1440,390])await check(employee,'staff-kitchen',width);
  await staff.close();
 

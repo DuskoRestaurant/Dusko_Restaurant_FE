@@ -1,8 +1,8 @@
 /* Staff kitchen screen frame; the board itself is kitchen-board.css. */
 .kw-workspace{display:grid;gap:var(--space-3);margin:0;padding:0;border:0;background:transparent;color:var(--ink)}
-.kw-workspace .kitchen-head__tools button{font:inherit;min-height:40px;padding:0 var(--space-4);border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer}
+.kw-workspace .kitchen-head__tools button{font:inherit;min-height:var(--kitchen-action-height,48px);padding:0 var(--space-4);border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font-weight:600;cursor:pointer}
 .kw-workspace .kitchen-head__tools button:hover{background:var(--surface-sunken)}
 .kw-workspace [data-kw-error]{margin:0;padding:var(--space-3);border-radius:var(--radius-control);background:var(--danger-soft);color:var(--danger)}
 .kw-workspace [data-kw-error][hidden]{display:none}
 .kw-workspace [data-kw-dispatch]:empty,.kw-workspace [data-ks-notice]:empty{display:none}
-@media(pointer:coarse){.kw-workspace .kitchen-head__tools button{min-height:44px}}
+
