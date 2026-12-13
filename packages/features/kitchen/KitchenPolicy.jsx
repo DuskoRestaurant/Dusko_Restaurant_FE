@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { kitchenClock, kitchenStations } from './kitchen-scheduling.js';
 
 const policyOptions = {
-  mode: { OFF: 'Tắt đề xuất', SHADOW: 'Chạy thử', ADVISORY: 'Hiển thị đề xuất cho bếp' },
   priority: { BALANCED: 'Cân bằng', SPEED: 'Giảm thời gian chờ', STABLE: 'Hạn chế đổi lịch' },
 };
 const Options = ({ choices }) => Object.entries(choices).map(([key, label]) => <option key={key} value={key}>{label}</option>);
@@ -18,12 +17,10 @@ function PolicyForm({ policy, busy, onSubmit, onInput, onReload }) {
         <label>Thời gian đủ món (phút)<input name="target" type="number" required min="5" max="90" defaultValue={policy.targetCompletionMinutes} disabled={off} /></label>
         <label>Giãn cách giữa các món (phút)<input name="gap" type="number" required min="0" max="30" defaultValue={policy.targetDishGapMinutes} disabled={off} /></label>
         <label>Ưu tiên khi đông khách<select name="priority" defaultValue={policy.priority} disabled={off}><Options choices={policyOptions.priority} /></select></label>
-        <label>Chế độ<select name="mode" defaultValue={policy.mode} disabled={off}><Options choices={policyOptions.mode} /></select></label>
       </div>
       <fieldset><legend>Số mẻ nấu đồng thời ở mỗi trạm</legend><div className="ks-fields">{Object.entries(kitchenStations).map(([key, label]) =>
         <label key={key}>{label}<input name={key} type="number" required min="0" max="8" defaultValue={policy.stationSlots[key]} disabled={off} /></label>,
       )}</div></fieldset>
-      {policy.solverConfigured ? null : <p className="ks-notice">Chi nhánh sẽ dùng thứ tự tiếp nhận khi dịch vụ lập lịch chưa được kết nối.</p>}
       <div className="ks-actions"><button className="btn secondary" type="submit" value="preview" disabled={off}>Xem thử lịch</button><button className="btn primary" type="submit" value="save" disabled={off}>Lưu cấu hình</button><button className="btn secondary" type="button" data-ks-reload="" disabled={off} onClick={onReload}>Tải cấu hình</button></div>
     </form>
   );
@@ -63,7 +60,7 @@ export function KitchenPolicy({ request, branchId, getBatches, onSaved, embedded
     if (busyRef.current || !current) return;
     const fields = new FormData(event.currentTarget);
     const body = {
-      expectedVersion: current.version, mode: fields.get('mode'), priority: fields.get('priority'),
+      expectedVersion: current.version, mode: 'ADVISORY', priority: fields.get('priority'),
       targetCompletionMinutes: Number(fields.get('target')), targetDishGapMinutes: Number(fields.get('gap')),
       stationSlots: Object.fromEntries(Object.keys(kitchenStations).map(key => [key, Number(fields.get(key))])),
     };

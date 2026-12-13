@@ -19,7 +19,7 @@ export async function readKitchenSchedule(request, branchId, signal) {
     return await request(`/api/kds/branches/${branchId}/schedules/current`, { signal: scheduleSignal, cache: 'no-store' });
   } catch (error) {
     if (error.status === 404 || signal?.aborted) return null;
-    return { status: 'FALLBACK', reason: 'Chưa cập nhật được lịch đề xuất. Bếp hiển thị theo thứ tự tiếp nhận.' };
+    return { status: 'FALLBACK', reason: 'Chưa cập nhật được lịch đề xuất. Bếp hiển thị theo hạn cần bắt đầu.' };
   }
 }
 
@@ -38,12 +38,18 @@ export function kitchenAssignments(schedule, batches) {
   return assignments;
 }
 
+/** Latest moment a batch can start and still meet the branch target; the target is the same for every
+ *  batch, so ordering by arrival minus cook time gives the same order as ordering by that deadline. */
+const startDeadline = batch => Date.parse(batch.scheduledTime) - (Number(batch.product?.prepTimeMinutes) || 0) * 60000;
+
+/** Suggested start from the optimiser when there is one, otherwise the earliest start deadline. */
 export function sortKitchenBatches(batches, assignments) {
   return [...batches].sort((a, b) => {
     const start = batch => batch.status === 'SCHEDULED'
       ? Date.parse(assignments.get(batch.id)?.startAt ?? '') : NaN;
     return (Number.isFinite(start(a)) ? start(a) : Infinity) -
       (Number.isFinite(start(b)) ? start(b) : Infinity) ||
+      startDeadline(a) - startDeadline(b) ||
       Date.parse(a.scheduledTime) - Date.parse(b.scheduledTime) || a.id - b.id;
   });
 }

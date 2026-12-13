@@ -4,7 +4,7 @@ import { KitchenPolicy } from './KitchenPolicy.jsx';
 
 afterEach(cleanup);
 const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
-const policy = { version: 3, mode: 'SHADOW', priority: 'SPEED', targetCompletionMinutes: 20, targetDishGapMinutes: 5, stationSlots: { WOK_STATION: 2, STEAM_STATION: 1, FRY_STATION: 2, BAR_STATION: 0, COLD_DISH: 1 }, solverConfigured: false };
+const policy = { version: 3, mode: 'ADVISORY', priority: 'SPEED', targetCompletionMinutes: 20, targetDishGapMinutes: 5, stationSlots: { WOK_STATION: 2, STEAM_STATION: 1, FRY_STATION: 2, BAR_STATION: 0, COLD_DISH: 1 }, solverConfigured: false };
 
 async function setup(responses) {
   const request = vi.fn(async (path, config = {}) => { const answer = responses[`${config.method || 'GET'} ${path}`]; if (answer instanceof Error) throw answer; return answer; });
@@ -24,9 +24,9 @@ test('opening loads the policy once and fills the form', async () => {
   const form = details.querySelector('[data-ks-form] form.ks-form');
   expect(form.querySelector('[name=target]').value).toBe('20');
   expect(form.querySelector('[name=priority]').value).toBe('SPEED');
-  expect(form.querySelector('[name=mode]').value).toBe('SHADOW');
+  expect(form.querySelector('[name=mode]')).toBeNull();
   expect(form.querySelector('[name=BAR_STATION]').value).toBe('0');
-  expect(form.querySelector('.ks-notice').textContent).toMatch(/thứ tự tiếp nhận/);
+  expect(form.querySelector('.ks-notice')).toBeNull();
   details.open = false; fireEvent(details, new Event('toggle')); details.open = true; fireEvent(details, new Event('toggle'));
   await settle();
   expect(request).toHaveBeenCalledTimes(1);
@@ -44,7 +44,7 @@ test('preview lists the batches by start time; editing clears it; save sends the
   const rows = [...details.querySelectorAll('[data-ks-preview] ol.ks-preview li')].map(li => li.textContent);
   expect(rows[0]).toMatch(/^Bò <lúc lắc> · Bếp xào · /); expect(rows[1]).toMatch(/^Mẻ #9 ·  · /);
   expect(details.querySelector('.ks-status').textContent).toBe('Lịch xem thử có 1 lượt dự kiến vượt mục tiêu.');
-  expect(request.mock.calls[1][1].body).toEqual({ expectedVersion: 3, mode: 'SHADOW', priority: 'SPEED', targetCompletionMinutes: 20, targetDishGapMinutes: 5, stationSlots: policy.stationSlots });
+  expect(request.mock.calls[1][1].body).toEqual({ expectedVersion: 3, mode: 'ADVISORY', priority: 'SPEED', targetCompletionMinutes: 20, targetDishGapMinutes: 5, stationSlots: policy.stationSlots });
   fireEvent.input(form.querySelector('[name=gap]'), { target: { value: '6' } });
   expect(details.querySelector('.ks-preview')).toBeNull();
   act(() => { form.requestSubmit(form.querySelector('[value=save]')); });

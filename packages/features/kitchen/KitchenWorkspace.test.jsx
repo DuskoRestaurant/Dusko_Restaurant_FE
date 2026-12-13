@@ -87,3 +87,14 @@ test('shows the board, advances a batch through the columns and keeps it in the 
   expect(localStorage.getItem('dusko-kitchen-station')).toBe('FRY_STATION');
   localStorage.removeItem('dusko-kitchen-station');
 });
+
+test('waiting order: long waits first, then the optimiser schedule, otherwise the start deadline', async () => {
+  const { waitingOrder } = await import('./KitchenBoard.jsx');
+  const now = Date.parse('2026-12-14T12:00:00Z');
+  const batch = (id, minutesAgo, prep) => ({ id, status: 'SCHEDULED', scheduledTime: new Date(now - minutesAgo * 60000).toISOString(), product: { prepTimeMinutes: prep } });
+  // Arrived 10 min ago, cooks 5 · arrived 6 min ago, cooks 20 (must start sooner) · waited 90 min.
+  const batches = [batch(1, 10, 5), batch(2, 6, 20), batch(3, 90, 5)];
+  expect(waitingOrder(batches, new Map(), now).map(b => b.id)).toEqual([3, 2, 1]);
+  const plan = new Map([[1, { startAt: '2026-12-14T12:01:00Z' }], [2, { startAt: '2026-12-14T12:04:00Z' }], [3, { startAt: '2026-12-14T12:09:00Z' }]]);
+  expect(waitingOrder(batches, plan, now).map(b => b.id)).toEqual([3, 1, 2]);
+});

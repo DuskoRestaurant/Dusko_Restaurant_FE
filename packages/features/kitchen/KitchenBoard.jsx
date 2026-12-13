@@ -101,7 +101,7 @@ export function stationLoad(batches, slots) {
   });
 }
 
-/** Cooking order of the waiting column: long waits first, then the suggested schedule or arrival order. */
+/** Cooking order of the waiting column: long waits first, then the optimiser's schedule or the start deadline. */
 export function waitingOrder(batches, assignments, now = Date.now()) {
   const sorted = sortKitchenBatches(batches, assignments);
   return [...sorted.filter(b => isStale(b, now)), ...sorted.filter(b => !isStale(b, now))];
