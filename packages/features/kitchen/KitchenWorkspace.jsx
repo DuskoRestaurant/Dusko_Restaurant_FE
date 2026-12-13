@@ -4,10 +4,8 @@ import './kitchen-scheduling.css';
 import './kitchen-workspace.css';
 import { useEffect, useRef, useState } from 'react';
 import { watchChanges } from '@dusko/core/live-updates.js';
-import { DispatchNotice } from './DispatchNotice.jsx';
 import { readDispatchStatus } from './kitchen-dispatch.js';
 import { kitchenAssignments, readKitchenSchedule } from './kitchen-scheduling.js';
-import { KitchenScheduleNotice } from './KitchenSchedule.jsx';
 import { KitchenBoard, openKitchenSettings, useSavedStation, useStationSlots } from './KitchenBoard.jsx';
 
 const DONE_VISIBLE = 15 * 60 * 1000;
@@ -36,7 +34,7 @@ export function KitchenWorkspace({ request, branchId, pollMs = 15000, canConfigu
         setView(v => ({ ...v, batches: data, schedule, dispatch, updated: new Date(), failed: false, error: v.failed ? '' : v.error }));
       } catch (err) {
         if (l.disposed) return;
-        setView(v => ({ ...v, failed: true, schedule: null, error: `${err.message} Dữ liệu cũ vẫn được giữ lại. Nhấn Làm mới để thử lại.` }));
+        setView(v => ({ ...v, failed: true, schedule: null }));
       } finally {
         l.pending = null;
         if (l.again && !l.disposed && !l.busy) { l.again = false; refresh.current(); }
@@ -74,12 +72,20 @@ export function KitchenWorkspace({ request, branchId, pollMs = 15000, canConfigu
     finally { l.busy = false; if (!l.disposed) { setBusy(false); refresh.current(); } }
   }
 
+  async function undo({ id }) {
+    setView(v => ({ ...v, error: '' }));
+    try {
+      await request(`/api/kds/batches/${id}/undo`, { method: 'POST', body: { branchId } });
+      setView(v => ({ ...v, finished: v.finished.filter(b => b.id !== id) }));
+    } catch (err) { setView(v => ({ ...v, error: err.message })); }
+    refresh.current();
+  }
+
   const { batches, finished, schedule, dispatch, updated, failed, error } = view;
   const assignments = kitchenAssignments(schedule, batches);
   // Batches finished here stay in the done column until the server lists them (or 15 minutes pass).
   const listed = new Set(batches.map(b => b.id));
   const recent = finished.filter(b => !listed.has(b.id) && Date.now() - Date.parse(b.completedAt) < DONE_VISIBLE);
-  const sync = `${failed ? 'Chưa cập nhật được dữ liệu' : updated ? 'Đã cập nhật' : 'Đang tải dữ liệu…'}${updated ? ` · Lần cuối ${updated.toLocaleTimeString('vi-VN')}` : ''}`;
   return (
     <section className="kw-workspace">
       <div className="kitchen-head">
@@ -89,11 +95,9 @@ export function KitchenWorkspace({ request, branchId, pollMs = 15000, canConfigu
           <button type="button" data-kw-refresh="" onClick={() => { setView(v => ({ ...v, error: '' })); refresh.current(); }}>Làm mới</button>
         </div>
       </div>
-      <p className="kitchen-sync" data-kw-sync="" role="status">{sync}</p>
-      <p data-kw-error="" role="alert" hidden={!error}>{error}</p>
-      <div data-kw-dispatch=""><DispatchNotice status={dispatch} /></div>
-      <div data-ks-notice=""><KitchenScheduleNotice schedule={schedule} assignments={assignments} /></div>
-      <KitchenBoard batches={[...batches, ...recent]} assignments={assignments} slots={slots} station={station} onStation={setStation} busy={busy} onAdvance={(batch, next) => advance(batch.id, next)} />
+      <p className="kitchen-error" data-kw-error="" role="alert" hidden={!error}>{error}</p>
+      <KitchenBoard batches={[...batches, ...recent]} assignments={assignments} slots={slots} station={station} onStation={setStation} busy={busy}
+        onAdvance={(batch, next) => advance(batch.id, next)} onUndo={undo} status={{ updatedAt: updated, failed, dispatch }} />
     </section>
   );
 }

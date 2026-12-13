@@ -1,10 +1,11 @@
 // Kitchen board shared by the staff kitchen app and the admin kitchen page: station chips with their
-// load, then three columns (waiting → cooking → done) like a task board. A card moves to the next
-// column with one button, never by dragging. Waiting batches are numbered in cooking order: the suggested
-// schedule when it is on, otherwise first come first served, and long waits go first. Cards stay short;
-// tapping one opens its details (portions per table, ingredients for the batch, cooking steps).
+// load, a small connection status, then three columns (waiting → cooking → done) like a task board.
+// A card moves to the next column with one button, never by dragging, and the last press can be undone
+// for a few seconds. Waiting batches are numbered in cooking order: the suggested schedule when it is on,
+// otherwise first come first served, and long waits go first. Every card has the same rows, one fact
+// per row on a single line, so all cards are the same size; tapping a card opens its details.
 import './kitchen-board.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createElement } from 'react';
 import { openDialog } from '@dusko/ui/react/dialog.jsx';
 import { DialogFrame } from '@dusko/ui/react/DialogFrame.jsx';
@@ -12,9 +13,14 @@ import { KitchenPolicy } from './KitchenPolicy.jsx';
 import { kitchenClock, kitchenStations, sortKitchenBatches } from './kitchen-scheduling.js';
 
 export const STALE_AFTER = 60 * 60 * 1000;
+/** The board offers undo this long after a press (the server allows 30 seconds). */
+export const UNDO_SHOWN_MS = 8000;
+const NEW_FLASH_MS = 8000;
 const COLUMNS = [['SCHEDULED', 'Chờ nấu', 'Chờ'], ['COOKING', 'Đang nấu', 'Đang nấu'], ['COMPLETED', 'Xong · chờ mang ra', 'Xong']];
+const STATUS_NAME = { SCHEDULED: 'Chờ nấu', COOKING: 'Đang nấu', COMPLETED: 'Xong' };
 const amount = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 });
 const rounded = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
+const dayMonth = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' });
 const since = (value, now) => Math.max(0, now - Date.parse(value));
 export const isStale = (batch, now = Date.now()) => batch.status === 'SCHEDULED' && since(batch.scheduledTime, now) >= STALE_AFTER;
 
@@ -36,12 +42,19 @@ export function useStationSlots(request, branchId, reloadKey = 0) {
   return slots;
 }
 
-/** Who a portion is for: the table name, or "Mang đi #1A2B" (last characters of the order code). */
+/** Who a portion is for: the table name, or "Mang về #1A2B" (last characters of the order code). */
 export function portionOwner(order) {
   const table = order?.table?.tableName?.trim();
   if (table) return /^\d+$/.test(table) ? `Bàn ${table}` : table;
   const code = String(order?.orderCode || '').replace(/[^a-z0-9]/gi, '');
-  return code ? `Mang đi #${code.slice(-4).toUpperCase()}` : 'Mang đi';
+  return code ? `Mang về #${code.slice(-4).toUpperCase()}` : 'Mang về';
+}
+
+/** "Tại bàn", "Mang về" or both, from the orders in the batch. */
+export function batchSources(batch) {
+  const items = batch.orderItems || [];
+  const atTable = item => Boolean(item.order?.table || item.order?.tableId);
+  return [items.some(atTable) ? 'Tại bàn' : null, items.some(item => !atTable(item)) ? 'Mang về' : null].filter(Boolean);
 }
 
 /** Portions per table with each table's notes, in the order the dishes were ordered. */
@@ -61,6 +74,12 @@ export function batchPortions(batch) {
 /** "Bàn 03: 1 phần · Bàn 07: 1 phần". */
 export function batchTables(batch) {
   return batchPortions(batch).map(row => `${row.name}: ${row.quantity} phần`).join(' · ');
+}
+
+/** Special requests of a batch: its picked options, then each table's notes. */
+export function batchRequests(batch) {
+  const notes = batchPortions(batch).flatMap(row => row.notes.map(note => `${row.name}: ${note}`));
+  return { options: batch.optionLabel || '', notes };
 }
 
 /** Ingredients for the whole batch: recipe quantity × portions, and what to take from storage (waste included). */
@@ -89,56 +108,76 @@ export function waitingOrder(batches, assignments, now = Date.now()) {
   return [...sorted.filter(b => isStale(b, now)), ...sorted.filter(b => !isStale(b, now))];
 }
 
-const nextStatus = batch => batch.status === 'SCHEDULED' ? 'COOKING' : batch.status === 'COOKING' ? 'COMPLETED' : null;
-const actionLabel = next => next === 'COOKING' ? 'Bắt đầu nấu' : 'Đã làm xong';
-const dishTitle = batch => `${batch.product?.name || 'Món ăn'}${batch.optionLabel ? ` · ${batch.optionLabel}` : ''}`;
-
-/** "8 phút", "1 giờ 18 phút": whole minutes, so the card does not tick every second. */
-export function cardMinutes(ms) {
+/** "8 phút", "1 giờ 18 phút"; over a day, the date it started ("từ 29/10"). */
+export function cardMinutes(ms, now = Date.now()) {
   const minutes = Math.floor(ms / 60000);
   if (minutes < 1) return 'dưới 1 phút';
+  if (minutes >= 24 * 60) return `từ ${dayMonth.format(new Date(now - ms))}`;
   return minutes < 60 ? `${minutes} phút` : `${Math.floor(minutes / 60)} giờ${minutes % 60 ? ` ${minutes % 60} phút` : ''}`;
 }
 
-/** Timer text of a card: how long it waited, when it should be done, or how long ago it finished. */
-function cardTimer(batch, assignment, now) {
-  if (batch.status === 'COMPLETED') return `Xong ${cardMinutes(since(batch.completedAt || batch.scheduledTime, now))} trước`;
-  if (batch.status === 'COOKING') return assignment?.endAt ? `Xong lúc ${kitchenClock(assignment.endAt)}` : `Đã nấu ${cardMinutes(since(batch.startedAt || batch.scheduledTime, now))}`;
-  return `Chờ ${cardMinutes(since(batch.scheduledTime, now))}`;
+const nextStatus = batch => batch.status === 'SCHEDULED' ? 'COOKING' : batch.status === 'COOKING' ? 'COMPLETED' : null;
+const actionLabel = next => next === 'COOKING' ? 'Bắt đầu nấu' : 'Đã làm xong';
+const dishTitle = batch => `${batch.product?.name || 'Món ăn'}${batch.optionLabel ? ` · ${batch.optionLabel}` : ''}`;
+const prepMinutes = batch => Number(batch.product?.prepTimeMinutes) || 0;
+
+/** Time row: how long it waited, how long it has cooked, or how long ago it finished. */
+function timeRow(batch, now) {
+  if (batch.status === 'COMPLETED') return `Xong ${cardMinutes(since(batch.completedAt || batch.scheduledTime, now), now)} trước`;
+  if (batch.status === 'COOKING') return `Đã nấu ${cardMinutes(since(batch.startedAt || batch.scheduledTime, now), now)}`;
+  return `Chờ ${cardMinutes(since(batch.scheduledTime, now), now)}`;
 }
 
-function ActionButton({ batch, next, busy, onAdvance, actionProps, onDone, className = '' }) {
+/** Plan row: when to start or how long it cooks; while cooking, the time left; when done, who gets it. */
+function planRow(batch, assignment, now) {
+  const prep = prepMinutes(batch);
+  if (batch.status === 'SCHEDULED') {
+    if (assignment?.startAt) return { text: `Nên bắt đầu lúc ${kitchenClock(assignment.startAt)}` };
+    return { text: prep ? `Nấu khoảng ${prep} phút` : 'Chưa có thời gian nấu' };
+  }
+  if (batch.status === 'COOKING') {
+    const end = assignment?.endAt ? Date.parse(assignment.endAt) : batch.startedAt && prep ? Date.parse(batch.startedAt) + prep * 60000 : null;
+    if (!end) return { text: 'Chưa có thời gian nấu' };
+    const left = Math.round((end - now) / 60000);
+    return left >= 0 ? { text: `Còn khoảng ${left || 1} phút` } : { text: `Quá ${-left} phút so với dự kiến`, late: true };
+  }
+  return { text: batchTables(batch) || 'Chưa có bàn nhận' };
+}
+
+function ActionButton({ batch, next, busy, onAdvance, actionProps, onPress, onDone, className = '' }) {
   return (
     <button type="button" className={`kb-card__action kb-card__action--${next === 'COOKING' ? 'start' : 'done'} ${className}`.trim()} data-kw-batch={batch.id} data-next={next} data-stale={String(isStale(batch))} disabled={busy}
       {...(actionProps?.(batch, next) || {})}
-      onClick={() => { onAdvance?.(batch, next); onDone?.(); }}>{actionLabel(next)}</button>
+      onClick={() => { onPress?.(batch); onAdvance?.(batch, next); onDone?.(); }}>{actionLabel(next)}</button>
   );
 }
 
 /**
- * One batch in two lines: dish, options and portions; then the timer and the button. A note adds one line
- * between them (the first note, "+n" for more), and finished batches show who the portions are for instead,
- * for whoever carries them out. A clear button over the whole card opens the batch details; the action
- * button sits above it. No stopPropagation: the admin page handles the action through a document listener.
+ * One batch, one fact per row: where the orders come from, the dish, special requests, portions, time,
+ * plan, then the button (finished batches show who the portions are for and "Chờ mang ra" instead).
+ * A clear button over the whole card opens the details; the action button sits above it. No
+ * stopPropagation: the admin page handles the action through a document listener.
  */
-function Card({ batch, position, assignment, now, busy, showStation, onAdvance, actionProps, onOpen }) {
+function Card({ batch, position, assignment, now, busy, isNew, onAdvance, actionProps, onPress, onOpen }) {
   const next = nextStatus(batch);
   const stale = isStale(batch, now);
-  const done = batch.status === 'COMPLETED';
-  const notes = batchPortions(batch).flatMap(row => row.notes.map(note => `${row.name}: ${note}`));
+  const sources = batchSources(batch);
+  const { options, notes } = batchRequests(batch);
+  const plan = planRow(batch, assignment, now);
+  const requests = [options, notes[0]].filter(Boolean).join(' · ');
   return (
-    <article className={`kb-card kb-card--${batch.status.toLowerCase()}${stale ? ' is-stale' : ''}`} data-batch={batch.id} data-station={batch.stationType}>
+    <article className={`kb-card kb-card--${batch.status.toLowerCase()}${stale ? ' is-stale' : ''}${isNew ? ' is-new' : ''}`} data-batch={batch.id} data-station={batch.stationType}>
       <button type="button" className="kb-card__open" aria-haspopup="dialog" aria-label={`Xem chi tiết ${dishTitle(batch)}`} onClick={() => onOpen(batch)} />
-      <div className="kb-card__head">
-        <h3>{position ? <span className="kb-card__order">{`#${position}`}</span> : null}{batch.product?.name || 'Món ăn'}{batch.optionLabel ? <span className="kb-card__choices">{` · ${batch.optionLabel}`}</span> : null}</h3>
-        <strong className="kb-card__qty" aria-label={`${batch.totalQuantity} phần`}>{`×${batch.totalQuantity}`}</strong>
-      </div>
-      {done ? <p className="kb-card__tables">{batchTables(batch) || 'Chưa có bàn nhận'}</p>
-        : notes.length ? <p className="kb-card__note" data-notes={notes.length}><span aria-hidden="true">⚠</span>{notes[0]}{notes.length > 1 ? <b>{` +${notes.length - 1}`}</b> : null}</p> : null}
-      <div className="kb-card__foot">
-        <span className={`kb-card__timer${stale ? ' is-late' : ''}`} data-kitchen-time={batch.scheduledTime}>{cardTimer(batch, assignment, now)}{stale ? ' · chờ lâu' : ''}{showStation && !stale ? <small>{` · ${kitchenStations[batch.stationType] || ''}`}</small> : null}</span>
-        {next ? <ActionButton batch={batch} next={next} busy={busy} onAdvance={onAdvance} actionProps={actionProps} /> : null}
-      </div>
+      <p className="kb-card__row kb-card__sources">{(sources.length ? sources : ['Chưa có đơn']).map(source => <span key={source} className={`kb-source kb-source--${source === 'Tại bàn' ? 'table' : source === 'Mang về' ? 'takeaway' : 'none'}`}>{source}</span>)}</p>
+      <h3 className="kb-card__row kb-card__title" title={batch.product?.name || 'Món ăn'}>{position ? <span className="kb-card__order">{`#${position}`}</span> : null}{batch.product?.name || 'Món ăn'}</h3>
+      <p className={`kb-card__row kb-card__requests${notes.length ? ' has-notes' : options ? ' has-options' : ''}`} data-notes={notes.length} title={[options, ...notes].filter(Boolean).join(' · ') || undefined}>
+        {requests ? <>{notes.length ? <span aria-hidden="true">⚠ </span> : null}<span className="kb-card__clip">{requests}</span>{notes.length > 1 ? <b>{` +${notes.length - 1}`}</b> : null}</> : 'Không có yêu cầu riêng'}
+      </p>
+      <p className="kb-card__row kb-card__qty">{`${batch.totalQuantity} phần`}</p>
+      <p className={`kb-card__row kb-card__timer${stale ? ' is-late' : ''}`} data-kitchen-time={batch.scheduledTime}>{timeRow(batch, now)}{stale ? ' · chờ lâu' : ''}</p>
+      <p className={`kb-card__row kb-card__plan${plan.late ? ' is-late' : ''}`} title={plan.text}>{plan.text}</p>
+      {next ? <ActionButton batch={batch} next={next} busy={busy} onAdvance={onAdvance} actionProps={actionProps} onPress={onPress} />
+        : <p className="kb-card__waiting">Chờ mang ra</p>}
     </article>
   );
 }
@@ -156,7 +195,7 @@ function useTicks(batchId) {
 }
 
 /** Batch details: portions per table with notes, ingredients for the batch, cooking steps, then the button. */
-function BatchDialog({ dispose, batch, assignment, busy, onAdvance, actionProps }) {
+function BatchDialog({ dispose, batch, assignment, busy, onAdvance, actionProps, onPress }) {
   const next = nextStatus(batch);
   const portions = batchPortions(batch);
   const ingredients = batchIngredients(batch);
@@ -168,15 +207,16 @@ function BatchDialog({ dispose, batch, assignment, busy, onAdvance, actionProps 
     batch.scheduledTime ? `Vào bếp ${kitchenClock(batch.scheduledTime)}` : '',
     batch.status === 'COOKING' && assignment?.endAt ? `Dự kiến xong ${kitchenClock(assignment.endAt)}` : batch.status === 'SCHEDULED' && assignment?.startAt ? `Nấu lúc ${kitchenClock(assignment.startAt)}` : '',
     batch.status === 'COMPLETED' && batch.completedAt ? `Xong ${kitchenClock(batch.completedAt)}` : '',
+    prepMinutes(batch) ? `Nấu khoảng ${prepMinutes(batch)} phút` : '',
   ].filter(Boolean);
   return (
     <DialogFrame className="kb-detail" title={dishTitle(batch)} size="md" onClose={dispose}
       footer={<>
         <button type="button" className="ui-dialog__button ui-dialog__button--cancel" data-confirm="cancel" onClick={close}>Đóng</button>
-        {next ? <ActionButton batch={batch} next={next} busy={busy} onAdvance={onAdvance} actionProps={actionProps} className="ui-dialog__button kb-detail__action"
+        {next ? <ActionButton batch={batch} next={next} busy={busy} onAdvance={onAdvance} actionProps={actionProps} onPress={onPress} className="ui-dialog__button kb-detail__action"
           onDone={() => setTimeout(() => document.querySelector('dialog.kb-detail')?.close(), 0)} /> : null}
       </>}>
-      <p className="kb-detail__meta"><b>{`${batch.totalQuantity} phần`}</b>{[kitchenStations[batch.stationType], ...times].filter(Boolean).map(text => <span key={text}>{text}</span>)}</p>
+      <p className="kb-detail__meta"><b>{`${batch.totalQuantity} phần`}</b>{[...batchSources(batch), kitchenStations[batch.stationType], ...times].filter(Boolean).map(text => <span key={text}>{text}</span>)}</p>
       <section className="kb-detail__section" aria-label="Phần cho từng bàn">
         <h3>Phần cho từng bàn</h3>
         <ul className="kb-detail__portions">{portions.map(row => (
@@ -213,14 +253,107 @@ function BatchDialog({ dispose, batch, assignment, busy, onAdvance, actionProps 
 /** Opens the details of one batch. */
 export const openBatchDetails = props => openDialog(dispose => createElement(BatchDialog, { dispose, ...props }));
 
+/** Two short rising tones. */
+function playChime(context) {
+  const start = context.currentTime;
+  [[880, 0], [1320, 0.18]].forEach(([frequency, offset]) => {
+    const tone = context.createOscillator(), gain = context.createGain();
+    tone.type = 'sine'; tone.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start + offset);
+    gain.gain.exponentialRampToValueAtTime(0.25, start + offset + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.35);
+    tone.connect(gain).connect(context.destination);
+    tone.start(start + offset); tone.stop(start + offset + 0.4);
+  });
+}
+
+/**
+ * Chime for new waiting batches, on by default and kept per device. Browsers only allow sound after a tap,
+ * so the audio starts with the first tap anywhere on the page.
+ */
+export function useNewBatchSound(key = 'dusko-kitchen-sound') {
+  const [on, setOn] = useState(() => { try { return localStorage.getItem(key) !== 'off'; } catch { return true; } });
+  const context = useRef(null);
+  useEffect(() => {
+    const unlock = () => {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      context.current ||= new Audio();
+      context.current.resume?.();
+    };
+    document.addEventListener('pointerdown', unlock);
+    return () => document.removeEventListener('pointerdown', unlock);
+  }, []);
+  const toggle = () => setOn(value => { try { localStorage.setItem(key, value ? 'off' : 'on'); } catch { /* private mode */ } return !value; });
+  const play = () => { if (on && context.current?.state === 'running') playChime(context.current); };
+  return { on, toggle, play };
+}
+
+/** Batches that appear after the first load: flashed for a few seconds, with a chime for waiting ones. */
+function useNewBatches(batches, onArrive) {
+  const seen = useRef(null);
+  const [fresh, setFresh] = useState(() => new Map());
+  useEffect(() => {
+    if (!seen.current) { if (batches.length) seen.current = new Set(batches.map(b => b.id)); return; }
+    const arrived = batches.filter(b => !seen.current.has(b.id));
+    if (!arrived.length) return;
+    arrived.forEach(b => seen.current.add(b.id));
+    const at = Date.now();
+    setFresh(current => { const next = new Map(current); arrived.forEach(b => next.set(b.id, at)); return next; });
+    if (arrived.some(b => b.status === 'SCHEDULED')) onArrive();
+    setTimeout(() => setFresh(current => { const next = new Map(current); arrived.forEach(b => { if (next.get(b.id) === at) next.delete(b.id); }); return next; }), NEW_FLASH_MS);
+  }, [batches]); // eslint-disable-line react-hooks/exhaustive-deps
+  return fresh;
+}
+
+/** After a press, "Hoàn tác" is offered once the batch shows up in its next column. */
+function useUndo(batches, onUndo) {
+  const pressed = useRef(null);
+  const [offer, setOffer] = useState(null);
+  useEffect(() => {
+    const press = pressed.current;
+    if (!press) return;
+    if (Date.now() - press.at > UNDO_SHOWN_MS) { pressed.current = null; return; }
+    const batch = batches.find(b => b.id === press.id);
+    if (!batch || batch.status === press.from) return;
+    pressed.current = null;
+    setOffer({ id: batch.id, name: batch.product?.name || 'Món ăn', to: batch.status });
+  }, [batches]);
+  useEffect(() => {
+    if (!offer) return undefined;
+    const timer = setTimeout(() => setOffer(current => current === offer ? null : current), UNDO_SHOWN_MS);
+    return () => clearTimeout(timer);
+  }, [offer]);
+  const press = batch => { if (onUndo) pressed.current = { id: batch.id, from: batch.status, at: Date.now() }; };
+  const undo = async () => { const current = offer; setOffer(null); if (current) await onUndo(current); };
+  return { offer, press, undo };
+}
+
+/** Connection status in one line: up to date, orders on their way to the kitchen, or offline. */
+export function KitchenStatus({ updatedAt = null, failed = false, dispatch = null }) {
+  const clock = updatedAt ? kitchenClock(updatedAt) : '';
+  let tone = 'ok', text = clock ? `Đã cập nhật ${clock}` : 'Đang tải…', detail = 'Màn hình tự cập nhật khi có thay đổi.';
+  if (dispatch?.pendingOrders) {
+    tone = dispatch.delayed ? 'late' : 'wait';
+    text = `${dispatch.pendingOrders} đơn đang chuyển bếp`;
+    detail = dispatch.delayed ? 'Chậm hơn bình thường. Hệ thống tự thử lại, không cần gửi lại món.' : 'Hệ thống tự chuyển, không cần gửi lại món.';
+  }
+  if (failed) { tone = 'offline'; text = clock ? `Mất kết nối · dữ liệu lúc ${clock}` : 'Mất kết nối'; detail = 'Các mẻ đang hiện vẫn xử lý được. Màn hình tự thử lại.'; }
+  return <p className={`kb-status kb-status--${tone}`} data-kw-sync="" role="status" title={detail}><span className="kb-status__dot" aria-hidden="true" />{text}</p>;
+}
+
 /**
  * batches: waiting, cooking and recently finished batches of the branch; assignments: suggested schedule (Map);
  * slots: concurrent batches per station; station / onStation: the chosen station chip ('' = all);
- * onAdvance(batch, next) or actionProps(batch, next) for pages whose clicks are handled elsewhere.
+ * onAdvance(batch, next) or actionProps(batch, next) for pages whose clicks are handled elsewhere;
+ * onUndo({ id }) takes the last press back; status: props of KitchenStatus.
  */
-export function KitchenBoard({ batches, assignments = new Map(), slots = null, station = '', onStation, onAdvance, actionProps, busy = false }) {
+export function KitchenBoard({ batches, assignments = new Map(), slots = null, station = '', onStation, onAdvance, actionProps, onUndo, status, busy = false }) {
   const now = useNow(1000);
   const [view, setView] = useState('SCHEDULED');
+  const sound = useNewBatchSound();
+  const fresh = useNewBatches(batches, sound.play);
+  const undo = useUndo(batches, onUndo);
   const loads = stationLoad(batches, slots);
   const scoped = batches.filter(b => !station || b.stationType === station);
   const columns = {
@@ -229,15 +362,24 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
     COMPLETED: scoped.filter(b => b.status === 'COMPLETED').sort((a, b) => Date.parse(b.completedAt || 0) - Date.parse(a.completedAt || 0)),
   };
   const waitingAll = batches.filter(b => b.status === 'SCHEDULED').length;
+  const scheduled = columns.SCHEDULED.some(b => assignments.get(b.id)?.startAt);
+  const order = { SCHEDULED: scheduled ? 'Theo lịch gợi ý · chờ lâu lên đầu' : 'Vào trước làm trước · chờ lâu lên đầu', COOKING: 'Bắt đầu trước ở trên', COMPLETED: 'Vừa xong ở trên' };
+  const open = batch => openBatchDetails({ batch, assignment: assignments.get(batch.id), busy, onAdvance, actionProps, onPress: undo.press });
   return (
     <div className="kb-board" data-view={view}>
-      <div className="kb-stations" role="group" aria-label="Trạm bếp">
-        <button type="button" className="kb-chip kb-chip--all" aria-pressed={!station} data-station="" onClick={() => onStation?.('')}>{`Tất cả · chờ ${waitingAll}`}</button>
-        {loads.map(load => (
-          <button key={load.key} type="button" className={`kb-chip kb-chip--${load.tone}`} aria-pressed={station === load.key} data-station={load.key} onClick={() => onStation?.(station === load.key ? '' : load.key)}>
-            <span>{load.label}</span><b>{load.capacity ? `${load.cooking}/${load.capacity}` : `${load.cooking} đang nấu`}</b>{load.waiting ? <small>{`chờ ${load.waiting}`}</small> : null}
-          </button>
-        ))}
+      <div className="kb-toolbar">
+        <div className="kb-stations" role="group" aria-label="Trạm bếp">
+          <button type="button" className="kb-chip kb-chip--all" aria-pressed={!station} data-station="" onClick={() => onStation?.('')}>{`Tất cả · chờ ${waitingAll}`}</button>
+          {loads.map(load => (
+            <button key={load.key} type="button" className={`kb-chip kb-chip--${load.tone}`} aria-pressed={station === load.key} data-station={load.key} onClick={() => onStation?.(station === load.key ? '' : load.key)}>
+              <span>{load.label}</span><b>{load.capacity ? `${load.cooking}/${load.capacity}` : `${load.cooking} đang nấu`}</b>{load.waiting ? <small>{`chờ ${load.waiting}`}</small> : null}
+            </button>
+          ))}
+        </div>
+        <div className="kb-toolbar__status">
+          {status ? <KitchenStatus {...status} /> : null}
+          <button type="button" className="kb-sound" aria-pressed={sound.on} data-kw-sound="" onClick={sound.toggle}>{sound.on ? 'Âm báo: bật' : 'Âm báo: tắt'}</button>
+        </div>
       </div>
       <div className="kb-tabs" role="tablist" aria-label="Cột bếp">{COLUMNS.map(([key, label, short]) => (
         <button key={key} type="button" role="tab" aria-selected={view === key} aria-label={label} data-kw-filter={key} onClick={() => setView(key)}>{short}<b>{columns[key].length}</b></button>
@@ -245,14 +387,21 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
       <div className="kb-columns">{COLUMNS.map(([key, label]) => (
         <section key={key} className={`kb-column kb-column--${key.toLowerCase()}`} data-column={key} aria-label={label}>
           <header className="kb-column__head"><h2>{label}</h2><span>{columns[key].length}</span></header>
+          <p className="kb-column__order" data-column-order="">{order[key]}</p>
           <div className="kb-column__list">
             {columns[key].length ? columns[key].map((batch, index) => (
-              <Card key={batch.id} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} now={now} busy={busy} showStation={!station}
-                onAdvance={onAdvance} actionProps={actionProps} onOpen={item => openBatchDetails({ batch: item, assignment: assignments.get(item.id), busy, onAdvance, actionProps })} />
+              <Card key={batch.id} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} now={now} busy={busy} isNew={fresh.has(batch.id)}
+                onAdvance={onAdvance} actionProps={actionProps} onPress={undo.press} onOpen={open} />
             )) : <p className="kb-column__empty">{key === 'SCHEDULED' ? 'Không có mẻ chờ' : key === 'COOKING' ? 'Chưa có mẻ đang nấu' : 'Chưa có mẻ vừa xong'}</p>}
           </div>
         </section>
       ))}</div>
+      {undo.offer ? (
+        <div className="kb-undo" role="status" data-kw-undo={undo.offer.id}>
+          <span className="kb-undo__text">{`${undo.offer.name} → ${STATUS_NAME[undo.offer.to]}`}</span>
+          <button type="button" className="kb-undo__button" data-kw-undo-button="" onClick={undo.undo}>Hoàn tác</button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -1,9 +1,7 @@
 // Màn hình bếp: the shared kitchen board (station chips, waiting → cooking → done columns).
-// Start / finish clicks are handled by the engine (data-action), which confirms long waits.
+// Start / finish clicks are handled by the engine (data-action), which confirms long waits; the board
+// offers undo for a few seconds after each press.
 import { useState } from 'react';
-import { Alert } from '@dusko/ui/react/components.jsx';
-import { DispatchNotice } from '@dusko/features/kitchen/DispatchNotice.jsx';
-import { KitchenScheduleNotice } from '@dusko/features/kitchen/KitchenSchedule.jsx';
 import { kitchenAssignments } from '@dusko/features/kitchen/kitchen-scheduling.js';
 import { KitchenBoard, openKitchenSettings, useSavedStation, useStationSlots } from '@dusko/features/kitchen/KitchenBoard.jsx';
 import { Btn, PageTitle } from './kit.jsx';
@@ -19,7 +17,6 @@ export function KitchenPage({ engine }) {
   const batches = state.data.batches || [];
   const assignments = kitchenAssignments(state.data.kitchenSchedule, batches);
   const settings = () => { const props = engine.policyProps(); openKitchenSettings({ ...props, onSaved: () => { props.onSaved(); setSettingsKey(n => n + 1); } }); };
-  const updated = state.kitchenLastUpdated ? new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(state.kitchenLastUpdated) : null;
   return <>
     <PageTitle heading="Màn hình bếp" tools={<>
       {manager ? <Btn label="Cấu hình bếp" action="kitchen-settings" kind="secondary" onClick={settings} /> : null}
@@ -27,11 +24,8 @@ export function KitchenPage({ engine }) {
       <Btn label="Làm mới" action="reload" kind="secondary" />
     </>} />
     <div id="kds-live" className="kitchen-live" aria-live="polite">
-      <DispatchNotice status={state.data.kitchenDispatch} />
-      {state.kitchenError ? <Alert tone="danger" title="Chưa cập nhật được dữ liệu bếp" className="kitchen-connection-error">{`${state.kitchenError}. Đang hiển thị dữ liệu từ lần cập nhật thành công gần nhất. Hệ thống sẽ thử lại mỗi 15 giây.`}</Alert> : null}
-      <KitchenScheduleNotice schedule={state.data.kitchenSchedule} assignments={assignments} />
-      <p className="kitchen-sync">{updated ? `Tự cập nhật · lần cuối ${updated}` : 'Tự cập nhật mỗi 15 giây'}</p>
-      <KitchenBoard batches={batches} assignments={assignments} slots={slots} station={station} onStation={setStation} actionProps={actionProps} />
+      <KitchenBoard batches={batches} assignments={assignments} slots={slots} station={station} onStation={setStation} actionProps={actionProps}
+        onUndo={({ id }) => engine.undoBatch(id)} status={{ updatedAt: state.kitchenLastUpdated, failed: Boolean(state.kitchenError), dispatch: state.data.kitchenDispatch }} />
     </div>
   </>;
 }
