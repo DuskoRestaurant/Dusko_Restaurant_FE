@@ -27,6 +27,7 @@ export const kitchenBatches=[
  {id:16,status:'COOKING',stationType:'WOK_STATION',productId:2,totalQuantity:2,scheduledTime:new Date(now-9*60000).toISOString(),startedAt:new Date(now-3*60000).toISOString(),orderItems:[kItem(7,'Bàn 10',2)]},
  {id:17,status:'COMPLETED',stationType:'COLD_DISH',productId:6,totalQuantity:2,scheduledTime:new Date(now-20*60000).toISOString(),completedAt:new Date(now-2*60000).toISOString(),orderItems:[kItem(8,'Bàn 03',2)]},
 ].map(b=>({...b,batchCode:'ME-'+b.id,product:kitchenProducts[b.productId]}));
+export const optionGroups=[{id:1,name:'Độ chín',choices:[{id:1,name:'Tái'},{id:2,name:'Vừa',isDefault:true},{id:3,name:'Chín kỹ'}],_count:{products:4}},{id:2,name:'Độ cay',choices:[{id:4,name:'Không cay'},{id:5,name:'Ít cay'},{id:6,name:'Vừa',isDefault:true},{id:7,name:'Cay nhiều'}],_count:{products:9}},{id:3,name:'Độ ngọt',choices:[{id:8,name:'Không ngọt'},{id:9,name:'Ít ngọt'},{id:10,name:'Vừa',isDefault:true}],_count:{products:6}}];
 export function data(page,u){const p=u.pathname;
  if(p==='/api/auth/profile')return user;
  if(p==='/api/bootstrap')return{user,branches,branchId:1,page,resources:{},revision:1};
@@ -40,6 +41,9 @@ export function data(page,u){const p=u.pathname;
  if(p==='/api/fp-pipeline')return{dataset:null};
  if(p==='/api/fp-pipeline/datasets')return{datasets:[]};
  if(p==='/api/kds/batches')return kitchenBatches;
+ if(p==='/api/inventory/ingredients')return ingredients;
+ if(p==='/api/catalog/option-groups')return optionGroups;
+ if(/\/api\/catalog\/products\/\d+\/manage$/.test(p))return{...products[0],status:'DRAFT',code:'NHAP-1A2B3C4D',recipes:[{ingredientId:3,quantity:0.2,wasteRate:0.2},{ingredientId:1,quantity:0.05,wasteRate:0}],optionGroupIds:[1]};
  if(/operating-policy$/.test(p))return{version:1,mode:'ADVISORY',priority:'BALANCED',targetCompletionMinutes:20,targetDishGapMinutes:5,solverConfigured:true,stationSlots:{WOK_STATION:2,STEAM_STATION:1,FRY_STATION:2,BAR_STATION:1,COLD_DISH:1}};
  if(/schedules\/current$/.test(p))return{status:'OFF'};
  if(p==='/api/kds/dispatch-status')return{pendingOrders:0};

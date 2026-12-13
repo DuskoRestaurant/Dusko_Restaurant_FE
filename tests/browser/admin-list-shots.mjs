@@ -18,7 +18,7 @@ try{for(const page of pages)for(const width of (process.env.WIDTHS||'1440,390').
  await ctx.clock.setFixedTime(now);
  await ctx.addInitScript(u=>{sessionStorage.setItem('dusko_token','fixture');sessionStorage.setItem('dusko_user',JSON.stringify(u));},user);
  const missing=[];
- await ctx.route('**/api/**',r=>{const u=new URL(r.request().url());const d=data(page,u);if(d===undefined){missing.push(u.pathname);return r.fulfill({status:503,json:{success:false,error:'Fixture: unavailable'}});}return r.fulfill({json:{success:true,data:d}});});
+ await ctx.route('**/api/**',r=>{const u=new URL(r.request().url());const d=data(page.split('&')[0],u);if(d===undefined){missing.push(u.pathname);return r.fulfill({status:503,json:{success:false,error:'Fixture: unavailable'}});}return r.fulfill({json:{success:true,data:d}});});
  const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));
  await pg.goto(url+'?page='+page);await pg.waitForTimeout(1800);await pg.evaluate(()=>document.fonts.ready);
  await pg.screenshot({path:path.join(out,`${page}-${width}.png`),fullPage:true,animations:'disabled',caret:'hide'});
