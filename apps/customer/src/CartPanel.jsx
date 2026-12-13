@@ -1,4 +1,4 @@
-import { cartItemCount, cartBlockingItems, cartCheckoutable } from '@dusko/features/cart/cart-view.js';
+import { cartItemCount, cartBlockingItems, cartCheckoutable, cartLineKey } from '@dusko/features/cart/cart-view.js';
 import { customerBasketPricing } from './customer-basket-pricing.js';
 import { customerCartGroups } from './customer-cart-lines.js';
 import { dishNotePlaceholder } from './customer-dish-details.js';
@@ -12,7 +12,7 @@ const Trash = () => <svg viewBox="0 0 24 24" width="19" height="19" fill="none" 
 
 /** Note field saved on change and on blur (uncontrolled so typing never fights a refresh). */
 function NoteInput({ item, product, busy, onSave }) {
-  const save = event => onSave(item.productId, event.target.value.trim());
+  const save = event => onSave(item.productId, event.target.value.trim(), item.optionKey || '');
   return <input key={item.note || ''} data-note={item.productId} aria-label={`Ghi chú ${item.name}`} maxLength={500} defaultValue={item.note || ''} placeholder={dishNotePlaceholder(product || item)} disabled={busy} onBlur={save} onKeyDown={event => { if (event.key === 'Enter') save(event); }} />;
 }
 
@@ -31,10 +31,10 @@ export function CartLines({ entries, productById = () => null, busy = false, com
         </article>
       ))}
       {grouped.items.map(item => (
-        <article key={item.productId} className="cart-item">
-          <div className="guest-cart-item-heading"><Photo product={productById(item.productId) || item} api={api} /><strong>{item.name}</strong><button type="button" data-remove={item.productId} className="cart-remove guest-cart-delete" aria-label={`Bỏ ${item.name} khỏi giỏ`} title="Bỏ món khỏi giỏ" disabled={busy} onClick={() => onRemove?.(item.productId)}><Trash /></button></div>
+        <article key={cartLineKey(item)} className="cart-item" data-line={cartLineKey(item)}>
+          <div className="guest-cart-item-heading"><Photo product={productById(item.productId) || item} api={api} /><div className="guest-cart-name"><strong>{item.name}</strong>{item.optionLabel ? <small className="guest-cart-options">{item.optionLabel}</small> : null}</div><button type="button" data-remove={item.productId} className="cart-remove guest-cart-delete" aria-label={`Bỏ ${item.name} khỏi giỏ`} title="Bỏ món khỏi giỏ" disabled={busy} onClick={() => onRemove?.(item)}><Trash /></button></div>
           {item.canOrder ? null : <small className="guest-cart-availability">{item.availabilityReason || 'Món không còn sẵn sàng'}</small>}
-          <div className="guest-cart-item-controls"><div className="cart-stepper" role="group" aria-label={`Số lượng ${item.name}`}><button type="button" data-cart-minus={item.productId} aria-label={`Giảm ${item.name}`} disabled={busy} onClick={() => onMinus?.(item.productId)}>−</button><span aria-live="polite">{item.quantity}</span><button type="button" data-cart-plus={item.productId} aria-label={`Tăng ${item.name}`} disabled={busy} onClick={() => onPlus?.(item.productId)}>+</button></div><strong>{money(item.lineTotal)}</strong></div>
+          <div className="guest-cart-item-controls"><div className="cart-stepper" role="group" aria-label={`Số lượng ${item.name}`}><button type="button" data-cart-minus={item.productId} aria-label={`Giảm ${item.name}`} disabled={busy} onClick={() => onMinus?.(item)}>−</button><span aria-live="polite">{item.quantity}</span><button type="button" data-cart-plus={item.productId} aria-label={`Tăng ${item.name}`} disabled={busy} onClick={() => onPlus?.(item)}>+</button></div><strong>{money(item.lineTotal)}</strong></div>
           <NoteInput item={item} product={productById(item.productId)} busy={busy} onSave={onNote} />
         </article>
       ))}
@@ -51,9 +51,9 @@ export function CartPanel({ state, store, api }) {
   const busy = state.busy || state.cartPending > 0;
   const canSend = !state.cartIntent && cartCheckoutable(entries, { sessionOpen, busy });
   const actions = {
-    onPlus: id => store.changeQuantity(id, 1), onMinus: id => store.changeQuantity(id, -1),
-    onRemove: id => store.removeLine(id), onComboChange: (key, delta, price) => store.changeCombo(key, delta, price),
-    onNote: (id, note) => store.saveNote(id, note),
+    onPlus: item => store.changeQuantity(item.productId, 1, undefined, { optionKey: item.optionKey }), onMinus: item => store.changeQuantity(item.productId, -1, undefined, { optionKey: item.optionKey }),
+    onRemove: item => store.removeLine(item.productId, item.optionKey || ''), onComboChange: (key, delta, price) => store.changeCombo(key, delta, price),
+    onNote: (id, note, optionKey) => store.saveNote(id, note, optionKey),
   };
   return (
     <section className="cart" id="customer-cart">

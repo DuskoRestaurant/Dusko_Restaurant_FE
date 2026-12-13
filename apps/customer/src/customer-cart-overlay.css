@@ -39,6 +39,7 @@ body:has(.customer-layout) .cart .primary:disabled{background:var(--surface-sunk
   .customer-cart-dock-action { display: block; margin-left:auto; font-size:var(--fs-body); white-space: nowrap; }
   .customer-action-dock .restaurant-help { display: flex; align-items: center; }
   .customer-action-dock .restaurant-help .help-toggle { width: 48px; height: 48px; border-radius: var(--radius-control); box-shadow: none; }
-  .customer-action-dock .restaurant-help section { right: 0; bottom: 80px; width: min(380px,calc(100vw - 32px)); }
+  /* The chat button sits at the left end of the dock, so the panel opens from its left edge. */
+  .customer-action-dock .restaurant-help section { left: 0; right: auto; bottom: 80px; width: min(380px,calc(100vw - 32px)); }
   .customer-cart-feedback { left: 16px; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: none; }
 }

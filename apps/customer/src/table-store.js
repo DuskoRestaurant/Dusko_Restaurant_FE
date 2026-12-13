@@ -68,13 +68,14 @@ export function createTableStore({ token, request, toast, storage = localStorage
   }
 
   /** Change a basket line by a delta; the server applies deltas so two guests never overwrite each other. */
-  function changeQuantity(productId, delta, note) {
+  /** line: { options } (picks from the dish popup) or { optionKey } (an existing basket line). */
+  function changeQuantity(productId, delta, note, line = {}) {
     if (state.busy) return Promise.resolve(false);
     pending(1);
     set(s => ({ addingIds: [...s.addingIds, productId] }));
     quantityQueue = quantityQueue.then(async () => {
       try {
-        applyCart(await request(`/api/public/tables/${token}/cart/items`, { method: 'POST', body: JSON.stringify({ productId, quantity: delta, ...(note === undefined ? {} : { note }) }) }));
+        applyCart(await request(`/api/public/tables/${token}/cart/items`, { method: 'POST', body: JSON.stringify({ productId, quantity: delta, ...(note === undefined ? {} : { note }), ...(line.options ? { options: line.options } : line.optionKey ? { optionKey: line.optionKey } : {}) }) }));
         if (delta > 0) set({ added: { text: `Đã thêm ${productById(productId)?.name || 'món'} vào giỏ`, at: Date.now() } });
         return true;
       } catch (error) {
@@ -87,21 +88,22 @@ export function createTableStore({ token, request, toast, storage = localStorage
     });
     return quantityQueue;
   }
-  async function saveNote(productId, note) {
-    const item = cartItemsById(state.cart?.items).get(productId);
+  async function saveNote(productId, note, optionKey = '') {
+    const item = (state.cart?.items || []).find(line => line.productId === productId && (line.optionKey || '') === optionKey);
     if (!item || (item.note || '') === note) return;
     pending(1);
-    try { applyCart(await request(`/api/public/tables/${token}/cart/items/${productId}`, { method: 'PATCH', body: JSON.stringify({ quantity: item.quantity, note }) })); }
+    try { applyCart(await request(`/api/public/tables/${token}/cart/items/${productId}`, { method: 'PATCH', body: JSON.stringify({ quantity: item.quantity, note, ...(optionKey ? { optionKey } : {}) }) })); }
     catch (error) { toast.error('Không lưu được ghi chú', error.message); }
     finally { pending(-1); }
   }
-  async function removeLine(productId) {
-    const loose = customerCartGroups(state.cart?.items || [], customerBasketPricing(state.cart).valid).items.find(item => item.productId === productId);
+  async function removeLine(productId, optionKey = '') {
+    const loose = customerCartGroups(state.cart?.items || [], customerBasketPricing(state.cart).valid).items.find(item => item.productId === productId && (item.optionKey || '') === optionKey);
     if (!loose) return;
-    if ((cartItemsById(state.cart?.items).get(productId)?.quantity || 0) > loose.quantity) return changeQuantity(productId, -loose.quantity);
+    const whole = (state.cart?.items || []).find(item => item.productId === productId && (item.optionKey || '') === optionKey);
+    if ((whole?.quantity || 0) > loose.quantity) return changeQuantity(productId, -loose.quantity);
     pending(1);
     try {
-      applyCart(await request(`/api/public/tables/${token}/cart/items/${productId}`, { method: 'DELETE' }));
+      applyCart(await request(`/api/public/tables/${token}/cart/items/${productId}${optionKey ? `?optionKey=${encodeURIComponent(optionKey)}` : ''}`, { method: 'DELETE' }));
       toast.info('Đã bỏ món khỏi giỏ', 'Giỏ món của bàn đã được cập nhật.');
     } catch (error) { toast.error('Không bỏ được món', error.message); }
     finally { pending(-1); }

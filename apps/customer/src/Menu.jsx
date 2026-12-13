@@ -144,7 +144,7 @@ export function Menu({ state, store, api }) {
         )) : <p className="guest-menu-empty" role="status">Không tìm thấy món. Thử tên khác nhé.</p>}</div>
       </div>
       <p className="guest-menu-image-note">Ảnh món ăn mang tính minh họa · <a href="/menu-image-credits.html" target="_blank" rel="noopener">Nguồn ảnh</a></p>
-      <DishDialog detail={detail} api={api} canAdd={sessionOpen} add={(id, quantity, note) => store.changeQuantity(id, quantity, note)} onClosed={() => setDetail(null)} />
+      <DishDialog detail={detail} api={api} canAdd={sessionOpen} add={(id, quantity, note, options) => store.changeQuantity(id, quantity, note, options ? { options } : {})} onClosed={() => setDetail(null)} />
     </section>
   );
 }

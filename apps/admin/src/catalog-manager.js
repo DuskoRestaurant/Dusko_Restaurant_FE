@@ -1,7 +1,8 @@
 // Catalog search and filtering (the page itself is pages/CatalogPage.jsx).
 import {normalizePageSize} from '@dusko/ui/components/admin-components.js';
 export const catalogSearch=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().trim();
-export const catalogStatus=p=>!p.isActive?'inactive':p._count?.recipes===0?'recipe':p.canOrder===false?'stock':'ready';
+// draft (Bản nháp) and inactive (Ngừng bán) are the admin's choice; recipe and stock are what keeps a dish on sale from being ordered.
+export const catalogStatus=p=>p.status==='DRAFT'?'draft':!p.isActive?'inactive':p._count?.recipes===0?'recipe':p.canOrder===false?'stock':'ready';
 export function selectCatalog(products,{search='',category='all',status='all',page=1,pageSize=10}={}){
   pageSize=normalizePageSize(pageSize);
   const query=catalogSearch(search);

@@ -12,7 +12,7 @@ import {authenticatorLogin,reconfigureAuthenticator,clearTrustedDevice} from '@d
 import { createElement } from 'react';
 import {openReceipt} from '@dusko/features/receipt/receipt.jsx';
 import { showVnpayPayment } from '@dusko/features/service/vnpay-payment.jsx';
-import { passwordDialog } from '@dusko/features/auth/accounts.js';
+import { approvalPinDialog, passwordDialog } from '@dusko/features/auth/accounts.js';
 import '@dusko/features/auth/accounts.css';
 // Stylesheets used by the React combo page, imported here to keep the cascade order.
 import '@dusko/ui/components/confirm-dialog.js';
@@ -240,6 +240,8 @@ const loadPromotionOptions=async(branch=state.branch)=>{const [tiers,products,ca
 async function customerPageData(page,branch){
   if(page==='customers')return {customers:(await api(`/api/customers?branchId=${branch}`)).items||[]};
   if(page==='tiers')return {tiers:await api(`/api/customer-tiers?branchId=${branch}`)};
+  // 'new' and 'edit-<id>' open the promotion page, which loads its own data.
+  if(state.detailId&&(state.detailId==='new'||state.detailId.startsWith('edit-')))return {};
   if(state.detailId){try{return {promotion:await api(`/api/promotions/${encodeURIComponent(state.detailId)}?branchId=${branch}`)};}catch(error){return {promotionError:error.message};}}
   const q=new URLSearchParams({branchId:branch});const {search,type,isActive}=promotionFilter;
   if(search)q.set('search',search);if(type)q.set('type',type);if(isActive!=='')q.set('isActive',isActive);
@@ -368,16 +370,18 @@ async function exportRevenue() {
 function locations() { showPage('locations'); }
 function catalog() { showPage('catalog'); requestAnimationFrame(()=>window.scrollTo({top:catalogView().scrollY||0})); }
 
-function formModal(heading, fields, submit, {description='',submitLabel='Lưu'}={}) {
-  openFormDialog(heading, fields, submit, { description, submitLabel, onSaved: async () => { toast('Đã lưu thay đổi.'); if(state.page==='locations') {state.branches=await api('/api/catalog/branches'); shell();} await loadPage(); } });
+// A create popup's button repeats its title ("Thêm bàn"); an edit popup saves changes.
+const defaultSubmit=heading=>/^(Thêm|Tạo) /.test(heading)?heading:/^Sửa /.test(heading)?'Lưu thay đổi':'Lưu';
+function formModal(heading, fields, submit, {description='',submitLabel=defaultSubmit(heading),tone='primary'}={}) {
+  openFormDialog(heading, fields, submit, { description, submitLabel, tone, onSaved: async () => { toast('Đã lưu thay đổi.'); if(state.page==='locations') {state.branches=await api('/api/catalog/branches'); shell();} await loadPage(); } });
 }
 const f=(key,label,value='',more={})=>({key,label,value,...more});
 const textValue=(value,label)=>{const s=String(value||'').trim(); if(!s) throw new Error(`${label} không được để trống.`); return s;};
-const branchFields=b=>[...(b?[]:[f('code','Mã chi nhánh','',{required:true})]),f('name','Tên chi nhánh',b?.name,{required:true}),f('address','Địa chỉ',b?.address),f('phone','Điện thoại',b?.phone)];
+const branchFields=b=>[...(b?[]:[f('code','Mã chi nhánh','',{required:true})]),f('name','Tên chi nhánh',b?.name,{required:true}),f('address','Địa chỉ',b?.address,{wide:true}),f('phone','Điện thoại',b?.phone)];
 const tableFields=t=>[f('tableName','Tên bàn',t?.tableName,{required:true}),f('seatingCapacity','Sức chứa',t?.seatingCapacity||2,{type:'number',min:1,required:true}),...(t?[f('status','Trạng thái',t.status,{options:[{value:'EMPTY',label:'Trống'},{value:'SERVING',label:'Đang phục vụ'},{value:'RESERVED',label:'Đã đặt'}]})]:[])];
 const categoryFields=c=>[...(c?[]:[f('code','Mã nhóm','',{required:true})]),f('name','Tên nhóm',c?.name,{required:true})];
 const stationOptions=[['WOK_STATION','Bếp xào'],['STEAM_STATION','Bếp hấp'],['FRY_STATION','Bếp chiên'],['BAR_STATION','Quầy đồ uống'],['COLD_DISH','Món nguội']].map(([value,label])=>({value,label}));
-const productFields=p=>[...(p?[]:[f('code','Mã món','',{required:true})]),f('name','Tên món',p?.name,{required:true}),f('image','Chọn ảnh món (JPG, PNG, WebP; tối đa 5 MB)','',{type:'file',required:!p}),...(p?[]:[f('categoryId','Nhóm món',state.data.categories[0]?.id,{options:state.data.categories.map(c=>({value:c.id,label:c.name}))})]),f('sellingPrice','Giá bán',p?.sellingPrice??0,{type:'number',min:0,step:'any',required:true}),f('costPrice','Giá vốn tham khảo (tùy chọn)',p?.costPrice??'',{type:'number',min:0,step:'any'}),f('stationType','Trạm bếp',p?.stationType||stationOptions[0].value,{options:stationOptions}),f('prepTimeMinutes','Thời gian chế biến (phút)',p?.prepTimeMinutes||10,{type:'number',min:1,required:true}),f('requiresPreparation','Bếp chế biến món này (bỏ chọn với nước đóng chai, tráng miệng phục vụ ngay)',p?.requiresPreparation??true,{type:'checkbox'})];
+const productFields=p=>[...(p?[]:[f('code','Mã món','',{required:true})]),f('name','Tên món',p?.name,{required:true}),f('image','Ảnh món','',{type:'file',required:!p}),...(p?[]:[f('categoryId','Nhóm món',state.data.categories[0]?.id,{options:state.data.categories.map(c=>({value:c.id,label:c.name}))})]),f('sellingPrice','Giá bán',p?.sellingPrice??0,{type:'number',min:0,step:'any',required:true}),f('costPrice','Giá vốn tham khảo',p?.costPrice??'',{type:'number',min:0,step:'any'}),f('stationType','Trạm bếp',p?.stationType||stationOptions[0].value,{options:stationOptions}),f('prepTimeMinutes','Thời gian chế biến (phút)',p?.prepTimeMinutes||10,{type:'number',min:1,required:true}),f('requiresPreparation','Cần bếp chế biến',p?.requiresPreparation??true,{type:'checkbox'})];
 const ingredientFields=i=>[...(i?[]:[f('code','Mã nguyên liệu','',{required:true})]),f('name','Tên nguyên liệu',i?.name,{required:true}),f('unit','Đơn vị tính',i?.unit||'kg',{required:true}),f('minStock','Nhắc bổ sung khi còn dưới',i?.minStock??0,{type:'number',min:0,step:'any',required:true}),f('safetyStock','Mức dự phòng',i?.safetyStock??0,{type:'number',min:0,step:'any',required:true}),f('shelfLifeDays','Hạn dùng bảo quản (ngày)',i?.shelfLifeDays??0,{type:'number',min:0,required:true})];
 
 async function openRecipe(product) {
@@ -400,7 +404,7 @@ async function onClick(ev) {
     if(count){
       const choices=state.data.categories.filter(c=>c.id!==item.id);
       if(!choices.length){toast('Tạo thêm một nhóm món để chuyển các món hiện có trước khi xóa nhóm này.','warning','Chưa thể xóa nhóm món');return;}
-      formModal(`Xóa nhóm “${item.name}”`,[f('targetCategoryId','Chuyển toàn bộ món sang nhóm','',{options:[{value:'',label:'Chọn nhóm nhận món'},...choices.map(c=>({value:c.id,label:c.name}))]})],async v=>api(`/api/catalog/categories/${item.id}`,{method:'DELETE',body:{targetCategoryId:numberField(v.targetCategoryId,'Nhóm nhận món',1)}}),{description:`Nhóm có ${count} món, gồm cả món đã ngừng bán. Các món sẽ được chuyển sang nhóm bạn chọn. Nhóm cũ sẽ ẩn khỏi danh mục; lịch sử đơn và hóa đơn vẫn được giữ.`,submitLabel:'Chuyển món và xóa nhóm'});
+      formModal(`Xóa nhóm “${item.name}”`,[f('targetCategoryId','Chuyển toàn bộ món sang nhóm','',{options:[{value:'',label:'Chọn nhóm nhận món'},...choices.map(c=>({value:c.id,label:c.name}))]})],async v=>api(`/api/catalog/categories/${item.id}`,{method:'DELETE',body:{targetCategoryId:numberField(v.targetCategoryId,'Nhóm nhận món',1)}}),{description:`Nhóm có ${count} món, gồm cả món đã ngừng bán. Các món sẽ được chuyển sang nhóm bạn chọn. Nhóm cũ sẽ ẩn khỏi danh mục; lịch sử đơn và hóa đơn vẫn được giữ.`,submitLabel:'Chuyển món và xóa nhóm',tone:'danger'});
     }else if(await confirmDialog({title:`Xóa nhóm “${item.name}”?`,message:'Nhóm không có món. Nhóm sẽ ẩn khỏi danh mục; các tham chiếu lịch sử vẫn được giữ.',details:[['Nhóm món',item.name],...(item.code?[['Mã nhóm',item.code]]:[]),['Số món trong nhóm','0']],confirmLabel:'Xóa nhóm',danger:true})){
       const result=await perform(()=>api(`/api/catalog/categories/${item.id}`,{method:'DELETE',body:{}}),'Đã xóa nhóm món.');if(result)await loadPage();
     }
@@ -417,6 +421,15 @@ async function onClick(ev) {
   if(action==='kitchen-fullscreen') { const root=document.querySelector('.main'); if(!document.fullscreenElement) await root?.requestFullscreen?.(); else await document.exitFullscreen?.(); return; }
   if(action==='qr-view') { const result=await perform(()=>api(`/api/catalog/branches/${state.branch}/tables/${id}/qr`)); if(result) showQrPreview(result); return; }
   if(action==='qr-create'||action==='qr-reissue') { if(!access(['ADMIN','MANAGER'])) return; if(action==='qr-reissue'&&!await confirmDialog({title:'Cấp mã QR mới?',message:'Mã QR đang in sẽ hết hiệu lực ngay sau khi cấp mã mới. Hãy in và thay mã tại bàn.',details:qrDetails(id),confirmLabel:'Cấp mã mới',danger:true})) return; const result=await perform(()=>api(`/api/catalog/branches/${state.branch}/tables/${id}/qr${action==='qr-reissue'?'/reissue':''}`,{method:'POST'}),action==='qr-reissue'?'Đã cấp lại QR.':'Đã tạo mã QR cố định.'); if(result){showQrPreview(result);loadPage();} return; }
+  // "Ngừng dùng" / "Dùng lại" for tables, branches and ingredients: the record stays for history.
+  if(action==='table-toggle'||action==='branch-toggle'||action==='ingredient-toggle') {
+    const kind={'table-toggle':['tables','tableName','bàn',`/api/catalog/branches/${state.branch}/tables/${id}`,['ADMIN','MANAGER'],'Bàn biến khỏi sơ đồ bàn của nhân viên và không mở phục vụ được. Lịch sử đơn vẫn được giữ.'],'branch-toggle':['branches','name','chi nhánh',`/api/catalog/branches/${id}`,['ADMIN'],'Chi nhánh biến khỏi danh sách chọn chi nhánh của nhân viên. Dữ liệu cũ vẫn được giữ.'],'ingredient-toggle':['ingredients','name','nguyên liệu',`/api/inventory/ingredients/${id}/details`,['ADMIN'],'Nguyên liệu không còn chọn được trong định lượng món. Lịch sử kho vẫn được giữ.']}[action];
+    if(!access(kind[4]))return; const item=(state.data[kind[0]]||[]).find(x=>x.id===Number(id)); if(!item)return;
+    const stop=item.isActive!==false, name=item[kind[1]];
+    if(!await confirmDialog({title:`${stop?'Ngừng dùng':'Dùng lại'} ${kind[2]} “${name}”?`,message:stop?kind[5]:`${name} sẽ dùng lại được ngay.`,confirmLabel:stop?'Ngừng dùng':'Dùng lại',tone:stop?'warning':'primary'}))return;
+    const result=await perform(()=>api(kind[3],{method:'PATCH',body:{isActive:!stop}}),stop?`Đã ngừng dùng ${kind[2]}.`:`Đã dùng lại ${kind[2]}.`);
+    if(result){ if(action==='branch-toggle'){state.branches=await api('/api/catalog/branches');shell();} await loadPage(); } return;
+  }
   if(action==='qr-revoke') { if(!access(['ADMIN','MANAGER'])||!await confirmDialog({title:'Khóa mã QR?',message:'Khách sẽ không thể mở thực đơn từ mã QR hiện tại. Bạn có thể cấp mã mới sau đó.',details:qrDetails(id),confirmLabel:'Khóa QR',danger:true})) return; const result=await perform(()=>api(`/api/catalog/branches/${state.branch}/tables/${id}/qr`,{method:'DELETE'}),'Đã khóa QR.'); if(result) loadPage(); return; }
   if(action==='goto-backups' && canAdminister(state.user)) return goTo('backups');
   if(action==='goto-orders') return goTo('orders');
@@ -463,8 +476,9 @@ if(action==='receive-stock'||action==='adjust-stock') {
     if(result)ai.baskets=result;if(state.page==='forecast'&&state.branch===branch&&state.aiAnalysis===ai)forecast();return;
   }
   if(action==='run-forecast') {captureAiInputs();const day=document.querySelector('#forecast-date').value,branch=state.branch,token=state.token,scope=document.querySelector('#forecast-scope').value;if(!day)return toast('Chọn ngày hợp lệ.','warning');state.date=day;const result=await perform(()=>api('/api/forecast/daily',{method:'POST',body:{targetDate:day,branchId:branch,dataScope:scope}}),scope==='DEMO'?'Đã tạo bản xem thử mô phỏng.':'Đã ước tính nhu cầu từ hóa đơn thật.');if(result&&state.branch===branch&&state.token===token&&state.page==='forecast'&&(state.forecastScope||'REAL')===scope){state.data.forecast=result;state.forecastResultDate=day;state.forecastResultBranch=branch;state.forecastResultScope=scope;forecast();}return;}
-  if(action==='login') { const username=document.querySelector('#username').value.trim(), password=document.querySelector('#password').value; if(!username||!password) return toast('Nhập tài khoản và mật khẩu.','warning'); const result=await perform(()=>authenticatorLogin(api,username,password)); if(result){ state.token=result.token;state.user=result.user; try { const profile=await api('/api/auth/profile'); state.user={...state.user,...profile}; } catch {} state.branch=state.user.branchId || state.branches.find(b=>b.id===state.branch)?.id || state.branches[0]?.id || 1;localStorage.setItem('dusko_branch',state.branch);sessionStorage.setItem('dusko_token',result.token);sessionStorage.setItem('dusko_user',JSON.stringify(state.user)); document.querySelector('.modal-wrap')?.close(); shell(); loadPage();} return; }
+  if(action==='login') { const username=document.querySelector('#username').value.trim(), password=document.querySelector('#password').value; if(!username||!password) return toast('Nhập tài khoản và mật khẩu.','warning'); const result=await perform(()=>authenticatorLogin(api,username,password)); if(result){ state.token=result.token;state.user=result.user; try { const profile=await api('/api/auth/profile'); state.user={...state.user,...profile}; } catch {} state.branch=state.user.branchId || state.branches.find(b=>b.id===state.branch)?.id || state.branches[0]?.id || 1;localStorage.setItem('dusko_branch',state.branch);sessionStorage.setItem('dusko_token',result.token);sessionStorage.setItem('dusko_user',JSON.stringify(state.user)); document.querySelector('dialog.admin-dialog')?.close(); shell(); loadPage();} return; }
   if(action==='mfa-settings')return reconfigureAuthenticator(api,()=>{signOut();toast('Hãy đăng nhập lại bằng mã mới.',false,'Đã đổi Authenticator');});
+  if(action==='approval-pin') return approvalPinDialog(api,()=>toast('Đã lưu mã PIN duyệt.'));
   if(action==='password') return passwordDialog(api,()=>{signOut();toast('Vui lòng đăng nhập lại bằng mật khẩu mới.',false,'Đã đổi mật khẩu');});
   if(action==='logout') signOut();
 }

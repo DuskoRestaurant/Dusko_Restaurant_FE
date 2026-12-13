@@ -84,7 +84,7 @@ function AccountMenu({ engine }) {
   return (
     <details className="account-menu user-chip">
       <summary aria-label="Tài khoản"><span className="avatar" aria-hidden="true">{initials(user.fullName)}</span><span className="user-chip-text"><strong>{user.fullName}</strong><small>{role}</small></span></summary>
-      <div><strong>{user.fullName}</strong><small>{role}</small>{engine.canAdminister() ? button('Authenticator', 'mfa-settings') : null}{button('Đổi mật khẩu', 'password')}{button('Đăng xuất', 'logout')}</div>
+      <div><strong>{user.fullName}</strong><small>{role}</small>{engine.canAdminister() ? button('Authenticator', 'mfa-settings') : null}{['ADMIN', 'MANAGER'].some(role => user.role === role || user.roles?.includes(role)) ? button('Mã PIN duyệt', 'approval-pin') : null}{button('Đổi mật khẩu', 'password')}{button('Đăng xuất', 'logout')}</div>
     </details>
   );
 }

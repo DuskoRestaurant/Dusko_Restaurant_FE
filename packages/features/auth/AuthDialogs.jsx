@@ -3,6 +3,7 @@
 import './mfa-login.css';
 import { useEffect, useRef, useState } from 'react';
 import { ModalDialog } from '@dusko/ui/react/dialog.jsx';
+import { DialogFrame, Field } from '@dusko/ui/react/DialogFrame.jsx';
 
 const close = ref => ref.current?.close();
 
@@ -11,24 +12,47 @@ export function PasswordDialog({ api, signedOut, onClose }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event) {
-    event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
     if (data.newPassword !== data.repeatPassword) { setStatus('Hai mật khẩu mới chưa khớp.'); return; }
-    setBusy(true);
+    setBusy(true); setStatus('');
     try { await api('/api/auth/password', { method: 'POST', body: { currentPassword: data.currentPassword, newPassword: data.newPassword } }); close(ref); signedOut(); }
     catch (error) { setStatus(error.message); }
     finally { setBusy(false); }
   }
   return (
-    <ModalDialog dialogRef={ref} className="account-dialog" onClose={onClose}>
-      <form onSubmit={submit}><h2>Đổi mật khẩu</h2><p>Sau khi đổi, bạn cần đăng nhập lại trên các thiết bị.</p>
-        <label>Mật khẩu hiện tại<input type="password" name="currentPassword" autoComplete="current-password" required /></label>
-        <label>Mật khẩu mới<input type="password" name="newPassword" autoComplete="new-password" minLength={10} required /></label><small>Ít nhất 10 ký tự, có chữ và số.</small>
-        <label>Nhập lại mật khẩu mới<input type="password" name="repeatPassword" autoComplete="new-password" required /></label>
-        <p role="status">{status}</p>
-        <div className="account-actions"><button className="btn secondary close" type="button" onClick={() => close(ref)}>Đóng</button><button className="btn primary" type="submit" disabled={busy}>Đổi mật khẩu</button></div>
-      </form>
-    </ModalDialog>
+    <DialogFrame dialogRef={ref} className="password-dialog" title="Đổi mật khẩu" size="sm" onClose={onClose} onSubmit={submit}
+      message="Sau khi đổi, bạn cần đăng nhập lại trên các thiết bị." submitLabel="Đổi mật khẩu" pending={busy} error={status} focus="input[name=currentPassword]">
+      <div className="ui-form-stack">
+        <Field label="Mật khẩu hiện tại" required><input type="password" name="currentPassword" autoComplete="current-password" required /></Field>
+        <Field label="Mật khẩu mới" required><input type="password" name="newPassword" autoComplete="new-password" minLength={10} required placeholder="Ít nhất 10 ký tự, có chữ và số" /></Field>
+        <Field label="Nhập lại mật khẩu mới" required><input type="password" name="repeatPassword" autoComplete="new-password" required /></Field>
+      </div>
+    </DialogFrame>
+  );
+}
+
+/** A manager's short PIN, typed on a staff device to approve one action there. */
+export function ApprovalPinDialog({ api, onClose, onSaved }) {
+  const ref = useRef(null);
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(event) {
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+    if (data.pin !== data.repeatPin) { setStatus('Hai mã PIN chưa khớp.'); return; }
+    setBusy(true); setStatus('');
+    try { await api('/api/auth/approval-pin', { method: 'POST', body: { currentPassword: data.currentPassword, pin: data.pin } }); close(ref); onSaved?.(); }
+    catch (error) { setStatus(error.message); }
+    finally { setBusy(false); }
+  }
+  return (
+    <DialogFrame dialogRef={ref} className="approval-pin-dialog" title="Mã PIN duyệt" size="sm" onClose={onClose} onSubmit={submit}
+      submitLabel="Lưu mã PIN" pending={busy} error={status} focus="input[name=currentPassword]">
+      <div className="ui-form-stack">
+        <Field label="Mật khẩu hiện tại" required><input type="password" name="currentPassword" autoComplete="current-password" required /></Field>
+        <Field label="Mã PIN mới" required><input type="password" name="pin" inputMode="numeric" autoComplete="off" pattern="[0-9]{4,6}" minLength={4} maxLength={6} required placeholder="4–6 chữ số" /></Field>
+        <Field label="Nhập lại mã PIN" required><input type="password" name="repeatPin" inputMode="numeric" autoComplete="off" maxLength={6} required /></Field>
+      </div>
+    </DialogFrame>
   );
 }
 

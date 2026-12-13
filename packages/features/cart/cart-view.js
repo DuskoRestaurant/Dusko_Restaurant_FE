@@ -13,13 +13,23 @@
  * basket is exposed in the same shape.
  */
 export function cartLineMap(items) {
-  return new Map((items || []).map(item => [item.productId, item.quantity]));
+  const lines = new Map();
+  for (const item of items || []) lines.set(item.productId, (lines.get(item.productId) || 0) + item.quantity);
+  return lines;
 }
 
-/** The full basket lines keyed by product id. */
+/**
+ * The basket lines keyed by product id. A dish with options may sit on several lines (one per set of
+ * choices); the entry then carries the first line with the quantities of all of them added up.
+ */
 export function cartItemsById(items) {
-  return new Map((items || []).map(item => [item.productId, item]));
+  const lines = new Map();
+  for (const item of items || []) { const seen = lines.get(item.productId); lines.set(item.productId, seen ? { ...seen, quantity: seen.quantity + item.quantity } : item); }
+  return lines;
 }
+
+/** Stable key of one basket line: the dish and the options picked for it. */
+export const cartLineKey = item => `${item.productId}|${item.optionKey || ''}`;
 
 export function cartSubtotal(items) {
   return (items || []).reduce((sum, item) => sum + item.sellingPrice * item.quantity, 0);
@@ -64,6 +74,7 @@ export function cartOrderSnapshot(items) {
     quantity: item.quantity,
     price: item.sellingPrice,
     ...(item.note ? { note: item.note } : {}),
+    ...(item.optionKey ? { optionKey: item.optionKey } : {}),
   }));
 }
 

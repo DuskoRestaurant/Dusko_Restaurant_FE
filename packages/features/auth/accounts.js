@@ -5,8 +5,12 @@ import '@dusko/ui/components/module-kit.js';
 import './mfa-login.js';
 import { createElement } from 'react';
 import { openDialog } from '@dusko/ui/react/dialog.jsx';
-import { PasswordDialog } from './AuthDialogs.jsx';
+import { ApprovalPinDialog, PasswordDialog } from './AuthDialogs.jsx';
 import '@dusko/ui/components/confirm-dialog.js';
+
+export function approvalPinDialog(api, onSaved) {
+  openDialog(dispose => createElement(ApprovalPinDialog, { api, onSaved, onClose: dispose }));
+}
 
 export function passwordDialog(api, signedOut) {
   openDialog(dispose => createElement(PasswordDialog, { api, signedOut, onClose: dispose }));
