@@ -1,4 +1,5 @@
-// Thêm / sửa món: one page in four steps (StepPage) — dish details, recipe for one portion, options, review.
+// Thêm / sửa món: one page in five steps (StepPage) — dish details, recipe for one portion, cooking steps,
+// options, review. Cooking steps are optional; each may point at recipe ingredients so the kitchen sees batch amounts.
 // "Lưu nháp" needs only the name and keeps the dish off every menu; "Lưu và áp dụng" checks every required
 // field and at least one recipe row, then asks for confirmation. Editing a dish already on the menu saves
 // with "Lưu thay đổi" (also confirmed) and never turns it back into a draft.
@@ -13,14 +14,16 @@ import './dish-page.css';
 
 export const STATIONS = [['WOK_STATION', 'Bếp xào'], ['STEAM_STATION', 'Bếp hấp'], ['FRY_STATION', 'Bếp chiên'], ['BAR_STATION', 'Quầy pha chế'], ['COLD_DISH', 'Món nguội']];
 export const DISH_STATUS = { DRAFT: ['Bản nháp', 'neutral'], ACTIVE: ['Đang bán', 'success'], INACTIVE: ['Ngừng bán', 'warning'] };
-const STEPS = [{ key: 'info', label: 'Thông tin món' }, { key: 'recipe', label: 'Định lượng' }, { key: 'options', label: 'Tùy chọn' }, { key: 'review', label: 'Xem lại' }];
+const STEPS = [{ key: 'info', label: 'Thông tin món' }, { key: 'recipe', label: 'Định lượng' }, { key: 'cooking', label: 'Cách nấu' }, { key: 'options', label: 'Tùy chọn' }, { key: 'review', label: 'Xem lại' }];
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const amount = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 });
 let rowKey = 0;
+const cookingRow = row => ({ key: ++rowKey, text: row?.text || '', minutes: row?.minutes == null ? '' : String(row.minutes), note: row?.note || '', ingredientIds: (row?.ingredientIds || []).map(String) });
+const filledStep = row => row.text.trim() || row.minutes !== '' || row.note.trim() || row.ingredientIds.length;
 const recipeRow = row => ({ key: ++rowKey, ingredientId: String(row?.ingredientId || ''), quantity: row ? String(row.quantity) : '', waste: row ? String(Number((row.wasteRate * 100).toFixed(4))) : '0' });
 
 export function emptyDish(categories) {
-  return { code: '', name: '', categoryId: String(categories[0]?.id || ''), sellingPrice: '', costPrice: '', stationType: 'WOK_STATION', prepTimeMinutes: '10', requiresPreparation: true, imageUrl: '', recipe: [recipeRow(null)], optionGroupIds: [] };
+  return { code: '', name: '', categoryId: String(categories[0]?.id || ''), sellingPrice: '', costPrice: '', stationType: 'WOK_STATION', prepTimeMinutes: '10', requiresPreparation: true, imageUrl: '', recipe: [recipeRow(null)], cookingSteps: [cookingRow(null)], optionGroupIds: [] };
 }
 export function dishForm(product) {
   return {
@@ -28,6 +31,7 @@ export function dishForm(product) {
     sellingPrice: product.sellingPrice ? String(product.sellingPrice) : '', costPrice: product.costPrice == null ? '' : String(product.costPrice),
     stationType: product.stationType || 'WOK_STATION', prepTimeMinutes: String(product.prepTimeMinutes || 10), requiresPreparation: product.requiresPreparation !== false,
     imageUrl: product.imageUrl || '', recipe: product.recipes?.length ? product.recipes.map(recipeRow) : [recipeRow(null)], optionGroupIds: product.optionGroupIds || [],
+    cookingSteps: Array.isArray(product.cookingSteps) && product.cookingSteps.length ? product.cookingSteps.map(cookingRow) : [cookingRow(null)],
   };
 }
 
@@ -55,6 +59,12 @@ export function stepErrors(step, form, file) {
     const ids = rows.map(row => row.ingredientId).filter(Boolean);
     if (new Set(ids).size !== ids.length) errors.recipe = 'Mỗi nguyên liệu chỉ thêm một lần';
   }
+  if (step === 2) {
+    form.cookingSteps.filter(filledStep).forEach(row => {
+      if (!row.text.trim()) errors[`step-${row.key}`] = 'Nhập việc cần làm';
+      else if (row.minutes !== '' && !(Number(row.minutes) > 0 && Number(row.minutes) <= 240)) errors[`step-${row.key}`] = 'Thời gian từ 0 đến 240 phút';
+    });
+  }
   return errors;
 }
 
@@ -68,6 +78,11 @@ export function dishBody(form, status) {
     recipe: rows.map(row => ({ ingredientId: Number(row.ingredientId), quantity: Number(row.quantity), wasteRate: Number(row.waste || 0) / 100 })),
     optionGroupIds: form.optionGroupIds,
   };
+  const inRecipe = new Set(rows.map(row => row.ingredientId));
+  body.cookingSteps = form.cookingSteps.filter(row => row.text.trim()).map(row => ({
+    text: row.text.trim(), minutes: row.minutes === '' ? null : Number(row.minutes), note: row.note.trim() || null,
+    ingredientIds: row.ingredientIds.filter(id => inRecipe.has(id)).map(Number),
+  }));
   if (status) body.status = status;
   return body;
 }
@@ -118,6 +133,45 @@ function RecipeStep({ form, set, errors, ingredients }) {
   );
 }
 
+function CookingStep({ form, set, errors, ingredients }) {
+  const change = (key, patch) => set({ cookingSteps: form.cookingSteps.map(row => row.key === key ? { ...row, ...patch } : row) });
+  const move = (index, by) => { const rows = [...form.cookingSteps]; [rows[index], rows[index + by]] = [rows[index + by], rows[index]]; set({ cookingSteps: rows }); };
+  const recipe = form.recipe.filter(row => row.ingredientId && Number(row.quantity) > 0).map(row => ({ ...row, ingredient: ingredients.find(i => String(i.id) === row.ingredientId) })).filter(row => row.ingredient);
+  const last = form.cookingSteps.length - 1;
+  return (
+    <StepSection title="Các bước nấu cho 1 suất" action={<button type="button" className="ui-step-page__button ui-step-page__button--secondary dish-add-row" data-cooking-add="" onClick={() => set({ cookingSteps: [...form.cookingSteps, cookingRow(null)] })}>+ Thêm bước</button>}>
+      <ol className="dish-steps">{form.cookingSteps.map((row, index) => {
+        const error = errors[`step-${row.key}`];
+        return (
+          <li className="dish-step" key={row.key} data-cooking-row="">
+            <span className="dish-step__number" aria-hidden="true">{index + 1}</span>
+            <div className="dish-step__body">
+              <div className="dish-step__main">
+                <Field label="Việc cần làm"><input maxLength={300} placeholder="Xào bò lửa lớn" value={row.text} aria-invalid={error && !row.text.trim() ? true : undefined} onChange={event => change(row.key, { text: event.target.value })} /></Field>
+                <Field label="Phút"><input type="number" inputMode="decimal" min="0" max="240" step="any" placeholder="—" value={row.minutes} aria-invalid={error && row.text.trim() ? true : undefined} onChange={event => change(row.key, { minutes: event.target.value })} /></Field>
+              </div>
+              {recipe.length ? (
+                <div className="dish-step__ingredients" role="group" aria-label={`Nguyên liệu dùng ở bước ${index + 1}`}>{recipe.map(item => {
+                  const on = row.ingredientIds.includes(item.ingredientId);
+                  return <button type="button" key={item.ingredientId} className={`dish-step__chip${on ? ' is-on' : ''}`} aria-pressed={on}
+                    onClick={() => change(row.key, { ingredientIds: on ? row.ingredientIds.filter(id => id !== item.ingredientId) : [...row.ingredientIds, item.ingredientId] })}>{`${item.ingredient.name} ${amount.format(Number(item.quantity))} ${item.ingredient.unit}`}</button>;
+                })}</div>
+              ) : null}
+              <Field label="Lưu ý"><input maxLength={300} placeholder="Không đảo quá tay" value={row.note} onChange={event => change(row.key, { note: event.target.value })} /></Field>
+              {error ? <p className="ui-field__error">{error}</p> : null}
+            </div>
+            <div className="dish-step__tools">
+              <button type="button" aria-label="Lên trên" title="Lên trên" disabled={index === 0} onClick={() => move(index, -1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
+              <button type="button" aria-label="Xuống dưới" title="Xuống dưới" disabled={index === last} onClick={() => move(index, 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg></button>
+              <button type="button" aria-label="Xóa bước" title="Xóa" disabled={form.cookingSteps.length === 1} onClick={() => set({ cookingSteps: form.cookingSteps.filter(item => item.key !== row.key) })}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg></button>
+            </div>
+          </li>
+        );
+      })}</ol>
+    </StepSection>
+  );
+}
+
 function OptionsStep({ form, set, groups, onCreate }) {
   const chosen = form.optionGroupIds;
   const toggle = id => set({ optionGroupIds: chosen.includes(id) ? chosen.filter(item => item !== id) : [...chosen, id] });
@@ -140,6 +194,7 @@ function OptionsStep({ form, set, groups, onCreate }) {
 function ReviewStep({ form, file, categories, ingredients, groups, goStep }) {
   const category = categories.find(c => String(c.id) === form.categoryId)?.name || '—';
   const rows = form.recipe.filter(row => row.ingredientId && Number(row.quantity) > 0);
+  const steps = form.cookingSteps.filter(row => row.text.trim());
   const picked = form.optionGroupIds.map(id => groups.find(g => g.id === id)).filter(Boolean);
   const Section = ({ title, step, children }) => <section className="dish-review__section"><div className="ui-step-section__head"><h2>{title}</h2><button type="button" className="dish-review__edit" onClick={() => goStep(step)}>Sửa</button></div>{children}</section>;
   return (
@@ -153,7 +208,10 @@ function ReviewStep({ form, file, categories, ingredients, groups, goStep }) {
         const ingredient = ingredients.find(i => String(i.id) === row.ingredientId);
         return <li key={row.key}><span>{ingredient?.name || '—'}</span><b>{`${amount.format(Number(row.quantity))} ${ingredient?.unit || ''}${Number(row.waste) ? ` · hao hụt ${row.waste}%` : ''}`}</b></li>;
       })}</ul> : <p className="dish-empty">Chưa có nguyên liệu.</p>}</Section>
-      <Section title="Tùy chọn" step={2}>{picked.length ? <ul className="dish-review__list">{picked.map(group => <li key={group.id}><span>{group.name}</span><b>{group.choices.map(c => c.name).join(' · ')}</b></li>)}</ul> : <p className="dish-empty">Không có tùy chọn.</p>}</Section>
+      <Section title={`Cách nấu · ${steps.length} bước`} step={2}>{steps.length ? <ol className="dish-review__list dish-review__steps">{steps.map((row, index) => (
+        <li key={row.key}><span>{`${index + 1}. ${row.text}`}{row.note ? <small>{row.note}</small> : null}</span><b>{row.minutes !== '' ? `${row.minutes} phút` : ''}</b></li>
+      ))}</ol> : <p className="dish-empty">Chưa có cách nấu.</p>}</Section>
+      <Section title="Tùy chọn" step={3}>{picked.length ? <ul className="dish-review__list">{picked.map(group => <li key={group.id}><span>{group.name}</span><b>{group.choices.map(c => c.name).join(' · ')}</b></li>)}</ul> : <p className="dish-empty">Không có tùy chọn.</p>}</Section>
     </div>
   );
 }
@@ -212,7 +270,7 @@ export function DishPage({ engine, id }) {
     const target = step + 1; setReached(current => Math.max(current, target)); goStep(target);
   }
   async function finish() {
-    for (const index of [0, 1]) {
+    for (const index of [0, 1, 2]) {
       const found = stepErrors(index, form, file);
       if (Object.keys(found).length) { setErrors(found); setStep(index); setError('Còn thiếu thông tin bắt buộc.'); return; }
     }
@@ -222,7 +280,7 @@ export function DishPage({ engine, id }) {
     const accepted = await confirmDialog({
       title: publishing ? 'Áp dụng món lên thực đơn?' : 'Lưu thay đổi món?',
       message: publishing ? 'Món sẽ hiện ngay trên thực đơn khách và app nhân viên.' : status === 'ACTIVE' ? 'Thay đổi áp dụng ngay cho các lượt gọi món mới.' : 'Món đang ngừng bán; thay đổi được lưu, món chưa hiện trên thực đơn.',
-      details: [['Món', form.name], ['Giá bán', money(Number(form.sellingPrice))], ['Nguyên liệu', `${rows} nguyên liệu`], ['Tùy chọn', options.join(', ') || 'Không có']],
+      details: [['Món', form.name], ['Giá bán', money(Number(form.sellingPrice))], ['Nguyên liệu', `${rows} nguyên liệu`], ['Cách nấu', `${form.cookingSteps.filter(row => row.text.trim()).length} bước`], ['Tùy chọn', options.join(', ') || 'Không có']],
       confirmLabel: publishing ? 'Áp dụng' : 'Lưu thay đổi',
     });
     if (!accepted) return;
@@ -245,8 +303,9 @@ export function DishPage({ engine, id }) {
       finishLabel={draft ? 'Lưu và áp dụng' : 'Lưu thay đổi'} busy={busy} error={error} dirty={dirty}>
       {step === 0 ? <InfoStep form={form} set={set} errors={errors} categories={categories} file={file} setFile={value => { setFile(value); setDirty(true); }} /> : null}
       {step === 1 ? <RecipeStep form={form} set={set} errors={errors} ingredients={lists.ingredients} /> : null}
-      {step === 2 ? <OptionsStep form={form} set={set} groups={lists.groups} onCreate={createGroup} /> : null}
-      {step === 3 ? <ReviewStep form={form} file={file} categories={categories} ingredients={lists.ingredients} groups={lists.groups} goStep={goStep} /> : null}
+      {step === 2 ? <CookingStep form={form} set={set} errors={errors} ingredients={lists.ingredients} /> : null}
+      {step === 3 ? <OptionsStep form={form} set={set} groups={lists.groups} onCreate={createGroup} /> : null}
+      {step === 4 ? <ReviewStep form={form} file={file} categories={categories} ingredients={lists.ingredients} groups={lists.groups} goStep={goStep} /> : null}
     </StepPage>
   );
 }
