@@ -3,7 +3,7 @@
    Sao lưu dữ liệu tabs are the reference), filter chips and the search field.
    Colours come only from tokens.css. */
 
-/* One status palette for every badge, chip dot and status border. */
+/* One status palette for every badge, chip and status border. */
 .ui-tone--neutral { --tone-ink: var(--muted); --tone-soft: var(--surface-sunken); --tone-line: var(--line-strong); }
 .ui-tone--primary { --tone-ink: var(--primary-ink); --tone-soft: var(--primary-soft); --tone-line: var(--primary); }
 .ui-tone--info { --tone-ink: var(--tint-blue-ink); --tone-soft: var(--tint-blue); --tone-line: var(--tint-blue-ink); }
@@ -22,11 +22,16 @@
 .ui-tabs > button:is([aria-current], [aria-selected="true"]) { border-bottom-color: var(--primary); color: var(--primary-ink); background: transparent; }
 .ui-tabs > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 
-/* Filter chips: one tap filters, the dot carries the status colour. */
-.ui-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; }
-.ui-chips > button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-height); padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: var(--control-font); font-weight: 500; white-space: nowrap; cursor: pointer; }
-.ui-chips > button:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface); }
-.ui-chips > button[aria-pressed="true"] { border-color: var(--tone-line, var(--primary)); background: var(--tone-soft, var(--primary-soft)); color: var(--tone-ink, var(--primary-ink)); font-weight: 600; }
+/* Filter chips (kitchen stations, service and cashier tables, menu tags): one look everywhere.
+   A status chip is filled with its soft tone colour; the chosen chip is filled solid. No dots,
+   no dark outline on hover or press: hover only deepens the fill. The doubled class wins over
+   page rules such as ".service-workspace button". */
+.ui-chips { --chip-height: 46px; display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; }
+.ui-chips.ui-chips > button { display: inline-flex; align-items: center; gap: var(--space-2); min-height: max(var(--chip-height), var(--control-height)); padding: 0 var(--space-4); border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-body); font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer; }
+.ui-chips.ui-chips > button[class*="ui-tone--"] { border-color: color-mix(in srgb, var(--tone-line) 35%, transparent); background: var(--tone-soft); color: var(--tone-ink); }
+.ui-chips.ui-chips > button[aria-pressed="true"] { border-color: var(--tone-ink, var(--primary)); background: var(--tone-ink, var(--primary)); color: var(--on-primary); }
+.ui-chips > button b { font-variant-numeric: tabular-nums; }
+.ui-chips > button small { font-size: var(--fs-small); font-weight: 500; opacity: .85; }
 .ui-chips > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .ui-chip-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tone-line, var(--line-strong)); }
 
@@ -55,8 +60,8 @@
 .ui-search-field:hover > input:not(:focus):not(:disabled) { border-color: var(--line-strong) !important; }
 .ui-search-field:focus-within { color: var(--focus-ring); }
 .ui-search-field > input:focus { border-color: var(--focus-ring) !important; outline: none !important; }
-.ui-chips > button { transition: border-color .15s ease, background-color .15s ease, color .15s ease, box-shadow .15s ease; }
-.ui-chips > button:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--tone-line, var(--line-strong)); background: var(--surface); }
-.ui-chips > button[aria-pressed="true"]:hover:not(:disabled) { box-shadow: 0 0 0 3px var(--tone-soft, var(--primary-soft)); }
+.ui-chips > button { transition: border-color .15s ease, background-color .15s ease, color .15s ease, filter .15s ease; }
+.ui-chips > button:hover:not(:disabled) { filter: brightness(.95); }
+.ui-chips > button[aria-pressed="true"]:hover:not(:disabled) { filter: brightness(.9); }
 .ui-chips > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .ui-search-field > svg, .ui-chips > button { transition: none; } }

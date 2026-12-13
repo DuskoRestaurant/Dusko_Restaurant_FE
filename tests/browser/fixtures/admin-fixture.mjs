@@ -6,6 +6,7 @@ const tables=Array.from({length:12},(_,i)=>({id:i+1,tableName:'Bàn '+String(i+1
 const qr=tables.map(t=>({...t,qrToken:{isActive:true,lastUsedAt:new Date(now-1800000).toISOString()}}));
 const categories=['Món chính','Đồ uống','Món khai vị'].map((name,i)=>({id:i+1,code:'NH'+i,name}));
 const names=['Cơm chiên hải sản','Trà đào cam sả','Gỏi ngó sen tôm thịt','Bò lúc lắc khoai tây','Nước ép dưa hấu','Chả giò rế','Lẩu thái chua cay','Cà phê sữa đá','Súp cua trứng bắc thảo'];
+const stations=[['WOK_STATION','Bếp xào',6],['STEAM_STATION','Bếp hấp',2],['FRY_STATION','Bếp chiên',4],['BAR_STATION','Quầy pha chế',5],['COLD_DISH','Món nguội',1],['ST_GRILL','Bếp nướng',0]].map(([code,name,dishCount])=>({code,name,isActive:true,dishCount}));
 const products=Array.from({length:18},(_,i)=>({id:i+1,code:'MON-'+String(i+1).padStart(3,'0'),name:names[i%9]+(i>8?' (lớn)':''),categoryId:i%3+1,category:{name:categories[i%3].name},sellingPrice:[129000,39000,89000][i%3],costPrice:i%4===0?null:[52000,9000,41000][i%3],stationType:i%3===1?'BAR_STATION':'WOK_STATION',prepTimeMinutes:10,isActive:i%7!==3,requiresPreparation:i%3!==1,canOrder:true,maxOrderQuantity:40,_count:{recipes:i%5}}));
 const ingredients=['Tôm sú','Gạo thơm','Thịt bò thăn','Đào ngâm','Sả cây','Ngó sen','Trứng gà','Dầu ăn'].map((name,i)=>({id:i+1,name,unit:i===6?'quả':i===7?'lít':'kg',currentStock:[3.2,40,1.1,6,2,0.4,120,15][i],minStock:[5,10,3,2,1,1,30,5][i],committedStock:i<3?0.8:0,availableStock:[2.4,40,0.3,6,2,0.4,120,15][i],shortage:i===2?0.5:0,recipes:[{product:{id:1,name:'Cơm chiên hải sản'},quantity:0.12}]}));
 const history=[{createdAt:new Date(now-3600000).toISOString(),entityId:1,action:'RECEIVE_STOCK',details:JSON.stringify({quantity:5,reference:'PN-0912'})},{createdAt:new Date(now-7200000).toISOString(),entityId:3,action:'ADJUST_STOCK',details:JSON.stringify({before:2,after:1.1,reason:'Đếm cuối ca'})}];
@@ -45,7 +46,8 @@ export function data(page,u){const p=u.pathname;
  if(p==='/api/inventory/ingredients')return ingredients;
  if(p==='/api/catalog/option-groups')return optionGroups;
  if(/\/api\/catalog\/products\/\d+\/manage$/.test(p))return{...products[0],status:'DRAFT',code:'NHAP-1A2B3C4D',recipes:[{ingredientId:3,quantity:0.2,wasteRate:0.2},{ingredientId:1,quantity:0.05,wasteRate:0}],optionGroupIds:[1]};
- if(/operating-policy$/.test(p))return{version:1,mode:'ADVISORY',priority:'BALANCED',targetCompletionMinutes:20,targetDishGapMinutes:5,solverConfigured:true,stationSlots:{WOK_STATION:2,STEAM_STATION:1,FRY_STATION:2,BAR_STATION:1,COLD_DISH:1}};
+ if(p==='/api/kds/stations')return stations;
+ if(/operating-policy$/.test(p))return{version:1,mode:'ADVISORY',priority:'BALANCED',targetCompletionMinutes:20,targetDishGapMinutes:5,solverConfigured:true,stationSlots:{WOK_STATION:2,STEAM_STATION:1,FRY_STATION:2,BAR_STATION:1,COLD_DISH:1,ST_GRILL:1},stations:stations.filter(s=>s.isActive).map(({code,name})=>({code,name}))};
  if(/schedules\/current$/.test(p))return{status:'OFF'};
  if(p==='/api/kds/dispatch-status')return{pendingOrders:0};
  if(p==='/api/orders')return[];

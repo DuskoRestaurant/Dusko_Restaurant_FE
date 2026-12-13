@@ -2,10 +2,10 @@
 // mountKitchenPolicy(); kitchen-scheduling.css applies unchanged). Loads on first open, previews a
 // schedule or saves the policy; nothing is sent while a request is in flight.
 import { useEffect, useRef, useState } from 'react';
-import { kitchenClock, kitchenStations } from './kitchen-scheduling.js';
+import { kitchenClock, stationsFrom } from './kitchen-scheduling.js';
+import { KitchenStations } from './KitchenStations.jsx';
 
 const policyOptions = {
-  mode: { OFF: 'Tắt đề xuất', SHADOW: 'Chạy thử', ADVISORY: 'Hiển thị đề xuất cho bếp' },
   priority: { BALANCED: 'Cân bằng', SPEED: 'Giảm thời gian chờ', STABLE: 'Hạn chế đổi lịch' },
 };
 const Options = ({ choices }) => Object.entries(choices).map(([key, label]) => <option key={key} value={key}>{label}</option>);
@@ -18,19 +18,18 @@ function PolicyForm({ policy, busy, onSubmit, onInput, onReload }) {
         <label>Thời gian đủ món (phút)<input name="target" type="number" required min="5" max="90" defaultValue={policy.targetCompletionMinutes} disabled={off} /></label>
         <label>Giãn cách giữa các món (phút)<input name="gap" type="number" required min="0" max="30" defaultValue={policy.targetDishGapMinutes} disabled={off} /></label>
         <label>Ưu tiên khi đông khách<select name="priority" defaultValue={policy.priority} disabled={off}><Options choices={policyOptions.priority} /></select></label>
-        <label>Chế độ<select name="mode" defaultValue={policy.mode} disabled={off}><Options choices={policyOptions.mode} /></select></label>
       </div>
-      <fieldset><legend>Số mẻ nấu đồng thời ở mỗi trạm</legend><div className="ks-fields">{Object.entries(kitchenStations).map(([key, label]) =>
-        <label key={key}>{label}<input name={key} type="number" required min="0" max="8" defaultValue={policy.stationSlots[key]} disabled={off} /></label>,
+      <fieldset><legend>Số mẻ nấu đồng thời ở mỗi trạm</legend><div className="ks-fields">{stationsFrom(policy).map(({ code, name }) =>
+        <label key={code}>{name}<input name={code} type="number" required min="0" max="8" defaultValue={policy.stationSlots[code] ?? 1} disabled={off} /></label>,
       )}</div></fieldset>
-      {policy.solverConfigured ? null : <p className="ks-notice">Chi nhánh sẽ dùng thứ tự tiếp nhận khi dịch vụ lập lịch chưa được kết nối.</p>}
       <div className="ks-actions"><button className="btn secondary" type="submit" value="preview" disabled={off}>Xem thử lịch</button><button className="btn primary" type="submit" value="save" disabled={off}>Lưu cấu hình</button><button className="btn secondary" type="button" data-ks-reload="" disabled={off} onClick={onReload}>Tải cấu hình</button></div>
     </form>
   );
 }
 
 /** request(path, config); getBatches() gives the board's batches for naming preview rows; onSaved() after a save. */
-export function KitchenPolicy({ request, branchId, getBatches, onSaved, embedded = false }) {
+/** canManageStations: admins also add, rename and turn off stations here. */
+export function KitchenPolicy({ request, branchId, getBatches, onSaved, embedded = false, canManageStations = false }) {
   const [policy, setPolicy] = useState(null);
   const [formKey, setFormKey] = useState(0);
   const [status, setStatus] = useState('');
@@ -63,9 +62,9 @@ export function KitchenPolicy({ request, branchId, getBatches, onSaved, embedded
     if (busyRef.current || !current) return;
     const fields = new FormData(event.currentTarget);
     const body = {
-      expectedVersion: current.version, mode: fields.get('mode'), priority: fields.get('priority'),
+      expectedVersion: current.version, mode: 'ADVISORY', priority: fields.get('priority'),
       targetCompletionMinutes: Number(fields.get('target')), targetDishGapMinutes: Number(fields.get('gap')),
-      stationSlots: Object.fromEntries(Object.keys(kitchenStations).map(key => [key, Number(fields.get(key))])),
+      stationSlots: Object.fromEntries(stationsFrom(current).map(({ code }) => [code, Number(fields.get(code))])),
     };
     begin(); setBusy(true); setPreview(null);
     const saving = event.nativeEvent.submitter?.value === 'save';
@@ -84,7 +83,7 @@ export function KitchenPolicy({ request, branchId, getBatches, onSaved, embedded
         say(`Lịch xem thử có ${result.lateOrders} lượt dự kiến vượt mục tiêu.`);
         setPreview(items.map(item => {
           const batch = batches.get(item.batchId);
-          return { id: item.batchId, text: `${batch?.product?.name ?? `Mẻ #${item.batchId}`} · ${kitchenStations[batch?.stationType] || ''} · ${kitchenClock(item.startAt)}–${kitchenClock(item.endAt)}` };
+          return { id: item.batchId, text: `${batch?.product?.name ?? `Mẻ #${item.batchId}`} · ${stationsFrom(current).find(s => s.code === batch?.stationType)?.name || ''} · ${kitchenClock(item.startAt)}–${kitchenClock(item.endAt)}` };
         }));
       }
     } catch (error) { say(error.message); }
@@ -97,6 +96,7 @@ export function KitchenPolicy({ request, branchId, getBatches, onSaved, embedded
       <div data-ks-form="">{policy ? <PolicyForm key={formKey} policy={policy} busy={busy} onSubmit={submit} onInput={() => setPreview(null)} onReload={() => void load()} /> : null}</div>
       <p className="ks-status" role="status">{status}</p>
       <div data-ks-preview="">{preview ? <ol className="ks-preview">{preview.map((item, index) => <li key={`${item.id}-${index}`}>{item.text}</li>)}</ol> : null}</div>
+      {canManageStations ? <KitchenStations request={request} onChanged={() => { void load(); onSaved?.(); }} /> : null}
   </>;
   if (embedded) return <div className="ks-policy ks-policy--embedded">{body}</div>;
   return (

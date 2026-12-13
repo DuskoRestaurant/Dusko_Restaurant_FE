@@ -41,3 +41,12 @@
   border: 1px solid var(--line);
 }
 .ks-timing { margin:var(--space-2) 0; font-size: .9rem; }
+
+/* Station list in Cấu hình bếp: one row per station (name, dishes, on/off, delete), then "Thêm trạm". */
+.ks-stations { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line); }
+.ks-stations h3 { margin: 0; font-size: var(--fs-body); font-weight: 700; }
+.ks-stations ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ks-stations li, .ks-stations__add { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ks-stations input { flex: 1 1 180px; min-width: 0; min-height: var(--control-height); padding: 0 var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--input-font); }
+.ks-stations__count { min-width: 64px; color: var(--muted); font-size: var(--fs-small); }
+.ks-stations li.is-off input { color: var(--muted); background: var(--surface-sunken); }

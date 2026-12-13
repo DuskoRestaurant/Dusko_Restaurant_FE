@@ -55,6 +55,7 @@ test('a new dish saves a draft with only its name, then publishes after every st
     if (path === '/api/catalog/option-groups') return [{ id: 5, name: 'Độ chín', choices: [{ id: 1, name: 'Tái' }, { id: 2, name: 'Vừa', isDefault: true }] }];
     if (path === '/api/catalog/products' && init.method === 'POST') return { id: 41, code: 'NHAP-1234', status: 'DRAFT' };
     if (path === '/api/catalog/products/41') return { id: 41, code: 'MON-41', status: 'ACTIVE' };
+    if (path === '/api/kds/stations') return [{ code: 'WOK_STATION', name: 'Bếp xào', isActive: true }, { code: 'ST_GRILL', name: 'Bếp nướng', isActive: true }, { code: 'COLD_DISH', name: 'Món nguội', isActive: false }];
     return {};
   });
   const confirm = await import('@dusko/ui/components/confirm-dialog.js');
@@ -63,6 +64,8 @@ test('a new dish saves a draft with only its name, then publishes after every st
   const { container } = render(<DishPage engine={engine} id="new" />);
   await settle();
   const input = name => container.querySelector(`[name=${name}]`);
+  // Stations come from Cấu hình bếp; a turned-off station is not offered for a new dish.
+  expect([...input('stationType').options].map(o => o.textContent)).toEqual(['Bếp xào', 'Bếp nướng']);
   const click = async selector => { await act(async () => { fireEvent.click(container.querySelector(selector)); }); await settle(); };
   // Draft without a name is refused; with a name it is saved.
   await click('[data-step-draft]');

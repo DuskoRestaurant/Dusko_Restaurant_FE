@@ -12,11 +12,11 @@ export function KitchenPage({ engine }) {
   const { state } = engine;
   const [station, setStation] = useSavedStation('dusko-admin-kitchen-station');
   const [settingsKey, setSettingsKey] = useState(0);
-  const slots = useStationSlots(engine.api, state.branch, settingsKey);
+  const { slots, stations } = useStationSlots(engine.api, state.branch, settingsKey);
   const manager = engine.access(['ADMIN', 'MANAGER']);
   const batches = state.data.batches || [];
   const assignments = kitchenAssignments(state.data.kitchenSchedule, batches);
-  const settings = () => { const props = engine.policyProps(); openKitchenSettings({ ...props, onSaved: () => { props.onSaved(); setSettingsKey(n => n + 1); } }); };
+  const settings = () => { const props = engine.policyProps(); openKitchenSettings({ ...props, canManageStations: engine.access(['ADMIN']), onSaved: () => { props.onSaved(); setSettingsKey(n => n + 1); } }); };
   return <>
     <PageTitle heading="Màn hình bếp" tools={<>
       {manager ? <Btn label="Cấu hình bếp" action="kitchen-settings" kind="secondary" onClick={settings} /> : null}
@@ -24,7 +24,7 @@ export function KitchenPage({ engine }) {
       <Btn label="Làm mới" action="reload" kind="secondary" />
     </>} />
     <div id="kds-live" className="kitchen-live" aria-live="polite">
-      <KitchenBoard batches={batches} assignments={assignments} slots={slots} station={station} onStation={setStation} actionProps={actionProps}
+      <KitchenBoard batches={batches} assignments={assignments} slots={slots} stations={stations} station={station} onStation={setStation} actionProps={actionProps}
         onUndo={({ id }) => engine.undoBatch(id)} status={{ updatedAt: state.kitchenLastUpdated, failed: Boolean(state.kitchenError), dispatch: state.data.kitchenDispatch }} />
     </div>
   </>;

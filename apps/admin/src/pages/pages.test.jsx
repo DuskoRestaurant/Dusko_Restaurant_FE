@@ -65,8 +65,8 @@ test('kitchen board puts batches in status columns, long waits first, and filter
   expect(column('COOKING')).toEqual(['3']);
   expect(container.querySelector('[data-batch="1"] [data-next]').dataset.stale).toBe('true');
   expect(container.querySelector('[data-batch="3"] [data-next]').dataset.action).toBe('batch-done');
-  expect(container.querySelector('[data-station="WOK_STATION"]').className).toMatch(/kb-chip--full/);
-  expect(container.querySelector('[data-station="FRY_STATION"]').className).toMatch(/kb-chip--free/);
+  expect(container.querySelector('[data-station="WOK_STATION"]').dataset.load).toBe('full');
+  expect(container.querySelector('[data-station="FRY_STATION"]').dataset.load).toBe('free');
   expect(container.querySelector('[data-action="kitchen-settings"]')).toBeNull();
   fireEvent.click(container.querySelector('[data-station="WOK_STATION"]'));
   expect(column('SCHEDULED')).toEqual(['1']);

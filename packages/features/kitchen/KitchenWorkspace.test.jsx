@@ -28,11 +28,11 @@ test('shows the board, advances a batch through the columns and keeps it in the 
   expect(card().closest('[data-column]').dataset.column).toBe('SCHEDULED');
   // One fact per row: source, dish, requests, portions, wait, plan, then the button.
   expect([...card().querySelectorAll('.kb-card__row')].map(row => row.textContent)).toEqual([
-    'Tại bànMang về', '#1Cơm chiên', '⚠ Bàn 01: Ít cay +1', '2 phần', 'Chờ 1 giờ 1 phút · chờ lâu', 'Nấu khoảng 8 phút']);
+    'Tại bànMang vềBếp xào', '#1Cơm chiên', '⚠ Bàn 01: Ít cay +1', '2 phần', 'Chờ 1 giờ 1 phút · chờ lâu', 'Nấu khoảng 8 phút']);
   expect(card().querySelector('.kb-card__requests').classList.contains('has-notes')).toBe(true);
   expect(card().querySelector('[data-ingredients]')).toBeNull();
   expect(card().classList.contains('is-stale')).toBe(true);
-  expect(container.querySelector('[data-column-order]').textContent).toBe('Vào trước làm trước · chờ lâu lên đầu');
+  expect(container.querySelector('[data-column-order]')).toBeNull();
   await act(async () => { fireEvent.click(card().querySelector('.kb-card__open')); });
   const detail = document.querySelector('dialog.kb-detail');
   expect(detail.querySelector('h2').textContent).toBe('Cơm chiên');
@@ -53,13 +53,13 @@ test('shows the board, advances a batch through the columns and keeps it in the 
   await act(async () => {});
   expect(calls).toContainEqual(['PATCH', '/api/kds/batches/7/status', { branchId: 1, status: 'COOKING' }]);
   expect(card().closest('[data-column]').dataset.column).toBe('COOKING');
-  // A wrong press can be taken back for a few seconds.
-  expect(container.querySelector('[data-kw-undo]').textContent).toBe('Cơm chiên → Đang nấuHoàn tác');
-  await act(async () => { fireEvent.click(container.querySelector('[data-kw-undo-button]')); });
+  // The card just moved keeps a "Hoàn tác" button.
+  expect(card().querySelector('[data-kw-undo]').textContent).toBe('Hoàn tác');
+  await act(async () => { fireEvent.click(card().querySelector('[data-kw-undo]')); });
   await act(async () => {});
   expect(calls).toContainEqual(['POST', '/api/kds/batches/7/undo', { branchId: 1 }]);
   expect(card().closest('[data-column]').dataset.column).toBe('SCHEDULED');
-  expect(container.querySelector('[data-kw-undo]')).toBeNull();
+  expect(card().querySelector('[data-kw-undo]')).toBeNull();
   await act(async () => { fireEvent.click(card().querySelector('[data-next="COOKING"]')); });
   await act(async () => {});
   expect(card().querySelector('.kb-card__plan').textContent).toBe('Còn khoảng 8 phút');
@@ -69,7 +69,11 @@ test('shows the board, advances a batch through the columns and keeps it in the 
   expect(card().closest('[data-column]').dataset.column).toBe('COMPLETED');
   expect(card().querySelector('.kb-card__action')).toBeNull();
   expect(card().querySelector('.kb-card__plan').textContent).toBe('Bàn 01: 1 phần · Bàn 04: 1 phần · Mang về #2320: 1 phần');
-  expect(card().querySelector('.kb-card__waiting').textContent).toBe('Chờ mang ra');
+  expect(card().querySelector('[data-kw-undo]').textContent).toBe('Hoàn tác');
+  expect(card().querySelector('.kb-card__waiting')).toBeNull();
+  // Sound is a bell icon.
+  expect(container.querySelector('[data-kw-sound]').textContent).toBe('');
+  expect(container.querySelector('[data-kw-sound]').getAttribute('aria-label')).toBe('Tắt âm báo đơn mới');
 
   // A batch that arrives later flashes.
   batches = [...batches, { id: 8, status: 'SCHEDULED', stationType: 'WOK_STATION', totalQuantity: 1, scheduledTime: new Date().toISOString(), product: { name: 'Lẩu' }, orderItems: [] }];
@@ -82,4 +86,46 @@ test('shows the board, advances a batch through the columns and keeps it in the 
   expect(card()).toBeNull();
   expect(localStorage.getItem('dusko-kitchen-station')).toBe('FRY_STATION');
   localStorage.removeItem('dusko-kitchen-station');
+});
+
+test('waiting order: long waits first, then the optimiser schedule, otherwise the start deadline', async () => {
+  const { waitingOrder } = await import('./KitchenBoard.jsx');
+  const now = Date.parse('2026-12-14T12:00:00Z');
+  const batch = (id, minutesAgo, prep) => ({ id, status: 'SCHEDULED', scheduledTime: new Date(now - minutesAgo * 60000).toISOString(), product: { prepTimeMinutes: prep } });
+  // Arrived 10 min ago, cooks 5 · arrived 6 min ago, cooks 20 (must start sooner) · waited 90 min.
+  const batches = [batch(1, 10, 5), batch(2, 6, 20), batch(3, 90, 5)];
+  expect(waitingOrder(batches, new Map(), now).map(b => b.id)).toEqual([3, 2, 1]);
+  const plan = new Map([[1, { startAt: '2026-12-14T12:01:00Z' }], [2, { startAt: '2026-12-14T12:04:00Z' }], [3, { startAt: '2026-12-14T12:09:00Z' }]]);
+  expect(waitingOrder(batches, plan, now).map(b => b.id)).toEqual([3, 1, 2]);
+});
+
+test('stations come from the backend; a full station cannot start another batch and its cards say so', async () => {
+  const at = new Date(Date.now() - 5 * 60000).toISOString();
+  const batches = [
+    { id: 1, status: 'COOKING', stationType: 'ST_GRILL', totalQuantity: 1, scheduledTime: at, startedAt: at, product: { name: 'Cá hấp' }, orderItems: [] },
+    { id: 2, status: 'SCHEDULED', stationType: 'ST_GRILL', totalQuantity: 1, scheduledTime: at, product: { name: 'Gà hấp' }, orderItems: [] },
+    { id: 3, status: 'SCHEDULED', stationType: 'WOK_STATION', totalQuantity: 1, scheduledTime: at, product: { name: 'Rau xào' }, orderItems: [] },
+  ];
+  const request = vi.fn(async path => {
+    if (path.startsWith('/api/kds/batches?')) return batches;
+    if (path === '/api/kds/branches/1/operating-policy') return { stationSlots: { WOK_STATION: 2, ST_GRILL: 1 }, stations: [{ code: 'WOK_STATION', name: 'Bếp xào' }, { code: 'ST_GRILL', name: 'Bếp nướng' }] };
+    if (path.startsWith('/api/kds/dispatch-status')) return { pendingOrders: 0, delayed: false };
+    throw Object.assign(Error('not found'), { status: 404 });
+  });
+  const { container } = render(<KitchenWorkspace request={request} branchId={1} pollMs={60000} />);
+  await act(async () => {});
+  const steam = container.querySelector('[data-batch="2"] .kb-card__action');
+  expect(steam.disabled).toBe(true);
+  expect(steam.textContent).toBe('Chờ bếp trống');
+  expect(container.querySelector('[data-batch="2"] .kb-station').textContent).toBe('Bếp nướng · đầy');
+  expect(container.querySelector('[data-batch="2"] .kb-station').classList.contains('is-full')).toBe(true);
+  expect(container.querySelector('[data-batch="3"] .kb-station').textContent).toBe('Bếp xào');
+  expect(container.querySelector('[data-batch="1"] .kb-station').classList.contains('is-full')).toBe(false);
+  const wok = container.querySelector('[data-batch="3"] .kb-card__action');
+  expect(wok.disabled).toBe(false);
+  expect(wok.textContent).toBe('Bắt đầu nấu');
+  const chip = container.querySelector('.ui-chips [data-station="ST_GRILL"]');
+  expect(chip.className).toBe('ui-tone--danger');
+  expect(chip.querySelector('.ui-chip-dot')).toBeNull();
+  expect([...container.querySelectorAll('.ui-chips button')].map(b => b.dataset.station)).toEqual(['', 'WOK_STATION', 'ST_GRILL']);
 });
