@@ -232,13 +232,14 @@ export function Tabs({ items, value, onChange, label, className = '', idPrefix =
   );
 }
 
-/** One-tap filters. items: [{id, label, tone}]; the dot shows the status colour. */
+/** One-tap filters shared by every app. items: [{id, label, tone, content}]; a tone fills the chip
+ *  with that status colour, content (optional) replaces the label inside the chip. */
 export function FilterChips({ items, value, onChange, label, className = '', chipProps = () => ({}) }) {
   return (
     <div className={cx('ui-chips', className)} role="group" aria-label={label}>
       {items.map(item => (
         <button key={item.id} type="button" className={item.tone ? tone(item.tone) : undefined} aria-pressed={String(value === item.id)} onClick={() => onChange?.(item.id)} {...chipProps(item.id)}>
-          {item.tone ? <span className="ui-chip-dot" aria-hidden="true" /> : null}{item.label}
+          {item.content ?? item.label}
         </button>
       ))}
     </div>

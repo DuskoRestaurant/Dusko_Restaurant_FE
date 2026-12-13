@@ -98,3 +98,29 @@ test('waiting order: long waits first, then the optimiser schedule, otherwise th
   const plan = new Map([[1, { startAt: '2026-12-14T12:01:00Z' }], [2, { startAt: '2026-12-14T12:04:00Z' }], [3, { startAt: '2026-12-14T12:09:00Z' }]]);
   expect(waitingOrder(batches, plan, now).map(b => b.id)).toEqual([3, 1, 2]);
 });
+
+test('a full station cannot start another batch; the station chips share the system chip', async () => {
+  const at = new Date(Date.now() - 5 * 60000).toISOString();
+  const batches = [
+    { id: 1, status: 'COOKING', stationType: 'STEAM_STATION', totalQuantity: 1, scheduledTime: at, startedAt: at, product: { name: 'Cá hấp' }, orderItems: [] },
+    { id: 2, status: 'SCHEDULED', stationType: 'STEAM_STATION', totalQuantity: 1, scheduledTime: at, product: { name: 'Gà hấp' }, orderItems: [] },
+    { id: 3, status: 'SCHEDULED', stationType: 'WOK_STATION', totalQuantity: 1, scheduledTime: at, product: { name: 'Rau xào' }, orderItems: [] },
+  ];
+  const request = vi.fn(async path => {
+    if (path.startsWith('/api/kds/batches?')) return batches;
+    if (path === '/api/kds/branches/1/operating-policy') return { stationSlots: { WOK_STATION: 2, STEAM_STATION: 1, FRY_STATION: 1, BAR_STATION: 0, COLD_DISH: 1 } };
+    if (path.startsWith('/api/kds/dispatch-status')) return { pendingOrders: 0, delayed: false };
+    throw Object.assign(Error('not found'), { status: 404 });
+  });
+  const { container } = render(<KitchenWorkspace request={request} branchId={1} pollMs={60000} />);
+  await act(async () => {});
+  const steam = container.querySelector('[data-batch="2"] .kb-card__action');
+  expect(steam.disabled).toBe(true);
+  expect(steam.textContent).toBe('Đủ 1/1 mẻ');
+  const wok = container.querySelector('[data-batch="3"] .kb-card__action');
+  expect(wok.disabled).toBe(false);
+  expect(wok.textContent).toBe('Bắt đầu nấu');
+  const chip = container.querySelector('.ui-chips [data-station="STEAM_STATION"]');
+  expect(chip.className).toBe('ui-tone--danger');
+  expect(chip.querySelector('.ui-chip-dot')).toBeNull();
+});

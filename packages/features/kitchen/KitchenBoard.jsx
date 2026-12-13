@@ -1,16 +1,20 @@
 // Kitchen board shared by the staff kitchen app and the admin kitchen page: station chips with their
 // load, a small connection status, then three columns (waiting → cooking → done) like a task board.
 // A card moves to the next column with one button, never by dragging; the card just moved keeps a
-// "Hoàn tác" button for 25 seconds (the server allows 30). Waiting batches are numbered in cooking order: the suggested schedule when it is on,
-// otherwise first come first served, and long waits go first. Every card has the same rows, one fact
+// "Hoàn tác" button for 25 seconds (the server allows 30). Waiting batches are numbered in cooking order: the optimiser's schedule,
+// otherwise the earliest start deadline, and long waits go first. Every card has the same rows, one fact
 // per row on a single line, so all cards are the same size; tapping a card opens its details.
 import './kitchen-board.css';
 import { useEffect, useRef, useState } from 'react';
 import { createElement } from 'react';
 import { openDialog } from '@dusko/ui/react/dialog.jsx';
 import { DialogFrame } from '@dusko/ui/react/DialogFrame.jsx';
+import { FilterChips } from '@dusko/ui/react/components.jsx';
 import { KitchenPolicy } from './KitchenPolicy.jsx';
 import { kitchenClock, kitchenStations, sortKitchenBatches } from './kitchen-scheduling.js';
+
+/** Station load → shared chip tone. */
+const LOAD_TONE = { free: 'success', busy: 'warning', full: 'danger' };
 
 export const STALE_AFTER = 60 * 60 * 1000;
 /** A moved card keeps its undo button this long (the server allows 30 seconds). */
@@ -143,11 +147,13 @@ function planRow(batch, assignment, now) {
   return { text: batchTables(batch) || 'Chưa có bàn nhận' };
 }
 
-function ActionButton({ batch, next, busy, onAdvance, actionProps, onPress, onDone, className = '' }) {
+/** full: "Đủ 1/1 mẻ" when the batch's station already cooks as many batches as it has slots. */
+function ActionButton({ batch, next, busy, full, onAdvance, actionProps, onPress, onDone, className = '' }) {
+  const blocked = next === 'COOKING' && full;
   return (
-    <button type="button" className={`kb-card__action kb-card__action--${next === 'COOKING' ? 'start' : 'done'} ${className}`.trim()} data-kw-batch={batch.id} data-next={next} data-stale={String(isStale(batch))} disabled={busy}
+    <button type="button" className={`kb-card__action kb-card__action--${next === 'COOKING' ? 'start' : 'done'} ${className}`.trim()} data-kw-batch={batch.id} data-next={next} data-stale={String(isStale(batch))} data-full={blocked ? '' : undefined} disabled={busy || !!blocked}
       {...(actionProps?.(batch, next) || {})}
-      onClick={() => { onPress?.(batch); onAdvance?.(batch, next); onDone?.(); }}>{actionLabel(next)}</button>
+      onClick={() => { onPress?.(batch); onAdvance?.(batch, next); onDone?.(); }}>{blocked || actionLabel(next)}</button>
   );
 }
 
@@ -158,7 +164,7 @@ function ActionButton({ batch, next, busy, onAdvance, actionProps, onPress, onDo
  * A clear button over the whole card opens the details; the action button sits above it. No
  * stopPropagation: the admin page handles the action through a document listener.
  */
-function Card({ batch, position, assignment, now, busy, isNew, canUndo, onUndo, onAdvance, actionProps, onPress, onOpen }) {
+function Card({ batch, position, assignment, now, busy, full, isNew, canUndo, onUndo, onAdvance, actionProps, onPress, onOpen }) {
   const next = nextStatus(batch);
   const stale = isStale(batch, now);
   const sources = batchSources(batch);
@@ -178,7 +184,7 @@ function Card({ batch, position, assignment, now, busy, isNew, canUndo, onUndo, 
       <p className={`kb-card__row kb-card__plan${plan.late ? ' is-late' : ''}`} title={plan.text}>{plan.text}</p>
       <div className="kb-card__actions">
         {canUndo ? <button type="button" className="kb-card__undo" data-kw-undo={batch.id} onClick={() => onUndo(batch)}>Hoàn tác</button> : null}
-        {next ? <ActionButton batch={batch} next={next} busy={busy} onAdvance={onAdvance} actionProps={actionProps} onPress={onPress} />
+        {next ? <ActionButton batch={batch} next={next} busy={busy} full={full} onAdvance={onAdvance} actionProps={actionProps} onPress={onPress} />
           : canUndo ? null : <p className="kb-card__waiting">Chờ mang ra</p>}
       </div>
     </article>
@@ -198,7 +204,7 @@ function useTicks(batchId) {
 }
 
 /** Batch details: portions per table with notes, ingredients for the batch, cooking steps, then the button. */
-function BatchDialog({ dispose, batch, assignment, busy, onAdvance, actionProps, onPress }) {
+function BatchDialog({ dispose, batch, assignment, busy, full, onAdvance, actionProps, onPress }) {
   const next = nextStatus(batch);
   const portions = batchPortions(batch);
   const ingredients = batchIngredients(batch);
@@ -216,7 +222,7 @@ function BatchDialog({ dispose, batch, assignment, busy, onAdvance, actionProps,
     <DialogFrame className="kb-detail" title={dishTitle(batch)} size="md" onClose={dispose}
       footer={<>
         <button type="button" className="ui-dialog__button ui-dialog__button--cancel" data-confirm="cancel" onClick={close}>Đóng</button>
-        {next ? <ActionButton batch={batch} next={next} busy={busy} onAdvance={onAdvance} actionProps={actionProps} onPress={onPress} className="ui-dialog__button kb-detail__action"
+        {next ? <ActionButton batch={batch} next={next} busy={busy} full={full} onAdvance={onAdvance} actionProps={actionProps} onPress={onPress} className="ui-dialog__button kb-detail__action"
           onDone={() => setTimeout(() => document.querySelector('dialog.kb-detail')?.close(), 0)} /> : null}
       </>}>
       <p className="kb-detail__meta"><b>{`${batch.totalQuantity} phần`}</b>{[...batchSources(batch), kitchenStations[batch.stationType], ...times].filter(Boolean).map(text => <span key={text}>{text}</span>)}</p>
@@ -347,18 +353,21 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
     COMPLETED: scoped.filter(b => b.status === 'COMPLETED').sort((a, b) => Date.parse(b.completedAt || 0) - Date.parse(a.completedAt || 0)),
   };
   const waitingAll = batches.filter(b => b.status === 'SCHEDULED').length;
-  const open = batch => openBatchDetails({ batch, assignment: assignments.get(batch.id), busy, onAdvance, actionProps, onPress: undo.press });
+  const fullFor = batch => {
+    const load = loads.find(item => item.key === batch.stationType);
+    return load?.capacity && load.cooking >= load.capacity ? `Đủ ${load.cooking}/${load.capacity} mẻ` : '';
+  };
+  const open = batch => openBatchDetails({ batch, assignment: assignments.get(batch.id), busy, full: fullFor(batch), onAdvance, actionProps, onPress: undo.press });
   return (
     <div className="kb-board" data-view={view}>
       <div className="kb-toolbar">
-        <div className="kb-stations" role="group" aria-label="Trạm bếp">
-          <button type="button" className="kb-chip kb-chip--all" aria-pressed={!station} data-station="" onClick={() => onStation?.('')}>{`Tất cả · chờ ${waitingAll}`}</button>
-          {loads.map(load => (
-            <button key={load.key} type="button" className={`kb-chip kb-chip--${load.tone}`} aria-pressed={station === load.key} data-station={load.key} onClick={() => onStation?.(station === load.key ? '' : load.key)}>
-              <span>{load.label}</span><b>{load.capacity ? `${load.cooking}/${load.capacity}` : `${load.cooking} đang nấu`}</b>{load.waiting ? <small>{`chờ ${load.waiting}`}</small> : null}
-            </button>
-          ))}
-        </div>
+        <FilterChips className="kb-stations" label="Trạm bếp" value={station || ''}
+          onChange={id => onStation?.(id && id === station ? '' : id)}
+          chipProps={id => ({ 'data-station': id, 'data-load': loads.find(load => load.key === id)?.tone })}
+          items={[{ id: '', label: `Tất cả · chờ ${waitingAll}` }, ...loads.map(load => ({
+            id: load.key, tone: LOAD_TONE[load.tone],
+            content: <><span>{load.label}</span><b>{load.capacity ? `${load.cooking}/${load.capacity}` : `${load.cooking} đang nấu`}</b>{load.waiting ? <small>{`chờ ${load.waiting}`}</small> : null}</>,
+          }))]} />
         <div className="kb-toolbar__status">
           {status ? <KitchenStatus {...status} /> : null}
           <button type="button" className="kb-sound" aria-pressed={sound.on} aria-label={sound.on ? 'Tắt âm báo đơn mới' : 'Bật âm báo đơn mới'} title={sound.on ? 'Tắt âm báo' : 'Bật âm báo'} data-kw-sound="" onClick={sound.toggle}>
@@ -374,7 +383,7 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
           <header className="kb-column__head"><h2>{label}</h2><span>{columns[key].length}</span></header>
           <div className="kb-column__list">
             {columns[key].length ? columns[key].map((batch, index) => (
-              <Card key={batch.id} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} now={now} busy={busy} isNew={fresh.has(batch.id)}
+              <Card key={batch.id} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} now={now} busy={busy} full={fullFor(batch)} isNew={fresh.has(batch.id)}
                 canUndo={undo.canUndo(batch, now)} onUndo={undo.undo} onAdvance={onAdvance} actionProps={actionProps} onPress={undo.press} onOpen={open} />
             )) : <p className="kb-column__empty">{key === 'SCHEDULED' ? 'Không có mẻ chờ' : key === 'COOKING' ? 'Chưa có mẻ đang nấu' : 'Chưa có mẻ vừa xong'}</p>}
           </div>
