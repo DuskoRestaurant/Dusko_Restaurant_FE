@@ -547,8 +547,11 @@ async function start() {
       data={branches,user,branchId:user.role==='ADMIN'?(branches.some(b=>b.id===state.branch)?state.branch:branches[0]?.id):user.branchId,resources:{}};
     }
     if(seq!==startSeq||token!==state.token)return;
+    const requestedPage=state.page;
     state.user=data.user;state.branches=data.branches;state.branch=data.branchId;
-    state.page=data.page||state.page;revision=data.revision;
+    // The server only knows its own workspace modules (overview, orders…); a page the client loads
+    // itself (customers, tiers, promotions, receipts…) or its detail (&id=) must survive a reload or a shared link.
+    state.page=data.page&&data.page!==requestedPage&&allowedPages().includes(requestedPage)?requestedPage:(data.page||requestedPage);revision=data.revision;
     sessionStorage.setItem('dusko_user',JSON.stringify(data.user));
     localStorage.setItem('dusko_branch',state.branch);
     for(const [path,value] of Object.entries(data.resources))startupReads.set(`${token}:${path}`,value);
