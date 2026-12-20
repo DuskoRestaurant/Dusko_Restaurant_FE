@@ -33,3 +33,13 @@ test('without an estimate the board keeps its previous plan row', () => {
   expect(container.querySelector('[data-batch="2"] .kb-card__plan').textContent).toMatch(/Nấu khoảng 5 phút/);
   expect(container.querySelector('[data-kb-waiting]')).toBeNull();
 });
+
+test('a batch past the branch late threshold moves to the top and reads "chờ lâu"', async () => {
+  const { isStale, waitingOrder } = await import('./KitchenBoard.jsx');
+  const now = Date.parse('2026-12-20T10:00:00Z');
+  const recent = { id: 1, status: 'SCHEDULED', scheduledTime: '2026-12-20T09:55:00Z' };
+  const old = { id: 2, status: 'SCHEDULED', scheduledTime: '2026-12-20T09:30:00Z' };
+  expect(isStale(old, now)).toBe(false); // under the one-hour default
+  expect(isStale(old, now, 25 * 60000)).toBe(true);
+  expect(waitingOrder([recent, old], new Map([[1, { startAt: '2026-12-20T10:00:00Z' }], [2, { startAt: '2026-12-20T10:30:00Z' }]]), now, 25 * 60000).map(b => b.id)).toEqual([2, 1]);
+});

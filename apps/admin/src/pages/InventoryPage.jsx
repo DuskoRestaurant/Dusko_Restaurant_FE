@@ -83,7 +83,7 @@ function RestockTab({ engine, manager }) {
       <><strong>{r.name}</strong><span className="mod-mobile-only">{`Dùng ${whole(r.dailyUse)} ${r.unit}/ngày · còn ${whole(r.availableStock)} ${r.unit}`}</span></>,
       `${whole(r.dailyUse)} ${r.unit}`, `${whole(r.availableStock)} ${r.unit}`, `${whole(r.safetyStock)} ${r.unit}`,
       <strong>{`${whole(r.suggestedQuantity)} ${r.unit}`}</strong>,
-      r.daysOfCover === null ? 'Chưa bán trong 14 ngày' : r.daysOfCover < days ? <StatusBadge tone="warning">{`Đủ ${whole(r.daysOfCover)} ngày`}</StatusBadge> : `Đủ ${whole(r.daysOfCover)} ngày`,
+      r.daysOfCover === null ? 'Chưa bán trong kỳ' : r.daysOfCover < days ? <StatusBadge tone="warning">{`Đủ ${whole(r.daysOfCover)} ngày`}</StatusBadge> : `Đủ ${whole(r.daysOfCover)} ngày`,
       manager ? <Btn label="Nhập" action="receive-stock" kind="small" data-id={r.ingredientId} /> : null,
     ],
   }));
@@ -163,7 +163,7 @@ function CountTab({ engine, manager }) {
     <h3 className="count-history-title">Các phiếu đã lưu</h3>
     {counts.length ? <ul className="count-history">{counts.map(c => <li key={c.id}><button type="button" className="mod-code" data-count-open={c.id} onClick={() => engine.api(`/api/inventory/counts/${c.id}?branchId=${branch}`).then(setDetail)}>{`Phiếu #${c.id}`}</button><span>{`${dateTime(c.createdAt)} · ${c.countedBy} · ${c.lines} dòng · ${c.differences} dòng lệch`}</span>{c.flagged ? <StatusBadge tone="warning">{`${c.flagged} cảnh báo`}</StatusBadge> : <StatusBadge tone="success">Không cảnh báo</StatusBadge>}</li>)}</ul> : <p className="mod-sub">Chưa có phiếu kiểm kê.</p>}
     {detail ? <section className="panel count-detail" data-count-detail={detail.id}><h3>{`Phiếu #${detail.id} · ${dateTime(detail.createdAt)} · ${detail.countedBy}`}{detail.note ? ` · ${detail.note}` : ''}</h3>
-      <ul>{detail.lines.map(l => <li key={l.id}><strong>{l.ingredient.name}</strong>{` hệ thống ${number(l.expected)} → đếm ${number(l.counted)} ${l.ingredient.unit} (${l.difference > 0 ? '+' : ''}${number(l.difference)}${l.variancePct !== null ? `, ${number(l.variancePct)}%` : ''}); nhập ${number(l.received)}, bếp dùng ${number(l.used)}, hao hủy ${number(l.wasted)}`}{l.reason ? ` · Lý do: ${l.reason}` : ''}{l.flagged ? <StatusBadge tone="warning">Vượt ngưỡng</StatusBadge> : null}</li>)}</ul>
+      <ul>{detail.lines.map(l => <li key={l.id}><strong>{l.ingredient.name}</strong>{` hệ thống ${number(l.expected)} → đếm ${number(l.counted)} ${l.ingredient.unit} (${l.difference > 0 ? '+' : ''}${number(l.difference)}${l.variancePct !== null ? `, ${number(l.variancePct)}%` : ''}); nhập ${number(l.received)}, bếp dùng ${number(l.used)}, hao hủy ${number(l.wasted)}`}{l.reason ? ` · Lý do: ${l.reason}` : ''}{l.flagged ? <>{" "}<StatusBadge tone="warning">Vượt ngưỡng</StatusBadge></> : null}</li>)}</ul>
     </section> : null}
   </>;
 }
