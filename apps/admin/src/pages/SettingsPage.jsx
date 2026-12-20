@@ -6,6 +6,7 @@ import { Btn, Empty, PageTitle } from './kit.jsx';
 const GROUPS = [
   ['Gợi ý combo', ['comboSuggestionLimit', 'fpSupport', 'fpConfidence', 'fpLift', 'fpMaxLength'], 'Ngưỡng khai phá và số gợi ý hiển thị trên màn hình Combo. Gợi ý vẫn cần người quản lý duyệt trước khi bán.'],
   ['Gợi ý nhập nguyên liệu', ['restockWindowDays', 'restockCoverDays'], 'Số ngày lịch sử bán dùng để tính lượng tiêu thụ và số ngày dự trữ mặc định.'],
+  ['Kiểm kê', ['stockVariancePercent'], 'Dòng kiểm kê chênh lệch so với tồn hệ thống quá ngưỡng này (tính trên tồn hoặc lượng dùng từ lần kiểm trước, lấy số lớn hơn) phải ghi lý do.'],
   ['Màn hình bếp', ['kitchenWarnMinutes', 'kitchenLateMinutes'], 'Bàn chờ món (đã chờ cộng thời gian còn lại theo tải bếp) vượt các mốc này được báo trên màn hình bếp và được ưu tiên trong hàng đợi.'],
 ];
 

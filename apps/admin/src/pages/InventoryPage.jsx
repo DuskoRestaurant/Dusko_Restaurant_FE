@@ -9,6 +9,7 @@ const number = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 
 const OPERATION = { ADJUST_STOCK: 'Cập nhật sau khi đếm', RECEIVE_STOCK: 'Nhập hàng', SALE_STOCK: 'Trừ khi bếp nấu', WASTE_STOCK: 'Hao hủy (hủy món đã nấu)', RESTORE_STOCK: 'Trả lại kho' };
 const STOCK = { short: ['Thiếu hàng', 'danger'], low: ['Cần bổ sung', 'warning'], ok: ['Đủ hàng', 'success'] };
 const stockState = i => Number(i.shortage) > 0 ? 'short' : Number(i.availableStock ?? i.currentStock) <= Number(i.minStock) ? 'low' : 'ok';
+const pct2 = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(Number(value) || 0);
 const searchText = value => String(value || '').toLocaleLowerCase('vi');
 
 function historyEntry(log, items) {
@@ -99,6 +100,74 @@ function RestockTab({ engine, manager }) {
   </>;
 }
 
+/**
+ * Stock count (kiểm kê) of the branch: for each ingredient the system stock, what moved since the
+ * previous count (received, used by the kitchen, waste), the counted quantity typed by staff and
+ * the difference. A difference past the branch threshold needs a reason; saved counts are listed
+ * with their lines so each variance can be traced.
+ */
+function CountTab({ engine, manager }) {
+  const branch = engine.state.branch;
+  const [sheet, setSheet] = useState(null), [counts, setCounts] = useState([]), [detail, setDetail] = useState(null);
+  const [values, setValues] = useState({}), [reasons, setReasons] = useState({}), [note, setNote] = useState('');
+  const [error, setError] = useState(''), [saving, setSaving] = useState(false), [query, setQuery] = useState('');
+  const load = () => Promise.all([engine.api(`/api/inventory/counts/sheet?branchId=${branch}`), engine.api(`/api/inventory/counts?branchId=${branch}`)]).then(([s, c]) => { setSheet(s); setCounts(c); }, failure => setError(failure.message));
+  useEffect(() => { load(); }, [branch]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!sheet) return error ? <Empty title="Chưa tải được phiếu kiểm kê" detail={error} /> : <p role="status">Đang tải phiếu kiểm kê…</p>;
+  const threshold = sheet.thresholdPercent;
+  const lineOf = item => {
+    const raw = values[item.ingredientId];
+    if (raw === undefined || raw === '') return null;
+    const counted = Number(raw), difference = Number((counted - item.expected).toFixed(3));
+    const pct = Math.abs(difference) / Math.max(item.expected, item.used, 1) * 100;
+    return { counted, difference, pct, flagged: pct > threshold };
+  };
+  const typed = sheet.items.filter(item => lineOf(item));
+  const missingReason = typed.filter(item => lineOf(item).flagged && (reasons[item.ingredientId] || '').trim().length < 3);
+  async function save() {
+    setError(''); setSaving(true);
+    try {
+      const result = await engine.api('/api/inventory/counts', { method: 'POST', body: { branchId: branch, note: note.trim(), lines: typed.map(item => ({ ingredientId: item.ingredientId, counted: Number(values[item.ingredientId]), reason: (reasons[item.ingredientId] || '').trim() })) } });
+      engine.toast(`Đã lưu phiếu kiểm kê #${result.countId}${result.flagged ? `, ${result.flagged} dòng chênh lệch lớn` : ''}.`);
+      setValues({}); setReasons({}); setNote(''); await load();
+    } catch (failure) { setError(failure.message); } finally { setSaving(false); }
+  }
+  const q = searchText(query.trim());
+  const rows = sheet.items.map(item => {
+    const line = lineOf(item);
+    return {
+      key: item.ingredientId, filtered: !searchText(item.name).includes(q), cellClass: [, 'ui-numeric', 'mod-desktop-only ui-numeric', 'mod-desktop-only ui-numeric', , 'ui-numeric', ],
+      cells: [
+        <><strong>{item.name}</strong><span className="mod-sub">{item.previousCountAt ? `Kiểm lần trước ${dateTime(item.previousCountAt)}` : 'Chưa kiểm lần nào'}</span></>,
+        `${number(item.expected)} ${item.unit}`,
+        `+${number(item.received)} / −${number(item.used)}`,
+        item.wasted ? `${number(item.wasted)} ${item.unit}` : '—',
+        <input type="number" min="0" step="any" aria-label={`Số đếm ${item.name}`} data-count={item.ingredientId} disabled={!manager} value={values[item.ingredientId] ?? ''} onChange={e => setValues(v => ({ ...v, [item.ingredientId]: e.target.value }))} placeholder="Số đếm" />,
+        line ? <span className={line.flagged ? 'count-diff is-flagged' : 'count-diff'}>{`${line.difference > 0 ? '+' : ''}${number(line.difference)} ${item.unit} (${pct2(line.pct)}%)`}</span> : '—',
+        line?.flagged ? <input aria-label={`Lý do chênh lệch ${item.name}`} data-count-reason={item.ingredientId} value={reasons[item.ingredientId] ?? ''} onChange={e => setReasons(r => ({ ...r, [item.ingredientId]: e.target.value }))} placeholder="Lý do (bắt buộc)" /> : null,
+      ],
+    };
+  });
+  return <>
+    <div className="mod-filters filter-row">
+      <SearchField id="count-search" placeholder="Tìm nguyên liệu" label="Tìm nguyên liệu" value={query} onChange={setQuery} />
+      <p className="mod-sub">{`Tồn hệ thống = tồn sau lần kiểm trước + nhập − bếp dùng. Chênh lệch trên ${threshold}% cần ghi lý do (chỉnh ngưỡng ở Cấu hình chi nhánh).`}</p>
+    </div>
+    <PagedTable compact headers={['Nguyên liệu', 'Tồn hệ thống', 'Nhập / bếp dùng từ lần kiểm trước', 'Trong đó hao hủy', 'Số đếm thực tế', 'Chênh lệch', 'Lý do']} rows={rows} resetKey={q} />
+    {manager ? <div className="count-save">
+      <input aria-label="Ghi chú phiếu kiểm kê" placeholder="Ghi chú phiếu (ca, người đếm…)" value={note} onChange={e => setNote(e.target.value)} />
+      <Btn label={saving ? 'Đang lưu…' : `Lưu phiếu kiểm kê (${typed.length} dòng)`} action="count-save" disabled={saving || !typed.length || missingReason.length > 0} onClick={save} />
+      {missingReason.length ? <small className="count-diff is-flagged">{`Cần lý do cho: ${missingReason.map(i => i.name).join(', ')}`}</small> : null}
+    </div> : null}
+    {error ? <p className="ui-alert ui-alert--danger" role="alert">{error}</p> : null}
+    <h3 className="count-history-title">Các phiếu đã lưu</h3>
+    {counts.length ? <ul className="count-history">{counts.map(c => <li key={c.id}><button type="button" className="mod-code" data-count-open={c.id} onClick={() => engine.api(`/api/inventory/counts/${c.id}?branchId=${branch}`).then(setDetail)}>{`Phiếu #${c.id}`}</button><span>{`${dateTime(c.createdAt)} · ${c.countedBy} · ${c.lines} dòng · ${c.differences} dòng lệch`}</span>{c.flagged ? <StatusBadge tone="warning">{`${c.flagged} cảnh báo`}</StatusBadge> : <StatusBadge tone="success">Không cảnh báo</StatusBadge>}</li>)}</ul> : <p className="mod-sub">Chưa có phiếu kiểm kê.</p>}
+    {detail ? <section className="panel count-detail" data-count-detail={detail.id}><h3>{`Phiếu #${detail.id} · ${dateTime(detail.createdAt)} · ${detail.countedBy}`}{detail.note ? ` · ${detail.note}` : ''}</h3>
+      <ul>{detail.lines.map(l => <li key={l.id}><strong>{l.ingredient.name}</strong>{` hệ thống ${number(l.expected)} → đếm ${number(l.counted)} ${l.ingredient.unit} (${l.difference > 0 ? '+' : ''}${number(l.difference)}${l.variancePct !== null ? `, ${number(l.variancePct)}%` : ''}); nhập ${number(l.received)}, bếp dùng ${number(l.used)}, hao hủy ${number(l.wasted)}`}{l.reason ? ` · Lý do: ${l.reason}` : ''}{l.flagged ? <StatusBadge tone="warning">Vượt ngưỡng</StatusBadge> : null}</li>)}</ul>
+    </section> : null}
+  </>;
+}
+
 function HistoryTab({ entries }) {
   const [search, setSearch] = useState(''), [operation, setOperation] = useState('');
   const query = searchText(search.trim());
@@ -139,9 +208,9 @@ export function InventoryPage({ engine }) {
       <MetricCard label="Dưới tồn an toàn" value={String(belowSafety)} icon={<Icon name="download" />} layout="badge" tint="violet" />
     </MetricGrid>
     <Tabs className="inventory-tabs" label="Kho" idPrefix="inventory-tab" value={tab} onChange={setTab}
-      items={[{ id: 'stock', label: `Tồn kho (${items.length})` }, { id: 'restock', label: 'Gợi ý nhập' }, { id: 'history', label: `Lịch sử (${entries.length})` }]} />
+      items={[{ id: 'stock', label: `Tồn kho (${items.length})` }, { id: 'restock', label: 'Gợi ý nhập' }, ...(manager ? [{ id: 'count', label: 'Kiểm kê & hao hụt' }] : []), { id: 'history', label: `Lịch sử (${entries.length})` }]} />
     <section className="inventory-panel" role="tabpanel" aria-labelledby={`inventory-tab-${tab}`}>
-      {tab === 'stock' ? <StockTab items={items} admin={admin} manager={manager} /> : tab === 'restock' ? <RestockTab engine={engine} manager={manager} /> : <HistoryTab entries={entries} />}
+      {tab === 'stock' ? <StockTab items={items} admin={admin} manager={manager} /> : tab === 'restock' ? <RestockTab engine={engine} manager={manager} /> : tab === 'count' ? <CountTab engine={engine} manager={manager} /> : <HistoryTab entries={entries} />}
     </section>
   </>;
 }
