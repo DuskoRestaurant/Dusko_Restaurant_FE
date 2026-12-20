@@ -238,6 +238,14 @@ export function createServiceStore({
       receipt(request, 'settlement', result.settlementId);
       return result;
     }, result => `${result.closed ? 'Đã thu hết, bàn đã trống' : `Đã thu riêng ${money(result.amount)}`}${result.change ? `. Tiền thối ${money(result.change)}` : ''}.`),
+    /** Share the bill evenly between `parts` guests (0 removes the split while nobody has paid). */
+    splitEven: parts => adjust(() => sessionPost('/split-even', { parts }), result => result.split ? `Đã chia hóa đơn cho ${result.split.parts} người.` : 'Đã bỏ chia hóa đơn.'),
+    /** One guest pays their share; the table closes when the last share is paid. */
+    payShare: (index, payments) => adjust(async () => {
+      const result = await sessionPost('/pay-share', { index, payments });
+      if (result.closed) set({ table: null, session: null });
+      return result;
+    }, result => `${result.closed ? 'Đã thu đủ các phần, bàn đã trống' : `Đã thu phần ${result.index + 1}: ${money(result.amount)} (còn ${result.parts - result.paidShares} phần)`}${result.change ? `. Tiền thối ${money(result.change)}` : ''}.`),
     adjustBill: body => adjust(() => sessionPost('/adjustment', body), result => result.adjustment ? 'Đã cập nhật giảm giá và phụ thu.' : 'Đã bỏ giảm giá và phụ thu.'),
     mergeTable: withTableId => adjust(() => sessionPost('/merge', { withTableId }), result => `Đã gộp ${result.other} vào ${result.table}.`),
     detachTable: detachTableId => adjust(() => sessionPost('/detach', { detachTableId }), result => `Đã tách ${result.detached.name}; món của bàn đó vẫn tính vào hóa đơn chung.`),
