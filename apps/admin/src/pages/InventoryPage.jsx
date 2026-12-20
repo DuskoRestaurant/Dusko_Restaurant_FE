@@ -1,12 +1,12 @@
-// Kho: metric cards, then tabs Tồn kho / Cần mua / Lịch sử in the shared filter row and table.
+// Kho of the selected branch: metric cards, then tabs Tồn kho / Gợi ý nhập / Lịch sử in the shared filter row and table.
 // Reserved stock is a column of the stock table. Stock changes stay engine actions.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { dateTime } from '@dusko/core/api.js';
 import { Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge, Tabs, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { Btn, Empty, PageTitle, PagedTable } from './kit.jsx';
 
 const number = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 }).format(Number(value) || 0);
-const OPERATION = { ADJUST_STOCK: 'Cập nhật sau khi đếm', RECEIVE_STOCK: 'Nhập hàng', SALE_STOCK: 'Trừ khi thanh toán' };
+const OPERATION = { ADJUST_STOCK: 'Cập nhật sau khi đếm', RECEIVE_STOCK: 'Nhập hàng', SALE_STOCK: 'Trừ khi bếp nấu', WASTE_STOCK: 'Hao hủy (hủy món đã nấu)', RESTORE_STOCK: 'Trả lại kho' };
 const STOCK = { short: ['Thiếu hàng', 'danger'], low: ['Cần bổ sung', 'warning'], ok: ['Đủ hàng', 'success'] };
 const stockState = i => Number(i.shortage) > 0 ? 'short' : Number(i.availableStock ?? i.currentStock) <= Number(i.minStock) ? 'low' : 'ok';
 const searchText = value => String(value || '').toLocaleLowerCase('vi');
@@ -15,11 +15,11 @@ function historyEntry(log, items) {
   let d = {};
   try { d = JSON.parse(log.details || '{}'); } catch { /* keep the row without details */ }
   const i = items.find(item => item.id === log.entityId), unit = i?.unit || '';
-  const change = log.action === 'ADJUST_STOCK' ? `${number(d.before)} → ${number(d.after)} ${unit}` : log.action === 'RECEIVE_STOCK' ? `+${number(d.quantity)} ${unit}` : `−${number(Math.abs((d.after || 0) - (d.before || 0)))} ${unit}`;
+  const change = log.action === 'ADJUST_STOCK' ? `${number(d.before)} → ${number(d.after)} ${unit}` : log.action === 'RECEIVE_STOCK' ? `+${number(d.quantity)} ${unit}` : `${Number(d.quantity) >= 0 ? '+' : '−'}${number(Math.abs(Number(d.quantity) || 0))} ${unit}`;
   return { log, name: i?.name || `Nguyên liệu #${log.entityId}`, change, note: d.reason || d.reference || '—' };
 }
 
-function StockTab({ items, admin }) {
+function StockTab({ items, admin, manager }) {
   const [search, setSearch] = useState(''), [filter, setFilter] = useState('all');
   const query = searchText(search.trim());
   const rows = items.map(i => {
@@ -37,11 +37,11 @@ function StockTab({ items, admin }) {
         `${number(i.minStock)} ${i.unit}`,
         <details><summary>{`${i.recipes?.length || 0} món`}</summary>{(i.recipes || []).map(r => <div key={r.product.id} className="inventory-recipe-link"><Btn plain kind="text" action="inventory-recipe" data-id={r.product.id} label={r.product.name} /><small>{`${number(r.quantity)} ${i.unit}/suất`}</small></div>)}</details>,
         i.isActive === false ? <StatusBadge tone="neutral">Ngừng dùng</StatusBadge> : <StatusBadge tone={tone}>{label}</StatusBadge>,
-        admin ? <RowMenu label={`Thao tác cho ${i.name}`} items={[
+        manager ? <RowMenu label={`Thao tác cho ${i.name}`} items={[
           { action: 'receive-stock', label: 'Nhập hàng', icon: 'download', props: { 'data-id': i.id } },
           { action: 'adjust-stock', label: 'Đếm kho', icon: 'box', props: { 'data-id': i.id } },
-          { action: 'edit-ingredient', label: 'Sửa thông tin', icon: 'edit', props: { 'data-id': i.id } },
-          { action: 'ingredient-toggle', label: i.isActive === false ? 'Dùng lại' : 'Ngừng dùng', icon: 'power', danger: i.isActive !== false, props: { 'data-id': i.id } },
+          { action: 'edit-ingredient', label: admin ? 'Sửa thông tin' : 'Sửa mức tồn', icon: 'edit', props: { 'data-id': i.id } },
+          ...(admin ? [{ action: 'ingredient-toggle', label: i.isActive === false ? 'Dùng lại' : 'Ngừng dùng', icon: 'power', danger: i.isActive !== false, props: { 'data-id': i.id } }] : []),
         ]} /> : null,
       ],
     };
@@ -55,33 +55,47 @@ function StockTab({ items, admin }) {
       {admin ? <Btn label="Thêm nguyên liệu" action="new-ingredient" className="btn primary filter-row-end" /> : null}
     </div>
     {items.length ? <>
-      <PagedTable compact headers={['Nguyên liệu', 'Tồn kho', 'Đang giữ cho đơn', 'Còn dùng được', 'Mức nhắc', 'Món dùng', 'Tình trạng', 'Thao tác']} rows={rows} resetKey={`${query}|${filter}`} />
+      <PagedTable compact headers={['Nguyên liệu', 'Tồn kho', 'Đang giữ cho món', 'Còn dùng được', 'Mức nhắc', 'Món dùng', 'Tình trạng', 'Thao tác']} rows={rows} resetKey={`${query}|${filter}`} />
       <p id="inventory-no-results" className="inventory-no-results" hidden={visible > 0}>Không có nguyên liệu phù hợp.</p>
     </> : <Empty title="Chưa có nguyên liệu" detail="Thêm nguyên liệu rồi dùng Nhập hàng để ghi số lượng nhận được." />}
   </>;
 }
 
-function PlanTab({ plan, date, admin }) {
-  const rows = (plan || []).map(p => {
-    const unit = p.ingredient.unit, received = Number(p.receivedQuantity || 0), done = p.approvedByUser && received >= Number(p.suggestedOrderQty);
-    return {
-      key: p.id, cellClass: [, 'mod-desktop-only ui-numeric', 'ui-numeric', 'mod-desktop-only ui-numeric', , 'mod-actions-cell'],
-      cells: [
-        <><strong>{p.ingredient.name}</strong><span className="mod-mobile-only">{`Cần ${number(p.grossDemand)} ${unit} · đã nhận ${number(received)} ${unit}`}</span></>,
-        `${number(p.grossDemand)} ${unit}`, <strong>{`${number(p.suggestedOrderQty)} ${unit}`}</strong>, `${number(received)} ${unit}`,
-        !p.approvedByUser ? <StatusBadge tone="warning">Chờ duyệt</StatusBadge> : done ? <StatusBadge tone="success">Đã nhận đủ</StatusBadge> : <StatusBadge tone="info">Chờ giao</StatusBadge>,
-        !p.approvedByUser ? <Btn label="Duyệt" action="approve" kind="small" data-id={p.id} /> : admin && !done ? <Btn label="Nhập hàng" action="receive-stock" kind="small" data-id={p.ingredientId} data-plan={p.id} /> : null,
-      ],
-    };
-  });
+/**
+ * Restock suggestion of the branch shown: average daily use from the last 14 days of paid
+ * sales converted through the recipes, compared with available stock and safety stock.
+ * R = max(0, daily use × T + safety stock − available). Read only: stock rises when a receipt is recorded.
+ */
+function RestockTab({ engine, manager }) {
+  const branch = engine.state.branch;
+  const [days, setDays] = useState(7), [data, setData] = useState(null), [error, setError] = useState('');
+  useEffect(() => {
+    let live = true; setError('');
+    engine.api(`/api/inventory/restock-suggestions?branchId=${branch}&days=${days}`).then(result => { if (live) setData(result); }, failure => { if (live) { setData(null); setError(failure.message); } });
+    return () => { live = false; };
+  }, [branch, days]);
+  const items = data?.items || [];
+  const whole = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(Number(value) || 0);
+  const rows = items.map(r => ({
+    key: r.ingredientId, cellClass: [, 'mod-desktop-only ui-numeric', 'mod-desktop-only ui-numeric', 'mod-desktop-only ui-numeric', 'ui-numeric', 'mod-desktop-only', 'mod-actions-cell'],
+    cells: [
+      <><strong>{r.name}</strong><span className="mod-mobile-only">{`Dùng ${whole(r.dailyUse)} ${r.unit}/ngày · còn ${whole(r.availableStock)} ${r.unit}`}</span></>,
+      `${whole(r.dailyUse)} ${r.unit}`, `${whole(r.availableStock)} ${r.unit}`, `${whole(r.safetyStock)} ${r.unit}`,
+      <strong>{`${whole(r.suggestedQuantity)} ${r.unit}`}</strong>,
+      r.daysOfCover === null ? 'Chưa bán trong 14 ngày' : r.daysOfCover < days ? <StatusBadge tone="warning">{`Đủ ${whole(r.daysOfCover)} ngày`}</StatusBadge> : `Đủ ${whole(r.daysOfCover)} ngày`,
+      manager ? <Btn label="Nhập" action="receive-stock" kind="small" data-id={r.ingredientId} /> : null,
+    ],
+  }));
   return <>
     <div className="mod-filters filter-row">
-      <input id="plan-date" type="date" className="inventory-plan-date" aria-label="Ngày cần chuẩn bị" defaultValue={date} />
-      <Btn label="Xem dự báo" action="goto-forecast" kind="secondary" />
-      <Btn label="Tính lượng cần mua" action="plan" className="btn primary filter-row-end" />
+      <label className="inventory-cover">Số ngày cần dự trữ
+        <select id="restock-days" value={days} onChange={event => setDays(Number(event.target.value))}>{[3, 5, 7, 10, 14, 21, 30].map(n => <option key={n} value={n}>{`${n} ngày`}</option>)}</select>
+      </label>
+      <p className="mod-sub inventory-cover-note">{data ? `Dựa trên ${whole(data.soldPortions)} suất đã bán từ ${dateTime(data.from)} đến ${dateTime(data.to)}. Gợi ý = tiêu thụ/ngày × ${days} + tồn an toàn − còn dùng được.` : ''}</p>
     </div>
-    {rows.length ? <PagedTable compact headers={['Nguyên liệu', 'Nhu cầu dự kiến', 'Nên mua', 'Đã nhận', 'Tình trạng', 'Thao tác']} rows={rows} />
-      : <Empty title={plan ? 'Không cần mua thêm' : 'Chưa tính lượng cần mua'} detail={plan ? 'Tồn kho đủ cho ngày đã chọn.' : 'Chọn ngày rồi bấm Tính lượng cần mua.'} />}
+    {error ? <Empty title="Chưa tải được gợi ý nhập" detail={error} />
+      : rows.length ? <PagedTable compact headers={['Nguyên liệu', 'Tiêu thụ/ngày', 'Còn dùng được', 'Tồn an toàn', 'Gợi ý nhập', 'Đủ dùng', 'Thao tác']} rows={rows} resetKey={`${branch}|${days}`} />
+      : <Empty title={data ? 'Chưa cần nhập thêm' : 'Đang tính gợi ý…'} detail={data ? `Tồn kho đủ cho ${days} ngày tới và không dưới mức an toàn.` : ''} />}
   </>;
 }
 
@@ -106,27 +120,28 @@ function HistoryTab({ entries }) {
 
 export function InventoryPage({ engine }) {
   const { state } = engine;
-  const admin = engine.access(['ADMIN']);
-  const items = state.data.ingredients || [], plan = state.data.plan;
-  // The tab lives on the engine state so recalculating the plan (a page reload) stays on "Cần mua".
-  const [tab, setTabState] = useState(state.inventoryTab || 'stock');
+  const admin = engine.access(['ADMIN']), manager = engine.access(['ADMIN', 'MANAGER']);
+  const items = state.data.ingredients || [];
+  const branchName = (state.branches || []).find(b => b.id === state.branch)?.name || `Chi nhánh #${state.branch}`;
+  // The tab lives on the engine state so a page reload stays on the same tab.
+  const [tab, setTabState] = useState(state.inventoryTab === 'plan' ? 'restock' : state.inventoryTab || 'stock');
   const setTab = next => { state.inventoryTab = next; setTabState(next); };
   const entries = (state.data.history || []).map(log => historyEntry(log, items));
   const low = items.filter(i => stockState(i) !== 'ok').length, short = items.filter(i => stockState(i) === 'short').length;
   const reserved = items.filter(i => Number(i.committedStock) > 0).length;
-  const toBuy = (plan || []).filter(p => Number(p.suggestedOrderQty) > Number(p.receivedQuantity || 0)).length;
+  const belowSafety = items.filter(i => i.isActive !== false && Number(i.availableStock) < Number(i.safetyStock)).length;
   return <>
-    <PageTitle heading="Kho" tools={<>{admin ? <Btn label="Nhập Excel" action="open-inventory-import" kind="secondary" /> : null}<Btn label="Làm mới" action="reload" kind="secondary" /></>} />
+    <PageTitle heading={`Kho · ${branchName}`} text="Mỗi chi nhánh có kho riêng. Nguyên liệu được giữ khi xác nhận món và trừ khi bếp bắt đầu nấu." tools={<>{manager ? <Btn label="Nhập Excel" action="open-inventory-import" kind="secondary" /> : null}<Btn label="Làm mới" action="reload" kind="secondary" /></>} />
     <MetricGrid>
       <MetricCard label="Nguyên liệu" value={String(items.length)} icon={<Icon name="box" />} layout="badge" tint="teal" />
       <MetricCard label="Cần bổ sung" value={String(low)} description={short ? `${short} đang thiếu hàng` : ''} icon={<Icon name="alert" />} layout="badge" tint="amber" />
-      <MetricCard label="Đang giữ cho đơn" value={String(reserved)} icon={<Icon name="receipt" />} layout="badge" tint="blue" />
-      <MetricCard label="Cần mua" value={plan ? String(toBuy) : '—'} description={plan ? '' : 'Chưa tính'} icon={<Icon name="download" />} layout="badge" tint="violet" />
+      <MetricCard label="Đang giữ cho món đã xác nhận" value={String(reserved)} icon={<Icon name="receipt" />} layout="badge" tint="blue" />
+      <MetricCard label="Dưới tồn an toàn" value={String(belowSafety)} icon={<Icon name="download" />} layout="badge" tint="violet" />
     </MetricGrid>
     <Tabs className="inventory-tabs" label="Kho" idPrefix="inventory-tab" value={tab} onChange={setTab}
-      items={[{ id: 'stock', label: `Tồn kho (${items.length})` }, { id: 'plan', label: 'Cần mua' }, { id: 'history', label: `Lịch sử (${entries.length})` }]} />
+      items={[{ id: 'stock', label: `Tồn kho (${items.length})` }, { id: 'restock', label: 'Gợi ý nhập' }, { id: 'history', label: `Lịch sử (${entries.length})` }]} />
     <section className="inventory-panel" role="tabpanel" aria-labelledby={`inventory-tab-${tab}`}>
-      {tab === 'stock' ? <StockTab items={items} admin={admin} /> : tab === 'plan' ? <PlanTab plan={plan} date={state.date} admin={admin} /> : <HistoryTab entries={entries} />}
+      {tab === 'stock' ? <StockTab items={items} admin={admin} manager={manager} /> : tab === 'restock' ? <RestockTab engine={engine} manager={manager} /> : <HistoryTab entries={entries} />}
     </section>
   </>;
 }
