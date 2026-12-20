@@ -26,8 +26,12 @@
 .restaurant-help button:disabled,.combo-card button:disabled{opacity:.5}
 @media(max-width:720px){.combo-grid{grid-template-columns:1fr}.restaurant-help{right:12px;bottom:12px}}
 
-.help-suggestions{display:flex;flex-wrap:wrap;gap:var(--space-1);margin:var(--space-3) 0}
-.help-suggestions button{font:inherit;font-size:var(--control-font);text-align:left;color:var(--primary-ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-control);padding:var(--space-2);cursor:pointer}
+.help-suggestions{display:flex;flex-wrap:nowrap;gap:var(--space-1);margin:var(--space-2) 0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px;-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+/* One row the guest swipes sideways, so the suggestions never cover the conversation; a long
+   question is cut with … so the next one peeks in (the full text goes into the box when picked). */
+.help-suggestions::-webkit-scrollbar{display:none}
+.help-suggestions button{flex:0 0 auto;white-space:nowrap;max-width:78%;overflow:hidden;text-overflow:ellipsis;scroll-snap-align:start;font:inherit;font-size:var(--control-font);text-align:left;color:var(--primary-ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:var(--space-1) var(--space-3);cursor:pointer}
+.help-suggestions button:last-child{margin-right:var(--space-6)}
 .help-suggestions button:hover{background:var(--primary-soft)}
 .combo-card del{display:block;color:var(--muted);font-size:var(--fs-body)}
 .combo-card small{display:block;color:var(--success);font-weight:600;margin:var(--space-1) 0 var(--space-3)}

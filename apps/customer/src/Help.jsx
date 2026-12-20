@@ -27,7 +27,7 @@ export function Help({ token, request }) {
         <div className="help-heading"><h2>Trợ lý nhà hàng</h2><button className="help-close" aria-label="Đóng chat" onClick={() => show(false)}>×</button></div>
         <p className="help-disclosure">Hỗ trợ bởi Gemini. Câu hỏi, thực đơn và tên nguyên liệu được gửi tới Google để trả lời. Không gửi thông tin cá nhân.</p>
         <div className="help-messages" role="log" aria-live="polite" ref={messages}>{log.map((item, index) => <p key={index} className={item.className}>{item.text}</p>)}</div>
-        <div className="help-suggestions" aria-label="Câu hỏi gợi ý">{SUGGESTIONS.map(text => <button key={text} type="button" onClick={() => { setQuestion(text); input.current?.focus(); }}>{text}</button>)}</div>
+        <div className="help-suggestions" aria-label="Câu hỏi gợi ý">{SUGGESTIONS.map(text => <button key={text} type="button" title={text} onClick={() => { setQuestion(text); input.current?.focus(); }}>{text}</button>)}</div>
         <form onSubmit={submit}><label htmlFor="restaurant-question">Bạn cần hỗ trợ gì?</label><textarea ref={input} id="restaurant-question" maxLength={1000} required rows={2} placeholder="Ví dụ: 2 người, ngân sách 400.000đ, nên gọi món nào?" value={question} onChange={event => setQuestion(event.target.value)} /><button type="submit" disabled={sending}>{sending ? 'Đang trả lời…' : 'Gửi câu hỏi'}</button></form>
       </section>
     </aside>
