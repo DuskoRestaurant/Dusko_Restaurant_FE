@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { BusyButton } from './kit.jsx';
 import { OverviewPage } from './OverviewPage.jsx';
@@ -119,9 +119,10 @@ test('locations search tables by name without accents and pages the rest', () =>
   expect(container.querySelector('[data-location-pager]').hidden).toBe(true);
 });
 
-test('inventory filters low stock, pages ten rows and keeps engine actions on the rows', () => {
+test('inventory of the branch filters low stock, pages ten rows and shows the restock suggestion', async () => {
   const ingredients = Array.from({ length: 14 }, (_, i) => ({ id: i + 1, name: `Nguyên liệu ${i + 1}`, unit: 'kg', minStock: 5, currentStock: i, availableStock: i, committedStock: 0, shortage: 0, recipes: [] }));
-  const engine = { state: { date: '2026-12-10', data: { ingredients, plan: null, history: [] } }, access: () => true };
+  const restock = { branch: { id: 1, name: 'Q1' }, windowDays: 14, coverDays: 7, soldPortions: 140, from: '2026-12-01T00:00:00Z', to: '2026-12-15T00:00:00Z', items: [{ ingredientId: 1, name: 'Nguyên liệu 1', unit: 'kg', dailyUse: 1.5, availableStock: 3, safetyStock: 2, suggestedQuantity: 9.5, daysOfCover: 2 }] };
+  const engine = { state: { branch: 1, branches: [{ id: 1, name: 'Q1' }], date: '2026-12-10', data: { ingredients, history: [] } }, access: () => true, api: async () => restock };
   const { container } = render(<InventoryPage engine={engine} />);
   const shown = () => container.querySelectorAll('[data-inventory-row]:not([hidden])').length;
   expect(shown()).toBe(10);
@@ -131,10 +132,11 @@ test('inventory filters low stock, pages ten rows and keeps engine actions on th
   expect(container.querySelector('[data-inventory-row]:not([hidden]) [data-action="adjust-stock"]').dataset.id).toBe('1');
   fireEvent.click(container.querySelector('#inventory-clear'));
   expect(container.querySelector('.mod-pager [data-pager-total]').textContent).toBe('Tổng: 14 dòng');
-  // Purchase plan and history live in their own tabs; the chosen tab survives a page reload.
-  fireEvent.click(container.querySelector('#inventory-tab-plan'));
-  expect(container.querySelector('#plan-date').value).toBe('2026-12-10');
-  expect(engine.state.inventoryTab).toBe('plan');
+  // Restock suggestion and history live in their own tabs; the chosen tab survives a page reload.
+  fireEvent.click(container.querySelector('#inventory-tab-restock'));
+  expect(engine.state.inventoryTab).toBe('restock');
+  expect(await screen.findByText('9,5 kg')).toBeTruthy();
+  expect(container.querySelector('#restock-days').value).toBe('7');
   fireEvent.click(container.querySelector('#inventory-tab-history'));
   expect(container.textContent).toContain('Chưa có giao dịch');
 });

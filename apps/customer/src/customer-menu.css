@@ -201,3 +201,8 @@ body:has(.customer-layout) .guest-menu-heading h2{font-size:var(--fs-h2)}
 .guest-option-chip:focus-within{outline:2px solid var(--focus-ring);outline-offset:2px}
 .guest-cart-name{display:grid;min-width:0}
 .guest-cart-options{color:var(--primary-ink);font-size:var(--fs-small);font-weight:600}
+/* In-card stepper (− n +) for dishes without options: same 44px targets as the add button. */
+.guest-dish-stepper{margin-left:auto;display:inline-flex;align-items:center;gap:var(--space-1)}
+.guest-dish-stepper button{margin-left:0}
+.guest-dish-stepper output{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;font-size:var(--fs-body)}
+.guest-dish-order:has(.guest-dish-stepper){flex-wrap:wrap;row-gap:var(--space-1)}

@@ -1,4 +1,4 @@
-/* Kitchen board (KitchenBoard.jsx): station chips and a one-line connection status, then three columns
+/* Kitchen board (KitchenBoard.jsx): station chips and a one-line connection status, then three columns (waiting is wider, each column scrolls on its own)
    Chờ nấu → Đang nấu → Xong · chờ mang ra, each at most 340px wide. No status text while all is well. Every card has the same seven rows,
    one fact per row on a single line (long text ends in "…"), so all cards are the same size. One 1px
    border on every side; the button moves a card on, tapping the card opens its details.
@@ -18,9 +18,14 @@
 .kb-sound svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .kb-sound[aria-pressed=false]{color:var(--muted)}
 .kb-tabs{display:none}
-.kb-columns{display:grid;grid-template-columns:repeat(3,minmax(0,340px));gap:var(--space-4);align-items:start}
-.kb-column{min-width:0;padding:var(--space-3);border-radius:14px;background:var(--surface-sunken)}
-.kb-column__head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:0 var(--space-1) var(--space-3)}
+/* The waiting queue is usually the longest: it gets half the width and lays its cards out in a grid,
+   so a long queue fills the width instead of growing downwards. Every column scrolls on its own
+   inside the viewport, so the cook never scrolls the page and Cooking / Done keep no empty space. */
+.kb-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr) minmax(260px,1fr);gap:var(--space-4);align-items:stretch}
+.kb-column{display:flex;flex-direction:column;min-width:0;max-height:calc(100dvh - var(--kb-columns-top,230px));min-height:320px;padding:var(--space-3);border-radius:14px;background:var(--surface-sunken);overflow:hidden}
+.kb-column__head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:0 var(--space-1) var(--space-3)}
+.kb-column__list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;padding-right:2px}
+.kb-column--scheduled .kb-column__list{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 .kb-column__head h2{margin:0;font-size:var(--fs-lead);font-weight:700}
 .kb-column__head span{min-width:28px;padding:2px var(--space-2);border-radius:999px;background:var(--surface);font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
 .kb-column__list{display:grid;gap:var(--space-3)}
@@ -100,7 +105,8 @@
   .kb-tabs button[aria-selected=true]{background:var(--surface);box-shadow:0 1px 2px rgba(16,24,40,.08)}
   .kb-tabs b{font-variant-numeric:tabular-nums}
   .kb-columns{grid-template-columns:minmax(0,1fr)}
-  .kb-column{padding:0;background:transparent}
+  .kb-column{padding:0;background:transparent;max-height:none;min-height:0;overflow:visible}
+  .kb-column__list{overflow:visible}
   .kb-column__head{display:none}
   .kb-board[data-view=SCHEDULED] .kb-column:not(.kb-column--scheduled),
   .kb-board[data-view=COOKING] .kb-column:not(.kb-column--cooking),
@@ -117,3 +123,8 @@
 .ks-policy--embedded fieldset .ks-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:560px){.ks-policy--embedded .ks-fields,.ks-policy--embedded fieldset .ks-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .kb-sound:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+/* Tables waiting past the branch's thresholds (load estimate), one line above the columns. */
+.kb-waiting{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--tint-amber-ink,#A15C07);border-radius:10px;background:var(--tint-amber,#FFF4E0)}
+.kb-waiting ul{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:0;padding:0;list-style:none}
+.kb-waiting__table{padding:2px var(--space-2);border-radius:999px;background:var(--surface);font-size:var(--fs-small);font-weight:600}
+.kb-waiting__table.is-late{background:var(--danger-soft);color:var(--danger)}

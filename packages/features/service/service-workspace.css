@@ -411,3 +411,4 @@
 .sw-options-dialog .sw-stepper{display:flex;align-items:center;gap:var(--space-3)}
 .sw-options-dialog .sw-stepper .sw-button{width:44px;min-height:44px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);font:inherit;font-weight:700}
 .sw-cart-options{display:block;color:var(--primary-ink);font-size:var(--fs-small);font-weight:600}
+.sw-split-shares{display:grid;gap:6px;margin:0;padding:0;list-style:none}.sw-split-shares li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.sw-split-shares label{display:flex;gap:8px;align-items:center}

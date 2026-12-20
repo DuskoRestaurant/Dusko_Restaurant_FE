@@ -249,6 +249,37 @@ function PayItemsDialog({ dispose, store }) {
   );
 }
 
+/**
+ * Bill shared evenly: pick how many guests, then take each guest's share as they leave.
+ * Once someone has paid, the bill is frozen (no cancel, move, discount or extra order) until all shares are in.
+ */
+function SplitBillDialog({ dispose, store }) {
+  const s = store.getState(), split = s.session?.billSplit;
+  const [parts, setParts] = useState(split?.parts || Math.max(2, s.session?.partySize || 2));
+  const unpaid = split ? split.shares.map((amount, index) => ({ index, amount })).filter(share => !split.paid.some(p => p.index === share.index)) : [];
+  const [index, setIndex] = useState(unpaid[0]?.index ?? 0), [payments, setPayments] = useState([]);
+  const share = split ? split.shares[index] : 0;
+  useEffect(() => { setPayments(share ? [{ method: 'CASH', amount: share, tendered: '' }] : []); }, [share]);
+  const state = paymentState(payments, share);
+  if (!split) return (
+    <AdjustDialog dispose={dispose} title={`Chia đều hóa đơn · ${s.table.tableName}`} confirmLabel={`Chia cho ${parts} người`} ready={parts >= 2 && parts <= 20} submit={() => store.actions.splitEven(Number(parts))}>
+      <label className="sw-adjust-field">Số người trả<input data-adjust="parts" type="number" min={2} max={20} value={parts} onChange={event => setParts(event.target.value)} /></label>
+      <p className="sw-adjust-note">Mỗi người trả một phần bằng nhau, phần lẻ đồng tính vào những người đầu. Khi đã có người trả, hóa đơn được giữ nguyên cho đến khi thu đủ.</p>
+    </AdjustDialog>
+  );
+  return (
+    <AdjustDialog dispose={dispose} title={`Thu từng phần · ${s.table.tableName}`} confirmLabel={share ? `Thu phần ${index + 1}: ${money(share)}` : 'Đã thu đủ'}
+      ready={Boolean(unpaid.length) && state.valid} details={[['Tổng hóa đơn', money(split.total)], ['Đã thu', `${split.paid.length}/${split.parts} phần`]]} detailsFirst
+      submit={() => store.actions.payShare(index, paymentBody(payments))}>
+      <ul className="sw-split-shares" data-split-shares="">{split.shares.map((amount, i) => { const paid = split.paid.some(p => p.index === i); return (
+        <li key={i}><label><input type="radio" name="split-share" disabled={paid} checked={index === i} onChange={() => setIndex(i)} />{`Phần ${i + 1}`}</label><strong>{money(amount)}</strong><span>{paid ? 'Đã trả' : 'Chưa trả'}</span></li>
+      ); })}</ul>
+      {unpaid.length ? <PaymentLines due={share} lines={payments} onChange={setPayments} /> : null}
+      {!split.paid.length ? <button type="button" className="sw-button" data-split-clear="" onClick={async () => { await store.actions.splitEven(0); document.querySelector('dialog[open]')?.close(); }}>Bỏ chia hóa đơn</button> : null}
+    </AdjustDialog>
+  );
+}
+
 function AdjustmentFields({ label, value, onChange, disabled, maxPercent }) {
   return (
     <fieldset className="sw-adjust-group" disabled={disabled} data-adjust-group={label}>
@@ -342,6 +373,7 @@ export const openMoveTable = opener(MoveTableDialog);
 export const openPartySize = opener(PartySizeDialog);
 export const openPayment = opener(PaymentDialog);
 export const openPayItems = opener(PayItemsDialog);
+export const openSplitBill = opener(SplitBillDialog);
 export const openAdjustBill = opener(AdjustBillDialog);
 export const openMerge = opener(MergeDialog);
 export const openWalkOut = opener(WalkOutDialog);

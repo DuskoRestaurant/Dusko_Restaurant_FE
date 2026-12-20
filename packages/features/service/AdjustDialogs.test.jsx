@@ -267,3 +267,27 @@ test('rejecting a waiting request needs a reason before the button works', async
   await click(reject());
   expect(view.calls.find(call => call.path.endsWith('/wait/reject')).body).toEqual({ branchId: 1, reason: 'Gọi nhầm món' });
 });
+
+test('a cashier shares the bill evenly, then takes one share; a share already paid cannot be picked', async () => {
+  const split = { parts: 3, total: 140000, shares: [46668, 46666, 46666], paid: [{ index: 0, settlementId: 's0', at: '' }] };
+  const view = workspace('CASHIER', { '/split-even': { split: { ...split, paid: [] } }, '/pay-share': { index: 1, amount: 46666, parts: 3, paidShares: 2, change: 0, closed: false } }, { session: { ...served, billSplit: split } });
+  await openBill(view);
+  const button = view.container.querySelector('[data-sw="split-bill"]');
+  expect(button.textContent).toBe('Chia đều · 1/3');
+  await click(button);
+  const radios = dialog().querySelectorAll('[data-split-shares] input');
+  expect(radios[0].disabled).toBe(true);
+  expect(dialog().querySelector('[data-split-clear]')).toBeNull();
+  expect(dialog().querySelector('[data-confirm="accept"]').textContent).toContain('Thu phần 2');
+  await click(dialog().querySelector('[data-confirm="accept"]'));
+  expect(view.calls.find(call => call.path.endsWith('/pay-share')).body).toEqual({ branchId: 1, sessionId: 'session', index: 1, payments: [{ method: 'CASH', amount: 46666 }] });
+});
+
+test('without a split the dialog asks how many guests pay', async () => {
+  const view = workspace('CASHIER', { '/split-even': { split: { parts: 4, total: 140000, shares: [35000, 35000, 35000, 35000], paid: [] } } }, { session: served });
+  await openBill(view);
+  await click(view.container.querySelector('[data-sw="split-bill"]'));
+  fireEvent.change(dialog().querySelector('[data-adjust="parts"]'), { target: { value: '4' } });
+  await click(dialog().querySelector('[data-confirm="accept"]'));
+  expect(view.calls.find(call => call.path.endsWith('/split-even')).body).toEqual({ branchId: 1, sessionId: 'session', parts: 4 });
+});

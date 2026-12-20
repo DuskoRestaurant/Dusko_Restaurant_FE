@@ -12,7 +12,7 @@ import { bookingText, filterServiceTables, seatedFor, serviceTableFilters, table
 import { ReservationsPanel } from './ReservationsPanel.jsx';
 import { dishName, lineProductId, money, PAYMENT_LABELS, quantities, sessionView, shortCode, statusText, time } from './service-store.js';
 import { openDishOptions } from './DishOptionsDialog.jsx';
-import { openAdjustBill, openCancelItems, openMerge, openMoveItems, openMoveTable, openPartySize, openPayItems, openPayment, openWalkOut } from './AdjustDialogs.jsx';
+import { openAdjustBill, openCancelItems, openMerge, openMoveItems, openMoveTable, openPartySize, openPayItems, openPayment, openSplitBill, openWalkOut } from './AdjustDialogs.jsx';
 
 const Busy = createContext(false);
 
@@ -206,7 +206,7 @@ function BillPanel({ store, s, v, onCustomer }) {
   return (
     <div className="sw-bill-layout">
       <section className="sw-bill-orders" aria-label="Các lượt gọi món đã nhận">
-        {v.active.length ? <div className="sw-bill-tools"><SwButton action="cancel-items" onClick={() => openCancelItems(store)}>Hủy món</SwButton><SwButton action="move-items" onClick={() => openMoveItems(store)}>Chuyển món</SwButton>{mayPay ? <SwButton action="pay-items" onClick={() => openPayItems(store)}>Thanh toán riêng</SwButton> : null}<SwButton action="walkout" className="sw-button sw-danger" onClick={() => openWalkOut(store)}>Khách bỏ về</SwButton></div> : null}
+        {v.active.length ? <div className="sw-bill-tools"><SwButton action="cancel-items" onClick={() => openCancelItems(store)}>Hủy món</SwButton><SwButton action="move-items" onClick={() => openMoveItems(store)}>Chuyển món</SwButton>{mayPay ? <SwButton action="pay-items" onClick={() => openPayItems(store)}>Thanh toán riêng</SwButton> : null}{mayPay ? <SwButton action="split-bill" onClick={() => openSplitBill(store)}>{s.session.billSplit ? `Chia đều · ${s.session.billSplit.paid.length}/${s.session.billSplit.parts}` : 'Chia đều'}</SwButton> : null}<SwButton action="walkout" className="sw-button sw-danger" onClick={() => openWalkOut(store)}>Khách bỏ về</SwButton></div> : null}
         {v.active.length ? <table className="sw-bill-table">
           <thead><tr><th scope="col">Món</th><th scope="col">SL</th><th scope="col">Thành tiền</th></tr></thead>
           {v.active.map(order => (

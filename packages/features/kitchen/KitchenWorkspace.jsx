@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { watchChanges } from '@dusko/core/live-updates.js';
 import { readDispatchStatus } from './kitchen-dispatch.js';
 import { kitchenAssignments, readKitchenSchedule } from './kitchen-scheduling.js';
-import { KitchenBoard, openKitchenSettings, useSavedStation, useStationSlots } from './KitchenBoard.jsx';
+import { KitchenBoard, openKitchenSettings, useKitchenLoad, useSavedStation, useStationSlots } from './KitchenBoard.jsx';
 
 const DONE_VISIBLE = 15 * 60 * 1000;
 
@@ -15,6 +15,7 @@ export function KitchenWorkspace({ request, branchId, pollMs = 15000, canConfigu
   const [station, setStation] = useSavedStation();
   const [settingsKey, setSettingsKey] = useState(0);
   const { slots, stations } = useStationSlots(request, branchId, settingsKey);
+  const kitchenLoad = useKitchenLoad(request, branchId, view.batches);
   const [busy, setBusy] = useState(false);
   const live = useRef({ disposed: false, pending: null, again: false, busy: false, controller: null, batches: [] });
 
@@ -96,7 +97,7 @@ export function KitchenWorkspace({ request, branchId, pollMs = 15000, canConfigu
         </div>
       </div>
       <p className="kitchen-error" data-kw-error="" role="alert" hidden={!error}>{error}</p>
-      <KitchenBoard batches={[...batches, ...recent]} assignments={assignments} slots={slots} stations={stations} station={station} onStation={setStation} busy={busy}
+      <KitchenBoard kitchenLoad={kitchenLoad} batches={[...batches, ...recent]} assignments={assignments} slots={slots} stations={stations} station={station} onStation={setStation} busy={busy}
         onAdvance={(batch, next) => advance(batch.id, next)} onUndo={undo} status={{ updatedAt: updated, failed, dispatch }} />
     </section>
   );

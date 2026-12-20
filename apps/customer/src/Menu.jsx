@@ -21,15 +21,30 @@ function ComboCard({ p, api, sessionOpen, chosen, onAdd }) {
   );
 }
 
-function DishCard({ p, api, sessionOpen, quantity, adding, open }) {
+/**
+ * One dish. A dish without options is added straight from the card: "+" adds one portion and, once
+ * it is in the shared basket, a − n + stepper changes the quantity in place, with no popup. A dish
+ * with options (doneness, size…) still opens its details to pick them. Tapping the photo or the
+ * name always opens the details.
+ */
+export function DishCard({ p, api, sessionOpen, quantity, adding, open, change }) {
   const unavailable = !p.canOrder;
+  const hasOptions = (p.options || []).length > 0;
+  const max = Math.max(0, p.maxOrderQuantity ?? 1000);
+  const stepper = !unavailable && !hasOptions && quantity > 0;
   return (
     <article className={`guest-dish ${unavailable ? 'guest-dish-unavailable' : ''}`}>
       <button type="button" className="guest-dish-photo" data-menu-detail={p.id} aria-label={`Xem ${p.name}`} onClick={open}>{p.imageUrl ? <img src={imageSrc(p.imageUrl, api)} alt="" loading="lazy" /> : <span>Chưa có ảnh</span>}</button>
       <div className="guest-dish-info"><div className="guest-dish-title"><h4><button type="button" data-menu-detail={p.id} onClick={open}>{p.name}</button></h4><div className="guest-dish-badges">{customerDishBadges(p).map(badge => <span key={badge.key} className={`guest-badge guest-badge-${badge.tone}`}>{badge.label}</span>)}</div></div>
         {p.description ? <p className="guest-dish-description">{p.description}</p> : null}
-        <div className="guest-dish-order"><div className="guest-dish-price"><strong>{money(p.sellingPrice)}</strong>{unavailable ? <small>{p.availabilityReason || 'Tạm hết'}</small> : <span className="guest-dish-counter" hidden={!quantity}>Đã chọn <b data-quantity={p.id}>{quantity}</b></span>}</div>
-          {unavailable ? null : <button type="button" data-menu-add={p.id} aria-label={`Tùy chỉnh và thêm ${p.name}`} disabled={!sessionOpen || adding} aria-busy={adding ? 'true' : undefined} onClick={open}>+</button>}</div></div>
+        <div className="guest-dish-order"><div className="guest-dish-price"><strong>{money(p.sellingPrice)}</strong>{unavailable ? <small>{p.availabilityReason || 'Tạm hết'}</small> : <span className="guest-dish-counter" hidden={!quantity || stepper}>Đã chọn <b data-quantity={p.id}>{quantity}</b></span>}</div>
+          {unavailable ? null : stepper
+            ? <div className="cart-stepper guest-dish-stepper" role="group" aria-label={`Số lượng ${p.name}`}>
+                <button type="button" data-menu-minus={p.id} aria-label={`Bớt một ${p.name}`} disabled={!sessionOpen || adding} onClick={() => change(-1)}>−</button>
+                <output data-quantity={p.id} aria-live="polite">{quantity}</output>
+                <button type="button" data-menu-plus={p.id} aria-label={`Thêm một ${p.name}`} disabled={!sessionOpen || adding || quantity >= max} onClick={() => change(1)}>+</button>
+              </div>
+            : <button type="button" data-menu-add={p.id} aria-label={hasOptions ? `Chọn tùy chọn và thêm ${p.name}` : `Thêm ${p.name}`} disabled={!sessionOpen || adding || max < 1} aria-busy={adding ? 'true' : undefined} onClick={hasOptions ? open : () => change(1)}>+</button>}</div></div>
     </article>
   );
 }
@@ -140,7 +155,7 @@ export function Menu({ state, store, api }) {
         <div className="guest-menu-sections" ref={sections}>{groups.length ? groups.map((group, index) => (
           <section key={index} className="guest-menu-group" id={`guest-category-${index}`} aria-labelledby={`guest-category-title-${index}`}><h3 className="guest-category-title" id={`guest-category-title-${index}`}>{group.name}</h3><div className="guest-dishes">{group.items.map(p => p.combo
             ? <ComboCard key={p.id} p={p} api={api} sessionOpen={sessionOpen} chosen={comboCounts.find(c => c.key === p.combo.id)?.quantity || 0} onAdd={() => store.addCombo(combos.find(c => c.id === p.combo.id))} />
-            : <DishCard key={p.id} p={p} api={api} sessionOpen={sessionOpen} quantity={state.cart ? lines.get(p.id)?.quantity || 0 : 0} adding={state.addingIds.includes(p.id)} open={event => openDetail(p, event.currentTarget)} />)}</div></section>
+            : <DishCard key={p.id} p={p} api={api} sessionOpen={sessionOpen} quantity={state.cart ? lines.get(p.id)?.quantity || 0 : 0} adding={state.addingIds.includes(p.id)} open={event => openDetail(p, event.currentTarget)} change={delta => store.changeQuantity(p.id, delta)} />)}</div></section>
         )) : <p className="guest-menu-empty" role="status">Không tìm thấy món. Thử tên khác nhé.</p>}</div>
       </div>
       <p className="guest-menu-image-note">Ảnh món ăn mang tính minh họa · <a href="/menu-image-credits.html" target="_blank" rel="noopener">Nguồn ảnh</a></p>

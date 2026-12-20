@@ -19,6 +19,7 @@ import { InventoryPage } from './pages/InventoryPage.jsx';
 import { ForecastPage } from './pages/ForecastPage.jsx';
 import { AnalyticsPage } from './pages/AnalyticsPage.jsx';
 import { CombosPage } from './pages/CombosPage.jsx';
+import { SettingsPage } from './pages/SettingsPage.jsx';
 import { PipelinePage } from './pages/PipelinePage.jsx';
 import { AccountsPage } from './pages/AccountsPage.jsx';
 import { BackupsPage } from './pages/BackupsPage.jsx';
@@ -28,7 +29,7 @@ import { CustomersPage, PromotionsPage, TiersPage } from './pages/CustomerPages.
 const ROLE_LABELS = { ADMIN: 'Quản trị viên', MANAGER: 'Quản lý', CASHIER: 'Thu ngân', WAITER: 'Phục vụ', CHEF: 'Bếp' };
 // First and last word, e.g. "Nguyễn Văn Tòng" -> "NT".
 const initials = name => { const parts = String(name || '').trim().split(/\s+/).filter(Boolean); return ((parts[0]?.[0] || 'K') + (parts.length > 1 ? parts.at(-1)[0] : '')).toUpperCase(); };
-const NAV_GROUPS = [[null, ['overview']], ['Vận hành', ['orders', 'receipts', 'kitchen', 'locations', 'catalog']], ['Kho', ['inventory']], ['Khách hàng & ưu đãi', ['customers', 'tiers', 'promotions', 'combos']], ['Phân tích', ['forecast', 'analytics', 'pipeline']], ['Hệ thống', ['users', 'backups']]];
+const NAV_GROUPS = [[null, ['overview']], ['Vận hành', ['orders', 'receipts', 'kitchen', 'locations', 'catalog']], ['Kho', ['inventory']], ['Khách hàng & ưu đãi', ['customers', 'tiers', 'promotions', 'combos']], ['Phân tích', ['forecast', 'analytics', 'pipeline']], ['Hệ thống', ['settings', 'users', 'backups']]];
 const Svg = ({ html, as: Tag = 'span', ...props }) => <Tag {...props} dangerouslySetInnerHTML={{ __html: html }} />;
 
 /**
@@ -59,7 +60,7 @@ export function createShellStore() {
 }
 
 
-const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage, receipts: ReceiptsPage, catalog: CatalogPage, locations: LocationsPage, inventory: InventoryPage, forecast: ForecastPage, analytics: AnalyticsPage, combos: CombosPage, pipeline: PipelinePage, customers: CustomersPage, tiers: TiersPage, promotions: PromotionsPage, users: AccountsPage, backups: BackupsPage, loading: LoadingPage, error: ErrorPage };
+const PAGES = { overview: OverviewPage, orders: OrdersPage, kitchen: KitchenPage, receipts: ReceiptsPage, catalog: CatalogPage, locations: LocationsPage, inventory: InventoryPage, forecast: ForecastPage, analytics: AnalyticsPage, combos: CombosPage, settings: SettingsPage, pipeline: PipelinePage, customers: CustomersPage, tiers: TiersPage, promotions: PromotionsPage, users: AccountsPage, backups: BackupsPage, loading: LoadingPage, error: ErrorPage };
 /** #page stays mounted; the page inside is remounted on every showPage(), as the HTML pages were rebuilt. */
 function Page({ engine, view }) {
   const Current = view.page && PAGES[view.page];

@@ -57,8 +57,8 @@ const catalogViews=new Map();
 const catalogView=()=>{const key=state.user?.id+':'+state.branch;if(!catalogViews.has(key))catalogViews.set(key,{});return catalogViews.get(key);};
 function readSessionUser() { try { return JSON.parse(sessionStorage.getItem('dusko_user') || 'null'); } catch { sessionStorage.removeItem('dusko_user'); return null; } }
 const state = { page: new URLSearchParams(location.search).get('page') || 'overview', backupId: new URLSearchParams(location.search).get('backup') || null, detailId: new URLSearchParams(location.search).get('id') || null, pageLoadSeq: 0, branch: Number(localStorage.getItem('dusko_branch') || 1), token: sessionStorage.getItem('dusko_token') || '', user: readSessionUser(), branches: [], data: {}, cart: [], tableId: '', date: tomorrow(), status: '', loading: false, kitchenStatus:'ALL', kitchenStation:'ALL', kitchenLastUpdated:null, kitchenError:null, ordersTab:'tables' };
-const nav = [ ['overview','Tổng quan','◫'], ['orders','Phục vụ & thu ngân','▤'], ['receipts','Hóa đơn','▤'], ['kitchen','Màn hình bếp','◈'], ['inventory','Kho hiện tại','▦'], ['forecast','Dự báo AI','✧'], ['combos','Duyệt combo','◇'], ['pipeline','Luồng FP-Growth','◇'], ['analytics','Phân tích món','◉'], ['locations','Chi nhánh & bàn','▥'], ['catalog','Thực đơn','◧'], ['users','Tài khoản','◉'], ['customers','Khách hàng','◎'], ['tiers','Hạng thành viên','◆'], ['promotions','Khuyến mãi','%'], ['backups','Sao lưu dữ liệu','▦'] ];
-const pages = { ADMIN: nav.map(x=>x[0]), MANAGER: ['overview','orders','receipts','kitchen','inventory','forecast','pipeline','analytics','locations','catalog','customers'] };
+const nav = [ ['overview','Tổng quan','◫'], ['orders','Phục vụ & thu ngân','▤'], ['receipts','Hóa đơn','▤'], ['kitchen','Màn hình bếp','◈'], ['inventory','Kho hiện tại','▦'], ['forecast','Dự báo AI','✧'], ['combos','Combo','◇'], ['pipeline','Luồng FP-Growth','◇'], ['analytics','Phân tích món','◉'], ['locations','Chi nhánh & bàn','▥'], ['catalog','Thực đơn','◧'], ['users','Tài khoản','◉'], ['customers','Khách hàng','◎'], ['tiers','Hạng thành viên','◆'], ['promotions','Khuyến mãi','%'], ['settings','Cấu hình chi nhánh','⚙'], ['backups','Sao lưu dữ liệu','▦'] ];
+const pages = { ADMIN: nav.map(x=>x[0]), MANAGER: ['overview','orders','receipts','kitchen','inventory','forecast','pipeline','analytics','locations','catalog','customers','combos','settings'] };
 // Split lock (user decision 2026-10-25): management is ADMIN/MANAGER only.
 // CASHIER/WAITER/CHEF work in staff-app; BE operational APIs stay open to
 // them (staff-app needs them), so this is a frontend-app lock, not an API lock.
@@ -226,6 +226,7 @@ async function loadPage() {
     if(requestedPage==='users'){showPage('users');}
     if(['customers','tiers','promotions'].includes(requestedPage)){const data=await customerPageData(requestedPage,requestedBranch);if(!stillCurrent())return;state.data=data;showPage(requestedPage);}
     if(requestedPage==='combos')showPage('combos');
+    if(requestedPage==='settings')showPage('settings');
     if(requestedPage==='pipeline')showPage('pipeline');
     if(requestedPage==='analytics') { const products=await api('/api/analytics/recipe-cost'); if(!stillCurrent())return; state.data.products=products; analytics(); }
 
@@ -239,7 +240,7 @@ let promotionFilter={search:'',type:'',isActive:''};
 const loadPromotionOptions=async(branch=state.branch)=>{const [tiers,products,categories]=await Promise.all([api(`/api/customer-tiers?branchId=${branch}`),api('/api/catalog/products'),api('/api/catalog/categories')]);return {tiers,products,categories};};
 async function customerPageData(page,branch){
   if(page==='customers')return {customers:(await api(`/api/customers?branchId=${branch}`)).items||[]};
-  if(page==='tiers')return {tiers:await api(`/api/customer-tiers?branchId=${branch}`)};
+  if(page==='tiers'){const [tiers,customers]=await Promise.all([api(`/api/customer-tiers?branchId=${branch}`),state.detailId?api(`/api/customers?branchId=${branch}`).then(r=>r.items||[]):[]]);return {tiers,customers};}
   // 'new' and 'edit-<id>' open the promotion page, which loads its own data.
   if(state.detailId&&(state.detailId==='new'||state.detailId.startsWith('edit-')))return {};
   if(state.detailId){try{return {promotion:await api(`/api/promotions/${encodeURIComponent(state.detailId)}?branchId=${branch}`)};}catch(error){return {promotionError:error.message};}}
@@ -254,7 +255,7 @@ async function workspaceRead(path,page,branch) {
   const legacy={
     overview:{dashboard:`/api/analytics/dashboard?branchId=${branch}`,orders:`/api/orders?branchId=${branch}`,batches:`/api/kds/batches?branchId=${branch}`},
     orders:{orders:`/api/orders?branchId=${branch}`,products:'/api/catalog/products',tables:`/api/catalog/branches/${branch}/tables`},
-    inventory:{ingredients:'/api/inventory/ingredients',plan:`/api/inventory/plan?targetDate=${state.date}&branchId=${branch}`,history:'/api/inventory/history'},
+    inventory:{ingredients:`/api/inventory/ingredients?branchId=${branch}`,plan:`/api/inventory/plan?targetDate=${state.date}&branchId=${branch}`,history:`/api/inventory/history?branchId=${branch}`},
     locations:{branches:'/api/catalog/branches',tables:`/api/catalog/branches/${branch}/tables`,qr:`/api/catalog/branches/${branch}/table-qr`},
     catalog:{categories:'/api/catalog/categories',products:access(['ADMIN'])?'/api/catalog/products/manage':'/api/catalog/products'},
   };
@@ -319,7 +320,7 @@ function policyProps(){
 function updateKitchenLive() { if(state.page==='kitchen') ui.update(); }
 function inventory() { showPage('inventory'); }
 function openInventoryImport() {
-  openInventoryImportDialog({ingredients:state.data.ingredients||[],request:api,toast,onSaved:()=>loadPage()});
+  openInventoryImportDialog({ingredients:state.data.ingredients||[],request:api,toast,branchId:state.branch,onSaved:()=>loadPage()});
 }
 function captureAiInputs() {
   state.aiAnalysis ||= {};
@@ -385,7 +386,7 @@ const productFields=p=>[...(p?[]:[f('code','Mã món','',{required:true})]),f('n
 const ingredientFields=i=>[...(i?[]:[f('code','Mã nguyên liệu','',{required:true})]),f('name','Tên nguyên liệu',i?.name,{required:true}),f('unit','Đơn vị tính',i?.unit||'kg',{required:true}),f('minStock','Nhắc bổ sung khi còn dưới',i?.minStock??0,{type:'number',min:0,step:'any',required:true}),f('safetyStock','Mức dự phòng',i?.safetyStock??0,{type:'number',min:0,step:'any',required:true}),f('shelfLifeDays','Hạn dùng bảo quản (ngày)',i?.shelfLifeDays??0,{type:'number',min:0,required:true})];
 
 async function openRecipe(product) {
-  const [recipe,ingredients]=await Promise.all([api(`/api/catalog/products/${product.id}/recipe`),api('/api/inventory/ingredients')]);
+  const [recipe,ingredients]=await Promise.all([api(`/api/catalog/products/${product.id}/recipe`),api(`/api/inventory/ingredients?branchId=${state.branch}`)]);
   openRecipeDialog({product,recipe,ingredients,editable:access(['ADMIN']),request:api,onSaved:async()=>{toast('Đã lưu định lượng. Thực đơn và kho đã được cập nhật.');await loadPage();}});
 }
 
@@ -414,10 +415,13 @@ async function onClick(ev) {
   if(action==='inventory-recipe') {await perform(async()=>{const products=await api('/api/catalog/products');const product=products.find(p=>p.id===Number(id));if(!product)throw Error('Món đã ngừng bán. Mở Thực đơn để quản lý.');await openRecipe(product);});return;}
   if(action==='recipe') { if(!access(['ADMIN','MANAGER','CHEF'])) return; const item=state.data.products.find(p=>p.id===Number(id)); if(item) await perform(()=>openRecipe(item));return; }
   if(action==='toggle-product') { if(!access(['ADMIN'])) return; const item=state.data.products.find(p=>p.id===Number(id)); if(!item||!await confirmDialog({title:item.isActive?'Ngừng bán món?':'Bán lại món?',message:item.isActive?'Món sẽ không còn xuất hiện trong thực đơn đặt món. Các đơn đã nhận không bị thay đổi.':'Món sẽ xuất hiện lại nếu còn đủ nguyên liệu và đã có định lượng.',details:[['Món',item.name],...(item.code?[['Mã món',item.code]]:[]),['Nhóm',item.category?.name||'—'],['Giá bán',money(item.sellingPrice)]],confirmLabel:item.isActive?'Ngừng bán':'Bán lại',danger:item.isActive})) return; const result=await perform(()=>api(`/api/catalog/products/${id}`,{method:'PATCH',body:{isActive:!item.isActive}}),item.isActive?'Đã ngừng bán món.':'Đã bán lại món.'); if(result) loadPage(); return; }
-  if(action==='new-ingredient'||action==='edit-ingredient') { if(!access(['ADMIN'])) return; const item=state.data.ingredients.find(i=>i.id===Number(id)); formModal(item?'Thông tin nguyên liệu':'Thêm nguyên liệu',ingredientFields(item),async v=>api(item?`/api/inventory/ingredients/${item.id}/details`:'/api/inventory/ingredients',{method:item?'PATCH':'POST',body:{name:textValue(v.name,'Tên nguyên liệu'),unit:textValue(v.unit,'Đơn vị'),minStock:numberField(v.minStock,'Mức nhắc bổ sung',0,'any'),safetyStock:numberField(v.safetyStock,'Mức dự phòng',0,'any'),shelfLifeDays:numberField(v.shelfLifeDays,'Hạn dùng',0),...(item?{}:{code:textValue(v.code,'Mã nguyên liệu'),currentStock:0})}}),{description:''});return; }
+  if(action==='new-ingredient'||action==='edit-ingredient') { const admin=access(['ADMIN']); if(!admin&&!(action==='edit-ingredient'&&access(['MANAGER']))) return; const item=state.data.ingredients.find(i=>i.id===Number(id));
+  // The catalogue (name, unit, shelf life) is shared by every branch; the thresholds belong to the branch shown.
+  if(!admin){formModal(`Mức tồn tại chi nhánh · ${item.name}`,ingredientFields(item).filter(field=>['minStock','safetyStock'].includes(field.key)),async v=>api(`/api/inventory/ingredients/${item.id}/details`,{method:'PATCH',body:{branchId:state.branch,minStock:numberField(v.minStock,'Mức nhắc bổ sung',0,'any'),safetyStock:numberField(v.safetyStock,'Mức dự phòng',0,'any')}}),{description:'Áp dụng cho kho của chi nhánh này.'});return;}
+  formModal(item?'Thông tin nguyên liệu':'Thêm nguyên liệu',ingredientFields(item),async v=>api(item?`/api/inventory/ingredients/${item.id}/details`:'/api/inventory/ingredients',{method:item?'PATCH':'POST',body:{branchId:state.branch,name:textValue(v.name,'Tên nguyên liệu'),unit:textValue(v.unit,'Đơn vị'),minStock:numberField(v.minStock,'Mức nhắc bổ sung',0,'any'),safetyStock:numberField(v.safetyStock,'Mức dự phòng',0,'any'),shelfLifeDays:numberField(v.shelfLifeDays,'Hạn dùng',0),...(item?{}:{code:textValue(v.code,'Mã nguyên liệu'),currentStock:0})}}),{description:'Tên, đơn vị và hạn dùng dùng chung cho mọi chi nhánh; mức nhắc và mức dự phòng áp dụng cho chi nhánh đang chọn.'});return; }
   if(action==='reload') { invalidateReads(); ui.dataNotice(null); return state.page==='kitchen'?refreshKitchen():loadPage(); }
   if(action==='export-revenue') return exportRevenue();
-  if(action==='open-inventory-import') { if(!access(['ADMIN']))return; openInventoryImport(); return; }
+  if(action==='open-inventory-import') { if(!access(['ADMIN','MANAGER']))return; openInventoryImport(); return; }
   if(action==='kitchen-fullscreen') { const root=document.querySelector('.main'); if(!document.fullscreenElement) await root?.requestFullscreen?.(); else await document.exitFullscreen?.(); return; }
   if(action==='qr-view') { const result=await perform(()=>api(`/api/catalog/branches/${state.branch}/tables/${id}/qr`)); if(result) showQrPreview(result); return; }
   if(action==='qr-create'||action==='qr-reissue') { if(!access(['ADMIN','MANAGER'])) return; if(action==='qr-reissue'&&!await confirmDialog({title:'Cấp mã QR mới?',message:'Mã QR đang in sẽ hết hiệu lực ngay sau khi cấp mã mới. Hãy in và thay mã tại bàn.',details:qrDetails(id),confirmLabel:'Cấp mã mới',danger:true})) return; const result=await perform(()=>api(`/api/catalog/branches/${state.branch}/tables/${id}/qr${action==='qr-reissue'?'/reissue':''}`,{method:'POST'}),action==='qr-reissue'?'Đã cấp lại QR.':'Đã tạo mã QR cố định.'); if(result){showQrPreview(result);loadPage();} return; }
@@ -443,14 +447,14 @@ async function onClick(ev) {
   if(action==='batch-cooking'||action==='batch-done') { const status=action==='batch-cooking'?'COOKING':'COMPLETED'; const kitchenBatch=(state.data.batches||[]).find(b=>String(b.id)===String(id)); const batchDetails=kitchenBatch?[['Mẻ',kitchenBatch.batchCode||'#'+kitchenBatch.id],['Món',kitchenBatch.product?.name||'—'],['Số lượng',String(kitchenBatch.totalQuantity??'—')]]:[]; if(action==='batch-cooking'&&ev.target.closest('[data-stale="true"]')&&!await confirmDialog({title:'Mẻ đang chờ lâu',message:'Mẻ đã chờ trên 60 phút. Bạn đã xác minh với nhân viên và muốn tiếp tục chế biến?',details:batchDetails,confirmLabel:'Tiếp tục chế biến',tone:'warning'})) return; const result=await perform(()=>api(`/api/kds/batches/${id}/status`,{method:'PATCH',body:{status}}),status==='COOKING'?'Đã bắt đầu chế biến.':'Đã hoàn thành món.'); if(result) await refreshKitchen(); return; }
 if(action==='goto-forecast'||action==='goto-catalog') { goTo(action==='goto-forecast'?'forecast':'catalog');return; }
 if(action==='receive-stock'||action==='adjust-stock') {
-  const ingredient=state.data.ingredients.find(i=>i.id===Number(id));if(!ingredient||!access(['ADMIN']))return;
+  const ingredient=state.data.ingredients.find(i=>i.id===Number(id));if(!ingredient||!access(['ADMIN','MANAGER']))return;
   const planId=Number(target.dataset.plan)||undefined,plan=state.data.plan?.find(p=>p.id===planId),receiving=action==='receive-stock';
   const remaining=plan?Math.max(0,plan.suggestedOrderQty-(plan.receivedQuantity||0)):null,requestId=crypto.randomUUID();
   formModal(`${receiving?'Nhập hàng':'Cập nhật theo số đếm'} · ${ingredient.name}`,[f('quantity',receiving?`Số lượng vừa nhận (${ingredient.unit})`:`Tổng số đang có (${ingredient.unit})`,'',{type:'number',min:receiving?0.001:0,step:'0.001',required:true}),f('reason',receiving?'Ghi chú hoặc mã phiếu giao hàng':'Ghi chú kiểm đếm (ghi “khớp” nếu không lệch)','',{required:true})],async values=>{
     const quantity=numberField(values.quantity,'Số lượng',receiving?0.001:0,'any');
     if(remaining!==null&&quantity>remaining)throw Error(`Đề xuất còn ${remaining} ${ingredient.unit} chưa nhận.`);
-    return api(`/api/inventory/ingredients/${id}${receiving?'/receive':''}`,{method:receiving?'POST':'PATCH',body:receiving?{quantity,reason:textValue(values.reason,'Ghi chú'),planId,requestId}:{currentStock:quantity,reason:textValue(values.reason,'Lý do')}});
-  },{description:receiving?`Nhập phần hàng mới vừa giao; hệ thống sẽ cộng số này vào kho. Đang có ${ingredient.currentStock} ${ingredient.unit}, trong đó ${ingredient.committedStock} ${ingredient.unit} đã giữ cho đơn chưa thanh toán.${remaining!==null?` Đề xuất còn ${remaining} ${ingredient.unit} chưa nhận.`:''}`:`Đếm toàn bộ lượng đang có rồi nhập tổng. Hệ thống sẽ thay số cũ (${ingredient.currentStock} ${ingredient.unit}), không cộng số mới vào. Đơn chưa thanh toán đang cần ${ingredient.committedStock} ${ingredient.unit}, nên không thể ghi tổng thấp hơn lượng này.`,submitLabel:receiving?'Cộng hàng vào kho':'Lưu số đếm'});return;
+    return api(`/api/inventory/ingredients/${id}${receiving?'/receive':''}`,{method:receiving?'POST':'PATCH',body:receiving?{branchId:state.branch,quantity,reason:textValue(values.reason,'Ghi chú'),planId,requestId}:{branchId:state.branch,currentStock:quantity,reason:textValue(values.reason,'Lý do')}});
+  },{description:receiving?`Nhập phần hàng mới vừa giao; hệ thống sẽ cộng số này vào kho. Đang có ${ingredient.currentStock} ${ingredient.unit}, trong đó ${ingredient.committedStock} ${ingredient.unit} đang giữ cho món đã xác nhận nhưng bếp chưa nấu.${remaining!==null?` Đề xuất còn ${remaining} ${ingredient.unit} chưa nhận.`:''}`:`Đếm toàn bộ lượng đang có rồi nhập tổng. Hệ thống sẽ thay số cũ (${ingredient.currentStock} ${ingredient.unit}), không cộng số mới vào. Món đã xác nhận nhưng bếp chưa nấu đang giữ ${ingredient.committedStock} ${ingredient.unit}, nên không thể ghi tổng thấp hơn lượng này.`,submitLabel:receiving?'Cộng hàng vào kho':'Lưu số đếm'});return;
 }
   if(action==='ai-plan') {
     const selected=document.querySelector('#forecast-date').value,day=state.forecastResultDate,branch=state.branch;
@@ -547,8 +551,11 @@ async function start() {
       data={branches,user,branchId:user.role==='ADMIN'?(branches.some(b=>b.id===state.branch)?state.branch:branches[0]?.id):user.branchId,resources:{}};
     }
     if(seq!==startSeq||token!==state.token)return;
+    const requestedPage=state.page;
     state.user=data.user;state.branches=data.branches;state.branch=data.branchId;
-    state.page=data.page||state.page;revision=data.revision;
+    // The server only knows its own workspace modules (overview, orders…); a page the client loads
+    // itself (customers, tiers, promotions, receipts…) or its detail (&id=) must survive a reload or a shared link.
+    state.page=data.page&&data.page!==requestedPage&&allowedPages().includes(requestedPage)?requestedPage:(data.page||requestedPage);revision=data.revision;
     sessionStorage.setItem('dusko_user',JSON.stringify(data.user));
     localStorage.setItem('dusko_branch',state.branch);
     for(const [path,value] of Object.entries(data.resources))startupReads.set(`${token}:${path}`,value);

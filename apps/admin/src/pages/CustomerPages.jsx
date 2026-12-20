@@ -97,10 +97,28 @@ async function toggleTier(engine, tier) {
   catch (error) { engine.toast(error.message, true, 'Chưa cập nhật được hạng'); }
 }
 
+/** One membership tier: its thresholds and the members currently in it. */
+function TierDetail({ engine, tier: t, admin }) {
+  const back = <Back engine={engine} page="tiers" label="Quay lại danh sách hạng" />;
+  if (!t) return <>{back}<Empty title="Không tìm thấy hạng" detail="Hạng này không còn trong danh sách của chi nhánh." /></>;
+  const members = (engine.state.data.customers || []).filter(c => c.tierId === t.id || c.tier?.id === t.id);
+  const active = t.isActive !== false;
+  return <>
+    {back}
+    <PageTitle heading={`Hạng ${t.name} · ${t.code}`} text={`Thứ tự ${t.sortOrder ?? 0} · ${members.length} khách đang ở hạng này`} tools={<>{active ? <StatusBadge tone="success">Đang áp dụng</StatusBadge> : <StatusBadge tone="neutral">Ngừng áp dụng</StatusBadge>}{admin ? <Btn label="Sửa hạng" action="tier-edit-detail" kind="secondary" onClick={() => tierForm(engine, t)} /> : null}</>} />
+    <div className="mod-detail-grid">
+      <section className="panel mod-detail-card"><h2>Điều kiện xếp hạng</h2><DetailList pairs={[['Chi tiêu tối thiểu', money(t.minSpent)], ['Số đơn tối thiểu', String(t.minOrders ?? 0)], ['Lượt đến tối thiểu', String(t.minVisits ?? 0)], ['Trạng thái', active ? 'Đang áp dụng' : 'Ngừng áp dụng']]} /></section>
+      <section className="panel mod-detail-card"><h2>Khách trong hạng</h2><ul className="mod-usage">{members.length ? members.map(c => <li key={c.id}><button type="button" className="mod-code" onClick={() => engine.goTo('customers', { detailId: c.id })}>{c.fullName}<span className="mod-sub">{c.phone}</span></button><strong>{money(c.totalSpent)}</strong></li>) : <li>Chưa có khách ở hạng này.</li>}</ul></section>
+    </div>
+  </>;
+}
+
 export function TiersPage({ engine }) {
   const items = engine.state.data.tiers || [];
   const admin = engine.access(['ADMIN']);
   const [search, setSearch] = useState(''), [status, setStatus] = useState('');
+  if (engine.state.detailId) return <TierDetail engine={engine} admin={admin} tier={items.find(x => String(x.id) === String(engine.state.detailId))} />;
+  const openTier = id => engine.goTo('tiers', { detailId: id });
   const sorted = [...items].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const top = sorted.at(-1);
   const q = search.trim().toLocaleLowerCase('vi');
@@ -111,11 +129,12 @@ export function TiersPage({ engine }) {
     return {
       key: t.id ?? t.code, filtered: !match, cellClass: [, , 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only'],
       props: { 'data-tier-row': t.code || t.id },
-      cells: [<><span className="mod-code">{t.code}</span><span className="mod-mobile-only">{`Từ ${money(t.minSpent)} · ${t.minOrders} đơn · ${t.minVisits} lượt`}</span></>, <StatusBadge tone="info">{t.name}</StatusBadge>, money(t.minSpent), String(t.minOrders), String(t.minVisits), t.discountPercent ? `${t.discountPercent}%` : '—', active ? <StatusBadge tone="success">Đang áp dụng</StatusBadge> : <StatusBadge tone="neutral">Ngừng áp dụng</StatusBadge>,
-        admin ? <RowMenu label={`Thao tác cho hạng ${t.name}`} items={[
-          { action: 'tier-edit', label: 'Sửa hạng', icon: 'edit', onSelect: () => tierForm(engine, t) },
-          { action: 'tier-toggle', label: active ? 'Ngừng áp dụng' : 'Áp dụng lại', icon: 'power', danger: active, onSelect: () => toggleTier(engine, t) },
-        ]} /> : null],
+      cells: [<><button type="button" className="mod-code" data-tier-open={t.id} onClick={() => openTier(t.id)}>{t.code}</button><span className="mod-mobile-only">{`Từ ${money(t.minSpent)} · ${t.minOrders} đơn · ${t.minVisits} lượt`}</span></>, <StatusBadge tone="info">{t.name}</StatusBadge>, money(t.minSpent), String(t.minOrders), String(t.minVisits), t.discountPercent ? `${t.discountPercent}%` : '—', active ? <StatusBadge tone="success">Đang áp dụng</StatusBadge> : <StatusBadge tone="neutral">Ngừng áp dụng</StatusBadge>,
+        <RowMenu label={`Thao tác cho hạng ${t.name}`} items={[
+          { action: 'tier-detail', label: 'Xem chi tiết', icon: 'eye', onSelect: () => openTier(t.id) },
+          ...(admin ? [{ action: 'tier-edit', label: 'Sửa hạng', icon: 'edit', onSelect: () => tierForm(engine, t) },
+            { action: 'tier-toggle', label: active ? 'Ngừng áp dụng' : 'Áp dụng lại', icon: 'power', danger: active, onSelect: () => toggleTier(engine, t) }] : []),
+        ]} />],
     };
   });
   return <>
@@ -131,7 +150,7 @@ export function TiersPage({ engine }) {
         <FilterSelect label="Lọc theo trạng thái" id="tier-status" value={status} onChange={event => setStatus(event.target.value)}><option value="">Tất cả trạng thái</option><option value="ACTIVE">Đang áp dụng</option><option value="OFF">Ngừng áp dụng</option></FilterSelect>
         <ClearFiltersButton className="mod-clear" id="tier-clear" disabled={!q && !status} onClick={() => { setSearch(''); setStatus(''); }} />
       </div>
-      <PagedTable compact headers={['Mã', 'Tên hạng', 'Chi tiêu tối thiểu', 'Số đơn tối thiểu', 'Lượt tối thiểu', 'Ưu đãi', 'Trạng thái', ...(admin ? ['Thao tác'] : [])]} rows={rows} resetKey={`${q}|${status}`} />
+      <PagedTable compact headers={['Mã', 'Tên hạng', 'Chi tiêu tối thiểu', 'Số đơn tối thiểu', 'Lượt tối thiểu', 'Ưu đãi', 'Trạng thái', 'Thao tác']} rows={rows} resetKey={`${q}|${status}`} />
     </> : <Empty title="Chưa có hạng thành viên" detail={admin ? 'Bấm Thêm hạng để tạo hạng đầu tiên.' : 'Hạng do quản trị viên tạo sẽ xuất hiện ở đây.'} />}
   </>;
 }

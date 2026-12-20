@@ -47,6 +47,36 @@ export function useStationSlots(request, branchId, reloadKey = 0) {
   return kitchen;
 }
 
+/**
+ * Kitchen load estimate from the server (GET /api/kds/branches/:id/load): when each open batch
+ * should be ready given the stations' slots, and the tables waiting too long. Reloaded when the
+ * batches change and every 30 seconds; null while unknown (the board then works as before).
+ */
+export function useKitchenLoad(request, branchId, batches = []) {
+  const [load, setLoad] = useState(null);
+  const signature = batches.map(b => `${b.id}:${b.status}`).join(',');
+  useEffect(() => {
+    let live = true;
+    const read = () => request(`/api/kds/branches/${branchId}/load`).then(value => { if (live) setLoad(value); }, () => { if (live) setLoad(null); });
+    read();
+    const timer = setInterval(read, 30000);
+    return () => { live = false; clearInterval(timer); };
+  }, [request, branchId, signature]);
+  return load;
+}
+
+/** Tables waiting past the branch's thresholds, most urgent first, as one line above the columns. */
+export function WaitingTables({ load }) {
+  const tables = (load?.tables || []).filter(t => t.level !== 'ok');
+  if (!tables.length) return null;
+  return (
+    <div className="kb-waiting" role="status" data-kb-waiting="">
+      <strong>{`Bàn chờ lâu (từ ${load.thresholds.warnMinutes} phút)`}</strong>
+      <ul>{tables.map(t => <li key={t.tableId} className={`kb-waiting__table is-${t.level}`} data-level={t.level}>{`${/^\d+$/.test(t.tableName) ? `Bàn ${t.tableName}` : t.tableName}: đã chờ ${t.waitedMinutes} phút · xong khoảng ${t.minutesToReady} phút nữa`}</li>)}</ul>
+    </div>
+  );
+}
+
 /** Who a portion is for: the table name, or "Mang về #1A2B" (last characters of the order code). */
 export function portionOwner(order) {
   const table = order?.table?.tableName?.trim();
@@ -139,8 +169,10 @@ function timeRow(batch, now) {
 }
 
 /** Plan row: when to start or how long it cooks; while cooking, the time left; when done, who gets it. */
-function planRow(batch, assignment, now) {
+function planRow(batch, assignment, now, estimate) {
   const prep = prepMinutes(batch);
+  // With the load estimate: when it should be ready, given what the station cooks before it.
+  if (estimate && batch.status !== 'COMPLETED') return { text: estimate.minutesToReady ? `Xong khoảng ${kitchenClock(estimate.readyAt)} · còn ${estimate.minutesToReady} phút` : 'Sắp xong', late: false };
   if (batch.status === 'SCHEDULED') {
     if (assignment?.startAt) return { text: `Nên bắt đầu lúc ${kitchenClock(assignment.startAt)}` };
     return { text: prep ? `Nấu khoảng ${prep} phút` : 'Chưa có thời gian nấu' };
@@ -171,12 +203,12 @@ function ActionButton({ batch, next, busy, full, onAdvance, actionProps, onPress
  * A clear button over the whole card opens the details; the action button sits above it. No
  * stopPropagation: the admin page handles the action through a document listener.
  */
-function Card({ batch, position, assignment, now, busy, full, load, isNew, canUndo, onUndo, onAdvance, actionProps, onPress, onOpen }) {
+function Card({ batch, position, assignment, estimate, now, busy, full, load, isNew, canUndo, onUndo, onAdvance, actionProps, onPress, onOpen }) {
   const next = nextStatus(batch);
   const stale = isStale(batch, now);
   const sources = batchSources(batch);
   const { options, notes } = batchRequests(batch);
-  const plan = planRow(batch, assignment, now);
+  const plan = planRow(batch, assignment, now, estimate);
   const requests = [options, notes[0]].filter(Boolean).join(' · ');
   return (
     <article className={`kb-card kb-card--${batch.status.toLowerCase()}${stale ? ' is-stale' : ''}${isNew ? ' is-new' : ''}`} data-batch={batch.id} data-station={batch.stationType}>
@@ -347,7 +379,8 @@ const BELL = 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 
  * onAdvance(batch, next) or actionProps(batch, next) for pages whose clicks are handled elsewhere;
  * onUndo({ id }) takes the last press back; status: props of KitchenStatus.
  */
-export function KitchenBoard({ batches, assignments = new Map(), slots = null, stations = null, station = '', onStation, onAdvance, actionProps, onUndo, status, busy = false }) {
+export function KitchenBoard({ batches, assignments = new Map(), slots = null, stations = null, station = '', onStation, onAdvance, actionProps, onUndo, status, busy = false, kitchenLoad = null }) {
+  const estimates = new Map((kitchenLoad?.batches || []).map(e => [e.id, e]));
   const now = useNow(1000);
   const [view, setView] = useState('SCHEDULED');
   const sound = useNewBatchSound();
@@ -384,6 +417,7 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
           </button>
         </div>
       </div>
+      <WaitingTables load={kitchenLoad} />
       <div className="kb-tabs" role="tablist" aria-label="Cột bếp">{COLUMNS.map(([key, label, short]) => (
         <button key={key} type="button" role="tab" aria-selected={view === key} aria-label={label} data-kw-filter={key} onClick={() => setView(key)}>{short}<b>{columns[key].length}</b></button>
       ))}</div>
@@ -392,7 +426,7 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
           <header className="kb-column__head"><h2>{label}</h2><span>{columns[key].length}</span></header>
           <div className="kb-column__list">
             {columns[key].length ? columns[key].map((batch, index) => (
-              <Card key={batch.id} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} now={now} busy={busy} full={fullFor(batch)} load={loadOf(batch)} isNew={fresh.has(batch.id)}
+              <Card key={batch.id} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} estimate={estimates.get(batch.id)} now={now} busy={busy} full={fullFor(batch)} load={loadOf(batch)} isNew={fresh.has(batch.id)}
                 canUndo={undo.canUndo(batch, now)} onUndo={undo.undo} onAdvance={onAdvance} actionProps={actionProps} onPress={undo.press} onOpen={open} />
             )) : <p className="kb-column__empty">{key === 'SCHEDULED' ? 'Không có mẻ chờ' : key === 'COOKING' ? 'Chưa có mẻ đang nấu' : 'Chưa có mẻ vừa xong'}</p>}
           </div>

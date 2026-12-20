@@ -109,7 +109,7 @@ function ImportPreview({ preview }) {
     {saveError.map((message, index) => <p key={index} className="excel-errors">{message}</p>)}
   </>;
 }
-function InventoryImportDialog({ dispose, ingredients, request, toast, onSaved }) {
+function InventoryImportDialog({ dispose, ingredients, request, toast, onSaved, branchId }) {
   const ref = useRef(null), fileRef = useRef(null), modeRef = useRef(null), seq = useRef(0);
   const [preview, setPreview] = useState(null), [templateBusy, setTemplateBusy] = useState(false);
   const downloadTemplate = async () => {
@@ -138,7 +138,7 @@ function InventoryImportDialog({ dispose, ingredients, request, toast, onSaved }
     if (!accepted) return;
     setPreview(p => p === current ? { ...p, saving: true } : p);
     try {
-      const result = await request('/api/inventory/import', { method: 'POST', body: { mode, rows, importId } });
+      const result = await request('/api/inventory/import', { method: 'POST', body: { branchId, mode, rows, importId } });
       toast(result.alreadyImported ? 'File này đã được nhập trước đó; không ghi trùng.' : `Đã ${mode === 'RECEIVE' ? 'cộng' : 'cập nhật'} ${result.importedCount} nguyên liệu.`, result.alreadyImported ? 'info' : false, result.alreadyImported ? 'File đã được nhập' : 'Nhập kho thành công');
       ref.current?.close(); await onSaved();
     } catch (error) { setPreview(p => p?.importId === importId ? { ...p, saving: false, saveError: [...p.saveError, error.message] } : p); }
