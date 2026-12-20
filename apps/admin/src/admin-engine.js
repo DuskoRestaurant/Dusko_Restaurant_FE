@@ -239,7 +239,7 @@ let promotionFilter={search:'',type:'',isActive:''};
 const loadPromotionOptions=async(branch=state.branch)=>{const [tiers,products,categories]=await Promise.all([api(`/api/customer-tiers?branchId=${branch}`),api('/api/catalog/products'),api('/api/catalog/categories')]);return {tiers,products,categories};};
 async function customerPageData(page,branch){
   if(page==='customers')return {customers:(await api(`/api/customers?branchId=${branch}`)).items||[]};
-  if(page==='tiers')return {tiers:await api(`/api/customer-tiers?branchId=${branch}`)};
+  if(page==='tiers'){const [tiers,customers]=await Promise.all([api(`/api/customer-tiers?branchId=${branch}`),state.detailId?api(`/api/customers?branchId=${branch}`).then(r=>r.items||[]):[]]);return {tiers,customers};}
   // 'new' and 'edit-<id>' open the promotion page, which loads its own data.
   if(state.detailId&&(state.detailId==='new'||state.detailId.startsWith('edit-')))return {};
   if(state.detailId){try{return {promotion:await api(`/api/promotions/${encodeURIComponent(state.detailId)}?branchId=${branch}`)};}catch(error){return {promotionError:error.message};}}
