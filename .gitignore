@@ -16,3 +16,6 @@ uploads/
 Thumbs.db
 docs/menu-images/candidates.json
 docs/ui/menu-images/contact-*.png
+
+# Test run logs are kept as evidence
+!docs/test-logs/**/*.log

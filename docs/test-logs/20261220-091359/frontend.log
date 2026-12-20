@@ -1,0 +1,701 @@
+
+> dusko-restaurant-fe@1.0.0 test
+> node --test tests/*.test.js && vitest run
+
+TAP version 13
+# Subtest: shared metric accepts module content while escaping text and restricting presentation options
+ok 1 - shared metric accepts module content while escaping text and restricting presentation options
+  ---
+  duration_ms: 6.5224
+  type: 'test'
+  ...
+# Subtest: shared table preserves module action markup and footer but escapes headings and status labels
+ok 2 - shared table preserves module action markup and footer but escapes headings and status labels
+  ---
+  duration_ms: 1.9264
+  type: 'test'
+  ...
+# Subtest: responsive tables label cells safely and align amounts while preserving actions
+ok 3 - responsive tables label cells safely and align amounts while preserving actions
+  ---
+  duration_ms: 1.0596
+  type: 'test'
+  ...
+# Subtest: forecast summary separates learned predictions from historical fallback
+ok 4 - forecast summary separates learned predictions from historical fallback
+  ---
+  duration_ms: 5.615
+  type: 'test'
+  ...
+# Subtest: a dropped connection becomes one readable, retryable error
+ok 5 - a dropped connection becomes one readable, retryable error
+  ---
+  duration_ms: 2.8512
+  type: 'test'
+  ...
+# Subtest: a server that never answers times out instead of hanging
+ok 6 - a server that never answers times out instead of hanging
+  ---
+  duration_ms: 41.6003
+  type: 'test'
+  ...
+# Subtest: a cancel from the caller is passed through untouched
+ok 7 - a cancel from the caller is passed through untouched
+  ---
+  duration_ms: 0.8793
+  type: 'test'
+  ...
+# Subtest: server errors keep their status and message
+ok 8 - server errors keep their status and message
+  ---
+  duration_ms: 0.3299
+  type: 'test'
+  ...
+# Subtest: audit filters combine operation, actor and result before pagination and sort newest first
+ok 9 - audit filters combine operation, actor and result before pagination and sort newest first
+  ---
+  duration_ms: 40.5366
+  type: 'test'
+  ...
+# Subtest: CSV exports the entire filtered set, escapes quotes and neutralizes formulas; private metadata is excluded
+ok 10 - CSV exports the entire filtered set, escapes quotes and neutralizes formulas; private metadata is excluded
+  ---
+  duration_ms: 5.2543
+  type: 'test'
+  ...
+# Subtest: archive filters combine text/type and inclusive Vietnam dates before pagination
+ok 11 - archive filters combine text/type and inclusive Vietnam dates before pagination
+  ---
+  duration_ms: 59.0963
+  type: 'test'
+  ...
+# Subtest: corrupt or inaccessible storage cannot crash customer startup
+ok 12 - corrupt or inaccessible storage cannot crash customer startup
+  ---
+  duration_ms: 3.7228
+  type: 'test'
+  ...
+# Subtest: retry after a lost response reuses the saved UUID; changed session gets a new request
+ok 13 - retry after a lost response reuses the saved UUID; changed session gets a new request
+  ---
+  duration_ms: 2.3473
+  type: 'test'
+  ...
+# Subtest: pending order persistence fails explicitly before a request; optional history writes can fail safely
+ok 14 - pending order persistence fails explicitly before a request; optional history writes can fail safely
+  ---
+  duration_ms: 0.57
+  type: 'test'
+  ...
+# Subtest: Excel wall clock is UTC+7, including midnight and year rollover
+ok 15 - Excel wall clock is UTC+7, including midnight and year rollover
+  ---
+  duration_ms: 5.5155
+  type: 'test'
+  ...
+# Subtest: cart totals count every line
+ok 16 - cart totals count every line
+  ---
+  duration_ms: 5.3608
+  type: 'test'
+  ...
+# Subtest: the line map holds quantities so the pricing helper can use it
+ok 17 - the line map holds quantities so the pricing helper can use it
+  ---
+  duration_ms: 0.5607
+  type: 'test'
+  ...
+# Subtest: a sold out dish blocks the checkout
+ok 18 - a sold out dish blocks the checkout
+  ---
+  duration_ms: 0.3177
+  type: 'test'
+  ...
+# Subtest: a quantity above the remaining stock blocks the checkout
+ok 19 - a quantity above the remaining stock blocks the checkout
+  ---
+  duration_ms: 0.221
+  type: 'test'
+  ...
+# Subtest: a healthy basket can be sent when the table is open
+ok 20 - a healthy basket can be sent when the table is open
+  ---
+  duration_ms: 0.2476
+  type: 'test'
+  ...
+# Subtest: a closed table or a busy request blocks the checkout
+ok 21 - a closed table or a busy request blocks the checkout
+  ---
+  duration_ms: 0.1959
+  type: 'test'
+  ...
+# Subtest: combo selections carry the product ids of their key
+ok 22 - combo selections carry the product ids of their key
+  ---
+  duration_ms: 1.8956
+  type: 'test'
+  ...
+# Subtest: the order snapshot keeps price and note so a retry matches the first request
+ok 23 - the order snapshot keeps price and note so a retry matches the first request
+  ---
+  duration_ms: 0.384
+  type: 'test'
+  ...
+# Subtest: a stepper never goes below zero or above the remaining stock
+ok 24 - a stepper never goes below zero or above the remaining stock
+  ---
+  duration_ms: 2.2928
+  type: 'test'
+  ...
+# Subtest: catalog combines accent-insensitive search, category and status; clamps pagination after filtering
+ok 25 - catalog combines accent-insensitive search, category and status; clamps pagination after filtering
+  ---
+  duration_ms: 3.7083
+  type: 'test'
+  ...
+# Subtest: cart combines discounted bundles with additional retail items
+ok 26 - cart combines discounted bundles with additional retail items
+  ---
+  duration_ms: 3.3002
+  type: 'test'
+  ...
+# Subtest: changing selected combos creates a new retry key even when product quantities match
+ok 27 - changing selected combos creates a new retry key even when product quantities match
+  ---
+  duration_ms: 0.5875
+  type: 'test'
+  ...
+# Subtest: whole bundles consume only allocated units, preserve extra dishes and match the basket total
+ok 28 - whole bundles consume only allocated units, preserve extra dishes and match the basket total
+  ---
+  duration_ms: 3.4626
+  type: 'test'
+  ...
+# Subtest: overlapping or incomplete bundles never double count component quantities
+ok 29 - overlapping or incomplete bundles never double count component quantities
+  ---
+  duration_ms: 0.3259
+  type: 'test'
+  ...
+# Subtest: photo gallery uses provided images once and leaves a single-photo dish as one photo
+ok 30 - photo gallery uses provided images once and leaves a single-photo dish as one photo
+  ---
+  duration_ms: 0.3916
+  type: 'test'
+  ...
+# Subtest: a delayed basket poll cannot undo a newer bundle selection or change sessions
+ok 31 - a delayed basket poll cannot undo a newer bundle selection or change sessions
+  ---
+  duration_ms: 0.3747
+  type: 'test'
+  ...
+# Subtest: scrollspy waits until the next section reaches the sticky reading line
+ok 32 - scrollspy waits until the next section reaches the sticky reading line
+  ---
+  duration_ms: 7.157
+  type: 'test'
+  ...
+# Subtest: hysteresis prevents tiny boundary movements from flipping back and forth
+ok 33 - hysteresis prevents tiny boundary movements from flipping back and forth
+  ---
+  duration_ms: 0.4695
+  type: 'test'
+  ...
+# Subtest: scrollspy handles filtered catalogs and the document end
+ok 34 - scrollspy handles filtered catalogs and the document end
+  ---
+  duration_ms: 0.7401
+  type: 'test'
+  ...
+# Subtest: combos appear first without changing dish order or filtered search results
+ok 35 - combos appear first without changing dish order or filtered search results
+  ---
+  duration_ms: 4.2886
+  type: 'test'
+  ...
+# Subtest: category centering clamps both edges and handles a short category bar
+ok 36 - category centering clamps both edges and handles a short category bar
+  ---
+  duration_ms: 0.3484
+  type: 'test'
+  ...
+# Subtest: dish labels require explicit metadata and filter all matching dishes
+ok 37 - dish labels require explicit metadata and filter all matching dishes
+  ---
+  duration_ms: 1.2127
+  type: 'test'
+  ...
+# Subtest: continuous categories expose every product once, including unavailable dishes
+ok 38 - continuous categories expose every product once, including unavailable dishes
+  ---
+  duration_ms: 1.2941
+  type: 'test'
+  ...
+# Subtest: best seller filter removes empty categories and counts only matches across categories
+ok 39 - best seller filter removes empty categories and counts only matches across categories
+  ---
+  duration_ms: 0.7062
+  type: 'test'
+  ...
+# Subtest: search covers the whole catalog and keeps category grouping
+ok 40 - search covers the whole catalog and keeps category grouping
+  ---
+  duration_ms: 0.3144
+  type: 'test'
+  ...
+# Subtest: detail stepper stops at one and the remaining stock limit
+ok 41 - detail stepper stops at one and the remaining stock limit
+  ---
+  duration_ms: 0.5866
+  type: 'test'
+  ...
+# Subtest: basket totals use the actual selected line identities and prices
+ok 42 - basket totals use the actual selected line identities and prices
+  ---
+  duration_ms: 0.7917
+  type: 'test'
+  ...
+# Subtest: basket combo discount agrees with server line prices
+ok 43 - basket combo discount agrees with server line prices
+  ---
+  duration_ms: 0.8272
+  type: 'test'
+  ...
+# Subtest: order confirmation and rejection override stale kitchen status; payment does not imply served
+ok 44 - order confirmation and rejection override stale kitchen status; payment does not imply served
+  ---
+  duration_ms: 4.2967
+  type: 'test'
+  ...
+# Subtest: note suggestions distinguish drinks, food in miscategorized catalogs, hotpot and desserts
+ok 45 - note suggestions distinguish drinks, food in miscategorized catalogs, hotpot and desserts
+  ---
+  duration_ms: 1.4842
+  type: 'test'
+  ...
+# Subtest: inventory Excel export/import preserves quantities and rejects formula input
+ok 46 - inventory Excel export/import preserves quantities and rejects formula input
+  ---
+  duration_ms: 143.8642
+  type: 'test'
+  ...
+# Subtest: threshold form converts percentages into engine units
+ok 47 - threshold form converts percentages into engine units
+  ---
+  duration_ms: 4.7965
+  type: 'test'
+  ...
+# Subtest: threshold form rejects values the engine cannot mine
+ok 48 - threshold form rejects values the engine cannot mine
+  ---
+  duration_ms: 1.2354
+  type: 'test'
+  ...
+# Subtest: relax options only propose softer thresholds
+ok 49 - relax options only propose softer thresholds
+  ---
+  duration_ms: 1.9287
+  type: 'test'
+  ...
+# Subtest: rule sorting supports both directions and leaves the source untouched
+ok 50 - rule sorting supports both directions and leaves the source untouched
+  ---
+  duration_ms: 1.0011
+  type: 'test'
+  ...
+# Subtest: metric bars stay readable for extreme values
+ok 51 - metric bars stay readable for extreme values
+  ---
+  duration_ms: 0.4709
+  type: 'test'
+  ...
+# Subtest: threshold values round-trip through the form representation
+ok 52 - threshold values round-trip through the form representation
+  ---
+  duration_ms: 0.5297
+  type: 'test'
+  ...
+# Subtest: every scoped backend action maps to a screen
+ok 53 - every scoped backend action maps to a screen
+  ---
+  duration_ms: 1.7464
+  type: 'test'
+  ...
+# Subtest: an unknown action is ignored instead of forcing a refresh
+ok 54 - an unknown action is ignored instead of forcing a refresh
+  ---
+  duration_ms: 2.2499
+  type: 'test'
+  ...
+# Subtest: a batch of events produces the distinct screens to refresh
+ok 55 - a batch of events produces the distinct screens to refresh
+  ---
+  duration_ms: 0.3242
+  type: 'test'
+  ...
+# Subtest: only a guest call is treated as a service call
+ok 56 - only a guest call is treated as a service call
+  ---
+  duration_ms: 0.6327
+  type: 'test'
+  ...
+# Subtest: the action table covers every event the backend publishes
+ok 57 - the action table covers every event the backend publishes
+  ---
+  duration_ms: 0.3972
+  type: 'test'
+  ...
+# Subtest: a change message is routed to onChange
+ok 58 - a change message is routed to onChange
+  ---
+  duration_ms: 49.7551
+  type: 'test'
+  ...
+# Subtest: a scoped event is routed to onEvent, not onChange
+ok 59 - a scoped event is routed to onEvent, not onChange
+  ---
+  duration_ms: 44.0001
+  type: 'test'
+  ...
+# [live event] Error: boom
+#     at onEvent (file:///D:/HK5_NamCuoiCung/DoAnTotNghiep/Dusko_Restaurant/Dusko_Restaurant_FE/tests/live-updates.test.js:73:34)
+#     at file:///D:/HK5_NamCuoiCung/DoAnTotNghiep/Dusko_Restaurant/Dusko_Restaurant_FE/packages/core/live-updates.js:43:23
+# Subtest: a rejected onEvent does NOT become an unhandled rejection
+ok 60 - a rejected onEvent does NOT become an unhandled rejection
+  ---
+  duration_ms: 61.837
+  type: 'test'
+  ...
+# Subtest: a transient onEvent failure (busy) is retried
+ok 61 - a transient onEvent failure (busy) is retried
+  ---
+  duration_ms: 2256.3393
+  type: 'test'
+  ...
+# Subtest: a terminal onEvent failure (login) is NOT retried
+ok 62 - a terminal onEvent failure (login) is NOT retried
+  ---
+  duration_ms: 1324.8267
+  type: 'test'
+  ...
+# Subtest: stopping clears a pending event retry
+ok 63 - stopping clears a pending event retry
+  ---
+  duration_ms: 1360.0329
+  type: 'test'
+  ...
+# Subtest: a transient onChange failure is retried and released
+ok 64 - a transient onChange failure is retried and released
+  ---
+  duration_ms: 1159.5425
+  type: 'test'
+  ...
+# Subtest: a terminal onChange failure (login) is NOT retried
+ok 65 - a terminal onChange failure (login) is NOT retried
+  ---
+  duration_ms: 1328.2384
+  type: 'test'
+  ...
+# Subtest: the socket authenticates with the ticket it was given
+ok 66 - the socket authenticates with the ticket it was given
+  ---
+  duration_ms: 16.459
+  type: 'test'
+  ...
+# Subtest: an event with no onEvent falls back to a full refresh
+ok 67 - an event with no onEvent falls back to a full refresh
+  ---
+  duration_ms: 44.8352
+  type: 'test'
+  ...
+# Subtest: a closed socket reports disconnected and schedules a reconnect
+ok 68 - a closed socket reports disconnected and schedules a reconnect
+  ---
+  duration_ms: 78.0453
+  type: 'test'
+  ...
+# Subtest: status is not re-reported while the state is unchanged
+ok 69 - status is not re-reported while the state is unchanged
+  ---
+  duration_ms: 45.7947
+  type: 'test'
+  ...
+# Subtest: management lock: ADMIN/MANAGER only
+    # Subtest: ADMIN and MANAGER pass
+    ok 1 - ADMIN and MANAGER pass
+      ---
+      duration_ms: 4.7311
+      type: 'test'
+      ...
+    # Subtest: CASHIER, WAITER, CHEF are locked out
+    ok 2 - CASHIER, WAITER, CHEF are locked out
+      ---
+      duration_ms: 0.3231
+      type: 'test'
+      ...
+    # Subtest: UserRole extra MANAGER unlocks a WAITER-primary account
+    ok 3 - UserRole extra MANAGER unlocks a WAITER-primary account
+      ---
+      duration_ms: 3.2525
+      type: 'test'
+      ...
+    # Subtest: UserRole extra CHEF does not unlock a WAITER
+    ok 4 - UserRole extra CHEF does not unlock a WAITER
+      ---
+      duration_ms: 0.4254
+      type: 'test'
+      ...
+    # Subtest: no user is locked out
+    ok 5 - no user is locked out
+      ---
+      duration_ms: 0.2054
+      type: 'test'
+      ...
+    1..5
+ok 70 - management lock: ADMIN/MANAGER only
+  ---
+  duration_ms: 11.9287
+  type: 'suite'
+  ...
+# Subtest: simulation and results without a saved run cannot create purchasing decisions
+ok 71 - simulation and results without a saved run cannot create purchasing decisions
+  ---
+  duration_ms: 1.6282
+  type: 'test'
+  ...
+# Subtest: accepted but undispatched dishes are distinct from kitchen queue and unconfirmed requests
+ok 72 - accepted but undispatched dishes are distinct from kitchen queue and unconfirmed requests
+  ---
+  duration_ms: 4.3971
+  type: 'test'
+  ...
+# Subtest: default planning date follows restaurant UTC+7 across midnight and year boundary
+ok 73 - default planning date follows restaurant UTC+7 across midnight and year boundary
+  ---
+  duration_ms: 4.608
+  type: 'test'
+  ...
+# Subtest: bootstrap resources are reused immediately and cleared on invalidation
+ok 74 - bootstrap resources are reused immediately and cleared on invalidation
+  ---
+  duration_ms: 5.216
+  type: 'test'
+  ...
+# Subtest: revisiting uses cached data, revalidates stale data, and keeps separate session/branch keys
+ok 75 - revisiting uses cached data, revalidates stale data, and keeps separate session/branch keys
+  ---
+  duration_ms: 6.2423
+  type: 'test'
+  ...
+# Subtest: concurrent reads share a request; invalidation cannot be undone by its late response
+ok 76 - concurrent reads share a request; invalidation cannot be undone by its late response
+  ---
+  duration_ms: 1.4746
+  type: 'test'
+  ...
+# Subtest: expired entries wait for the server and background permission errors evict cached data
+ok 77 - expired entries wait for the server and background permission errors evict cached data
+  ---
+  duration_ms: 3.3917
+  type: 'test'
+  ...
+# Subtest: live expiry keeps stale reads usable and refreshes them; clear(match) drops only matching keys
+ok 78 - live expiry keeps stale reads usable and refreshes them; clear(match) drops only matching keys
+  ---
+  duration_ms: 2.1557
+  type: 'test'
+  ...
+# Subtest: a background check that returns the same data is not reported as a change
+ok 79 - a background check that returns the same data is not reported as a change
+  ---
+  duration_ms: 1.5187
+  type: 'test'
+  ...
+# Subtest: receipt shows restaurant address, exact discount and escapes stored menu content
+ok 80 - receipt shows restaurant address, exact discount and escapes stored menu content
+  ---
+  duration_ms: 60.0837
+  type: 'test'
+  ...
+# Subtest: receipt lists each payment line with cash handed over, change and surcharge
+ok 81 - receipt lists each payment line with cash handed over, change and surcharge
+  ---
+  duration_ms: 2.9167
+  type: 'test'
+  ...
+# Subtest: all employees can choose all three workspaces without receiving management access
+ok 82 - all employees can choose all three workspaces without receiving management access
+  ---
+  duration_ms: 3.1982
+  type: 'test'
+  ...
+# Subtest: request serializes a kitchen update once and preserves API errors
+ok 83 - request serializes a kitchen update once and preserves API errors
+  ---
+  duration_ms: 1.6924
+  type: 'test'
+  ...
+# Subtest: only food the kitchen has not started is cancelled without a manager
+ok 84 - only food the kitchen has not started is cancelled without a manager
+  ---
+  duration_ms: 5.0088
+  type: 'test'
+  ...
+# Subtest: adjustable lines are confirmed unpaid lines; gifts can be cancelled but not moved
+ok 85 - adjustable lines are confirmed unpaid lines; gifts can be cancelled but not moved
+  ---
+  duration_ms: 0.6487
+  type: 'test'
+  ...
+# Subtest: cancel summary splits released and written-off portions
+ok 86 - cancel summary splits released and written-off portions
+  ---
+  duration_ms: 0.8891
+  type: 'test'
+  ...
+# Subtest: move targets exclude the current, held and legacy tables, in natural order
+ok 87 - move targets exclude the current, held and legacy tables, in natural order
+  ---
+  duration_ms: 19.7198
+  type: 'test'
+  ...
+# Subtest: a provisional bill prints as unpaid and never as a receipt
+ok 88 - a provisional bill prints as unpaid and never as a receipt
+  ---
+  duration_ms: 21.6658
+  type: 'test'
+  ...
+# Subtest: equal split rounds to 1.000đ and the first share takes the rest
+ok 89 - equal split rounds to 1.000đ and the first share takes the rest
+  ---
+  duration_ms: 1.0096
+  type: 'test'
+  ...
+# Subtest: a whole order keeps its discounted total when paid apart, a part is billed at line prices
+ok 90 - a whole order keeps its discounted total when paid apart, a part is billed at line prices
+  ---
+  duration_ms: 1.0299
+  type: 'test'
+  ...
+# Subtest: a large menu has bounded pages without dropping or repeating products
+ok 91 - a large menu has bounded pages without dropping or repeating products
+  ---
+  duration_ms: 5.1985
+  type: 'test'
+  ...
+# Subtest: search and category apply before pagination; a stale page is clamped
+ok 92 - search and category apply before pagination; a stale page is clamped
+  ---
+  duration_ms: 0.9908
+  type: 'test'
+  ...
+# Subtest: removed products and empty results cannot leave an invalid page
+ok 93 - removed products and empty results cannot leave an invalid page
+  ---
+  duration_ms: 0.4486
+  type: 'test'
+  ...
+# Subtest: filter chips carry palette tones; only paying roles get the payment chip
+ok 94 - filter chips carry palette tones; only paying roles get the payment chip
+  ---
+  duration_ms: 3.7065
+  type: 'test'
+  ...
+# Subtest: each chip selects the relevant tables
+ok 95 - each chip selects the relevant tables
+  ---
+  duration_ms: 19.5437
+  type: 'test'
+  ...
+# Subtest: tables stay in natural name order without mutating input; search ignores case and spaces
+ok 96 - tables stay in natural name order without mutating input; search ignores case and spaces
+  ---
+  duration_ms: 0.67
+  type: 'test'
+  ...
+# Subtest: one status per table, payment first, then attention
+ok 97 - one status per table, payment first, then attention
+  ---
+  duration_ms: 0.7235
+  type: 'test'
+  ...
+# Subtest: task line and seated time
+ok 98 - task line and seated time
+  ---
+  duration_ms: 0.5177
+  type: 'test'
+  ...
+# Subtest: table cards show the next booking and how long ready dishes have waited
+ok 99 - table cards show the next booking and how long ready dishes have waited
+  ---
+  duration_ms: 14.9964
+  type: 'test'
+  ...
+# Subtest: a single call runs the work once and resolves with its result
+ok 100 - a single call runs the work once and resolves with its result
+  ---
+  duration_ms: 2.6954
+  type: 'test'
+  ...
+# Subtest: repeated calls while a request is pending collapse onto one request
+ok 101 - repeated calls while a request is pending collapse onto one request
+  ---
+  duration_ms: 0.4291
+  type: 'test'
+  ...
+# Subtest: different keys do not block each other
+ok 102 - different keys do not block each other
+  ---
+  duration_ms: 1.685
+  type: 'test'
+  ...
+# Subtest: a failed call settles and does not leave the key stuck
+ok 103 - a failed call settles and does not leave the key stuck
+  ---
+  duration_ms: 0.5793
+  type: 'test'
+  ...
+# Subtest: a retry after a genuine failure is allowed and succeeds
+ok 104 - a retry after a genuine failure is allowed and succeeds
+  ---
+  duration_ms: 0.416
+  type: 'test'
+  ...
+# Subtest: a rejected call does not surface as an unhandled rejection
+ok 105 - a rejected call does not surface as an unhandled rejection
+  ---
+  duration_ms: 43.6323
+  type: 'test'
+  ...
+# Subtest: after settling, a later click starts a new request
+ok 106 - after settling, a later click starts a new request
+  ---
+  duration_ms: 0.5847
+  type: 'test'
+  ...
+1..106
+# tests 110
+# suites 1
+# pass 110
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8338.184
+
+ RUN  v5.1.2 D:/HK5_NamCuoiCung/DoAnTotNghiep/Dusko_Restaurant/Dusko_Restaurant_FE
+
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+
+ Test Files  24 passed (24)
+      Tests  108 passed (108)
+   Start at  09:14:09
+   Duration  13.37s (environment 64%, setup 20%, tests 11%, import 3%, transform 2%)
+
+Environment  jsdom was created 24 times · 72.89s total, 64% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
