@@ -156,7 +156,9 @@ export function TiersPage({ engine }) {
 }
 
 const promoValue = p => p.type.includes('PERCENTAGE') ? `${p.value}%` : money(p.value);
-const PromoStatus = ({ p }) => p.isDraft ? <StatusBadge tone="neutral">Bản nháp</StatusBadge> : p.isActive ? <StatusBadge tone="success">Đang chạy</StatusBadge> : <StatusBadge tone="warning">Đã tắt</StatusBadge>;
+// A promotion switched on but past its end date no longer applies: say so instead of "Đang chạy".
+const expired = p => Boolean(p.endsAt) && new Date(p.endsAt).getTime() < Date.now();
+const PromoStatus = ({ p }) => p.isDraft ? <StatusBadge tone="neutral">Bản nháp</StatusBadge> : p.isActive && expired(p) ? <StatusBadge tone="neutral">Đã hết hạn</StatusBadge> : p.isActive ? <StatusBadge tone="success">Đang chạy</StatusBadge> : <StatusBadge tone="warning">Đã tắt</StatusBadge>;
 
 async function deletePromotion(engine, p) {
   if (!await confirmDialog({ title: `Xóa khuyến mãi ${p.code}?`, message: 'Khuyến mãi biến khỏi danh sách và không áp cho đơn mới. Lượt dùng và hóa đơn cũ vẫn được giữ.', details: [['Tên', p.name], ['Lượt đã dùng', String(p.usageCount ?? 0)]], confirmLabel: 'Xóa khuyến mãi', danger: true })) return;
@@ -181,6 +183,9 @@ function PromotionDetail({ engine }) {
   const { promotion: p, promotionError } = engine.state.data;
   const back = <Back engine={engine} page="promotions" label="Quay lại danh sách khuyến mãi" />;
   if (promotionError) return <>{back}<Empty title="Không tải được khuyến mãi" detail={promotionError} /></>;
+  // Opening a detail renders once with the list's data before the promotion arrives: wait for it
+  // (and never show a previously opened promotion under a new id).
+  if (!p || String(p.id) !== String(engine.state.detailId)) return <>{back}<Empty title="Đang tải khuyến mãi…" detail="Thông tin chi tiết sẽ hiện ngay khi tải xong." /></>;
   const scope = (p.scopes || []).map(s => s.product ? `Món: ${s.product.name}` : s.category ? `Nhóm: ${s.category.name}` : s.scopeType).join(', ') || 'Toàn đơn';
   return <>
     {back}
@@ -209,7 +214,7 @@ export function PromotionsPage({ engine }) {
   if (state.detailId === 'new' || String(state.detailId || '').startsWith('edit-')) return <PromotionPage key={state.detailId} engine={engine} id={state.detailId === 'new' ? 'new' : state.detailId.slice(5)} />;
   if (state.detailId) return <PromotionDetail engine={engine} />;
   const promos = state.data.promotions || [];
-  const running = promos.filter(p => p.isActive).length;
+  const running = promos.filter(p => p.isActive && !p.isDraft && !expired(p)).length;
   const filtered = filter.search || filter.type || filter.isActive;
   const apply = patch => engine.setPromotionFilter({ ...filter, ...patch });
   const open = id => engine.goTo('promotions', { detailId: id });
@@ -232,7 +237,7 @@ export function PromotionsPage({ engine }) {
     <MetricGrid>
       <MetricCard label="Khuyến mãi" value={String(promos.length)} description={filtered ? 'Theo bộ lọc hiện tại' : 'Tất cả chương trình'} icon={<Icon name="tag" />} layout="badge" tint="teal" />
       <MetricCard label="Đang chạy" value={String(running)} icon={<Icon name="play" />} layout="badge" tint="green" />
-      <MetricCard label="Đã tắt" value={String(promos.length - running)} icon={<Icon name="power" />} layout="badge" tint="rose" />
+      <MetricCard label="Đã tắt hoặc hết hạn" value={String(promos.length - running)} icon={<Icon name="power" />} layout="badge" tint="rose" />
       <MetricCard label="Tổng tiền đã giảm" value={money(promos.reduce((sum, p) => sum + (Number(p.totalDiscount) || 0), 0))} description={`${promos.reduce((sum, p) => sum + (Number(p.usageCount) || 0), 0)} lượt dùng`} icon={<Icon name="wallet" />} layout="badge" tint="amber" />
     </MetricGrid>
     <div className="mod-filters catalog-filters">

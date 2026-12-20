@@ -25,3 +25,6 @@
 .count-history{display:grid;gap:6px;margin:0;padding:0;list-style:none}.count-history li{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
 .count-history-title{margin:var(--space-4) 0 var(--space-2);font-size:var(--fs-body)}
 .count-detail ul{display:grid;gap:6px;margin:0;padding-left:var(--space-4)}
+
+/* Row action buttons stay on one line (the restock table is narrow). */
+.mod-actions-cell button { white-space: nowrap; }

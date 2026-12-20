@@ -78,8 +78,10 @@ export function ComboApproval({ request, branchId, registerLiveRefresh, heading 
   if (state.loading) content = <div className="empty"><p role="status">Đang tải đề xuất combo…</p></div>;
   else if (state.error) content = <div className="empty"><p>{`Không tải được đề xuất combo: ${state.error}`}</p><p><button className="btn secondary" type="button" id="combos-retry" onClick={start}>Thử lại</button></p></div>;
   else {
-    const { combos, saved, totalCandidates = combos.length, limit, ranking } = state.data;
-    const suggested = combos.filter(c => c.rank);
+    const { saved, totalCandidates = 0, limit, ranking } = state.data;
+    // This tab lists the ranked suggestions only; the restaurant's own combos are on the first tab.
+    const combos = state.data.combos.filter(c => c.rank);
+    const suggested = combos;
     content = <>
       {heading ? <div className="page-head"><div><h1>Giá và ưu đãi combo</h1></div></div> : null}
       {ranking ? <p className="combo-ranking"><strong>Thứ tự gợi ý.</strong> {ranking} {`Đang hiển thị ${suggested.length}/${totalCandidates} gợi ý.`} {totalCandidates > suggested.length || all ? <button type="button" className="btn text" id="combos-all" onClick={() => setAll(value => !value)}>{all ? `Chỉ xem ${limit} gợi ý đầu` : 'Xem tất cả gợi ý'}</button> : null}</p> : null}
@@ -90,8 +92,8 @@ export function ComboApproval({ request, branchId, registerLiveRefresh, heading 
       </MetricGrid>
       <p role="status" className="combo-status">{status}</p>
       <div className="combo-grid">{combos.length ? combos.map(c => <ComboCard key={`${c.id}:${state.version}`} combo={c} onSave={save} onDirty={() => { flags.current.dirty = true; }} />)
-        : <div className="empty"><strong>Chưa có đề xuất phù hợp</strong><p>Tạo bộ dữ liệu tại mục Luồng FP-Growth.</p></div>}</div>
-      {saved.filter(s => s.approved && !combos.some(c => c.id === s.key)).map(s => <section key={s.key} className="panel"><p>{`Combo đã duyệt: ${s.key}`}</p><button className="btn secondary" data-key={s.key} data-approve="false" onClick={event => save(event.currentTarget, s.key, false)}>Ngừng hiển thị</button></section>)}
+        : <div className="empty"><strong>Chưa có gợi ý phù hợp</strong><p>Tạo bộ dữ liệu bán hàng tại mục Luồng FP-Growth; combo tự tạo nằm ở tab Combo của nhà hàng.</p></div>}</div>
+      
     </>;
   }
   return <div id="combo-approval" ref={root}>{content}</div>;

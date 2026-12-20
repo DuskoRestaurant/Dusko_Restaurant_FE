@@ -25,7 +25,8 @@ const amount = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 });
 const rounded = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 const dayMonth = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit' });
 const since = (value, now) => Math.max(0, now - Date.parse(value));
-export const isStale = (batch, now = Date.now()) => batch.status === 'SCHEDULED' && since(batch.scheduledTime, now) >= STALE_AFTER;
+/** after: the branch's "late" threshold from its settings when known, otherwise one hour. */
+export const isStale = (batch, now = Date.now(), after = STALE_AFTER) => batch.status === 'SCHEDULED' && since(batch.scheduledTime, now) >= after;
 
 /** Re-renders every `ms` so the timers on the cards move. */
 export function useNow(ms = 1000) {
@@ -67,12 +68,13 @@ export function useKitchenLoad(request, branchId, batches = []) {
 
 /** Tables waiting past the branch's thresholds, most urgent first, as one line above the columns. */
 export function WaitingTables({ load }) {
-  const tables = (load?.tables || []).filter(t => t.level !== 'ok');
+  const rank = { late: 0, warning: 1 };
+  const tables = (load?.tables || []).filter(t => t.level !== 'ok').sort((a, b) => rank[a.level] - rank[b.level] || b.totalWaitMinutes - a.totalWaitMinutes);
   if (!tables.length) return null;
   return (
     <div className="kb-waiting" role="status" data-kb-waiting="">
-      <strong>{`Bàn chờ lâu (từ ${load.thresholds.warnMinutes} phút)`}</strong>
-      <ul>{tables.map(t => <li key={t.tableId} className={`kb-waiting__table is-${t.level}`} data-level={t.level}>{`${/^\d+$/.test(t.tableName) ? `Bàn ${t.tableName}` : t.tableName}: đã chờ ${t.waitedMinutes} phút · xong khoảng ${t.minutesToReady} phút nữa`}</li>)}</ul>
+      <strong>{`Bàn chờ lâu (đã chờ hoặc sẽ chờ từ ${load.thresholds.warnMinutes} phút)`}</strong>
+      <ul>{tables.map(t => <li key={t.tableId} className={`kb-waiting__table is-${t.level}`} data-level={t.level}>{`${/^\d+$/.test(t.tableName) ? `Bàn ${t.tableName}` : t.tableName}: đã chờ ${t.waitedMinutes} phút · xong khoảng ${t.minutesToReady} phút nữa (tổng ${t.totalWaitMinutes} phút)`}</li>)}</ul>
     </div>
   );
 }
@@ -143,9 +145,9 @@ export function stationLoad(batches, slots, stations = stationsFrom(slots ? { st
 }
 
 /** Cooking order of the waiting column: long waits first, then the optimiser's schedule or the start deadline. */
-export function waitingOrder(batches, assignments, now = Date.now()) {
+export function waitingOrder(batches, assignments, now = Date.now(), after = STALE_AFTER) {
   const sorted = sortKitchenBatches(batches, assignments);
-  return [...sorted.filter(b => isStale(b, now)), ...sorted.filter(b => !isStale(b, now))];
+  return [...sorted.filter(b => isStale(b, now, after)), ...sorted.filter(b => !isStale(b, now, after))];
 }
 
 /** "8 phút", "1 giờ 18 phút"; over a day, the date it started ("từ 29/10"). */
@@ -203,9 +205,9 @@ function ActionButton({ batch, next, busy, full, onAdvance, actionProps, onPress
  * A clear button over the whole card opens the details; the action button sits above it. No
  * stopPropagation: the admin page handles the action through a document listener.
  */
-function Card({ batch, position, assignment, estimate, now, busy, full, load, isNew, canUndo, onUndo, onAdvance, actionProps, onPress, onOpen }) {
+function Card({ staleAfter = STALE_AFTER, batch, position, assignment, estimate, now, busy, full, load, isNew, canUndo, onUndo, onAdvance, actionProps, onPress, onOpen }) {
   const next = nextStatus(batch);
-  const stale = isStale(batch, now);
+  const stale = isStale(batch, now, staleAfter);
   const sources = batchSources(batch);
   const { options, notes } = batchRequests(batch);
   const plan = planRow(batch, assignment, now, estimate);
@@ -381,6 +383,7 @@ const BELL = 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 
  */
 export function KitchenBoard({ batches, assignments = new Map(), slots = null, stations = null, station = '', onStation, onAdvance, actionProps, onUndo, status, busy = false, kitchenLoad = null }) {
   const estimates = new Map((kitchenLoad?.batches || []).map(e => [e.id, e]));
+  const staleAfter = kitchenLoad?.thresholds?.lateMinutes ? kitchenLoad.thresholds.lateMinutes * 60000 : STALE_AFTER;
   const now = useNow(1000);
   const [view, setView] = useState('SCHEDULED');
   const sound = useNewBatchSound();
@@ -389,7 +392,7 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
   const loads = stationLoad(batches, slots, stations || undefined);
   const scoped = batches.filter(b => !station || b.stationType === station);
   const columns = {
-    SCHEDULED: waitingOrder(scoped.filter(b => b.status === 'SCHEDULED'), assignments, now),
+    SCHEDULED: waitingOrder(scoped.filter(b => b.status === 'SCHEDULED'), assignments, now, staleAfter),
     COOKING: scoped.filter(b => b.status === 'COOKING').sort((a, b) => Date.parse(a.startedAt || a.scheduledTime) - Date.parse(b.startedAt || b.scheduledTime)),
     COMPLETED: scoped.filter(b => b.status === 'COMPLETED').sort((a, b) => Date.parse(b.completedAt || 0) - Date.parse(a.completedAt || 0)),
   };
@@ -426,7 +429,7 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
           <header className="kb-column__head"><h2>{label}</h2><span>{columns[key].length}</span></header>
           <div className="kb-column__list">
             {columns[key].length ? columns[key].map((batch, index) => (
-              <Card key={batch.id} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} estimate={estimates.get(batch.id)} now={now} busy={busy} full={fullFor(batch)} load={loadOf(batch)} isNew={fresh.has(batch.id)}
+              <Card key={batch.id} staleAfter={staleAfter} batch={batch} position={key === 'SCHEDULED' ? index + 1 : 0} assignment={assignments.get(batch.id)} estimate={estimates.get(batch.id)} now={now} busy={busy} full={fullFor(batch)} load={loadOf(batch)} isNew={fresh.has(batch.id)}
                 canUndo={undo.canUndo(batch, now)} onUndo={undo.undo} onAdvance={onAdvance} actionProps={actionProps} onPress={undo.press} onOpen={open} />
             )) : <p className="kb-column__empty">{key === 'SCHEDULED' ? 'Không có mẻ chờ' : key === 'COOKING' ? 'Chưa có mẻ đang nấu' : 'Chưa có mẻ vừa xong'}</p>}
           </div>

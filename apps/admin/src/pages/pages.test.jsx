@@ -158,7 +158,7 @@ test('forecast only offers the purchase plan for verified real data', () => {
 });
 
 test('combo approval validates the price before asking to confirm', async () => {
-  const request = vi.fn(async () => ({ combos: [{ id: '1-2', items: [{ name: 'Cơm gà' }, { name: 'Trà đào' }], total: 89000, price: null, approved: false }], saved: [] }));
+  const request = vi.fn(async () => ({ combos: [{ id: '1-2', items: [{ name: 'Cơm gà' }, { name: 'Trà đào' }], total: 89000, price: null, approved: false, rank: 1 }], saved: [] }));
   const { findByText, container } = render(<ComboApproval request={request} branchId={1} />);
   await findByText('Giá và ưu đãi combo');
   fireEvent.change(container.querySelector('[data-price]'), { target: { value: '90000' } });
