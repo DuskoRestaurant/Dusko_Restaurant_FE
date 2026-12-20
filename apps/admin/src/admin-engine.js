@@ -57,8 +57,8 @@ const catalogViews=new Map();
 const catalogView=()=>{const key=state.user?.id+':'+state.branch;if(!catalogViews.has(key))catalogViews.set(key,{});return catalogViews.get(key);};
 function readSessionUser() { try { return JSON.parse(sessionStorage.getItem('dusko_user') || 'null'); } catch { sessionStorage.removeItem('dusko_user'); return null; } }
 const state = { page: new URLSearchParams(location.search).get('page') || 'overview', backupId: new URLSearchParams(location.search).get('backup') || null, detailId: new URLSearchParams(location.search).get('id') || null, pageLoadSeq: 0, branch: Number(localStorage.getItem('dusko_branch') || 1), token: sessionStorage.getItem('dusko_token') || '', user: readSessionUser(), branches: [], data: {}, cart: [], tableId: '', date: tomorrow(), status: '', loading: false, kitchenStatus:'ALL', kitchenStation:'ALL', kitchenLastUpdated:null, kitchenError:null, ordersTab:'tables' };
-const nav = [ ['overview','Tổng quan','◫'], ['orders','Phục vụ & thu ngân','▤'], ['receipts','Hóa đơn','▤'], ['kitchen','Màn hình bếp','◈'], ['inventory','Kho hiện tại','▦'], ['forecast','Dự báo AI','✧'], ['combos','Duyệt combo','◇'], ['pipeline','Luồng FP-Growth','◇'], ['analytics','Phân tích món','◉'], ['locations','Chi nhánh & bàn','▥'], ['catalog','Thực đơn','◧'], ['users','Tài khoản','◉'], ['customers','Khách hàng','◎'], ['tiers','Hạng thành viên','◆'], ['promotions','Khuyến mãi','%'], ['backups','Sao lưu dữ liệu','▦'] ];
-const pages = { ADMIN: nav.map(x=>x[0]), MANAGER: ['overview','orders','receipts','kitchen','inventory','forecast','pipeline','analytics','locations','catalog','customers'] };
+const nav = [ ['overview','Tổng quan','◫'], ['orders','Phục vụ & thu ngân','▤'], ['receipts','Hóa đơn','▤'], ['kitchen','Màn hình bếp','◈'], ['inventory','Kho hiện tại','▦'], ['forecast','Dự báo AI','✧'], ['combos','Combo','◇'], ['pipeline','Luồng FP-Growth','◇'], ['analytics','Phân tích món','◉'], ['locations','Chi nhánh & bàn','▥'], ['catalog','Thực đơn','◧'], ['users','Tài khoản','◉'], ['customers','Khách hàng','◎'], ['tiers','Hạng thành viên','◆'], ['promotions','Khuyến mãi','%'], ['settings','Cấu hình chi nhánh','⚙'], ['backups','Sao lưu dữ liệu','▦'] ];
+const pages = { ADMIN: nav.map(x=>x[0]), MANAGER: ['overview','orders','receipts','kitchen','inventory','forecast','pipeline','analytics','locations','catalog','customers','combos','settings'] };
 // Split lock (user decision 2026-10-25): management is ADMIN/MANAGER only.
 // CASHIER/WAITER/CHEF work in staff-app; BE operational APIs stay open to
 // them (staff-app needs them), so this is a frontend-app lock, not an API lock.
@@ -226,6 +226,7 @@ async function loadPage() {
     if(requestedPage==='users'){showPage('users');}
     if(['customers','tiers','promotions'].includes(requestedPage)){const data=await customerPageData(requestedPage,requestedBranch);if(!stillCurrent())return;state.data=data;showPage(requestedPage);}
     if(requestedPage==='combos')showPage('combos');
+    if(requestedPage==='settings')showPage('settings');
     if(requestedPage==='pipeline')showPage('pipeline');
     if(requestedPage==='analytics') { const products=await api('/api/analytics/recipe-cost'); if(!stillCurrent())return; state.data.products=products; analytics(); }
 

@@ -9,3 +9,14 @@
 /* Date range on the left, dataset actions on the right of the same row. */
 .fp-pipeline #fp-form{align-items:center;gap:var(--space-2) var(--space-3)}.fp-pipeline .fp-form-actions{display:flex;gap:var(--space-2);flex-wrap:wrap}
 @media(min-width:701px){.fp-pipeline #fp-form>*{width:auto}}
+.combo-rank{margin-right:var(--space-2);color:var(--muted);font-variant-numeric:tabular-nums}
+.combo-tie{margin:0}
+.combo-ranking{margin:0 0 var(--space-3);color:var(--muted);font-size:var(--fs-small)}
+.combo-form-total{display:grid;align-content:end;gap:2px}.combo-form-total small{color:var(--success)}
+.combo-form-dishes{display:grid;gap:var(--space-2);border:1px solid var(--line);border-radius:10px;padding:var(--space-3)}
+.combo-form-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--space-2);max-height:260px;overflow:auto}
+.combo-form-dish{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.combo-form-dish.is-on{border-color:var(--primary);background:var(--primary-soft)}.combo-form-dish small{margin-left:auto;color:var(--muted)}
+.settings-page{display:grid;gap:var(--space-4)}
+.settings-group{display:grid;gap:var(--space-3)}.settings-group h2{margin:0;font-size:var(--fs-lead)}
+.settings-group .ui-field{display:grid;gap:4px;align-content:start}.settings-group .ui-form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--space-3)}
