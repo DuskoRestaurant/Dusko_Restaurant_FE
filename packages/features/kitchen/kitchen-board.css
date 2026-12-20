@@ -123,3 +123,8 @@
 .ks-policy--embedded fieldset .ks-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:560px){.ks-policy--embedded .ks-fields,.ks-policy--embedded fieldset .ks-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .kb-sound:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+/* Tables waiting past the branch's thresholds (load estimate), one line above the columns. */
+.kb-waiting{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);border:1px solid var(--tint-amber-ink,#A15C07);border-radius:10px;background:var(--tint-amber,#FFF4E0)}
+.kb-waiting ul{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:0;padding:0;list-style:none}
+.kb-waiting__table{padding:2px var(--space-2);border-radius:999px;background:var(--surface);font-size:var(--fs-small);font-weight:600}
+.kb-waiting__table.is-late{background:var(--danger-soft);color:var(--danger)}
