@@ -21,7 +21,7 @@ test('overview shows core numbers, the work waiting and the table mix with engin
     { id: 3, tableName: 'Bàn 3', status: 'EMPTY', seatingCapacity: 4 },
     { id: 4, tableName: 'Bàn 4', status: 'RESERVED', seatingCapacity: 4 },
   ];
-  const engine = { state: { data: {
+  const engine = { api: vi.fn(async () => ({ firstDate: null, lastDate: null, totalOrders: 0, groupBy: 'day', points: [] })), state: { branch: 1, data: {
     dashboard: { todayRevenue: 130000, totalOrdersCount: 2, lowStockCount: 1, lowStockItems: [{ name: 'Gạo', unit: 'kg', currentStock: 3, minStock: 5 }] },
     orders: [], batches: [{ status: 'SCHEDULED', scheduledTime: new Date(Date.now() - 2 * 3600000).toISOString() }, { status: 'COOKING' }], tables,
   } } };
@@ -33,12 +33,14 @@ test('overview shows core numbers, the work waiting and the table mix with engin
   expect([...container.querySelectorAll('[data-task]')].map(n => n.dataset.task)).toEqual(['bill', 'confirm', 'kitchen', 'stock']);
   expect(container.querySelector('[data-task="stock"] small').textContent).toBe('Gạo');
   expect(container.querySelector('[data-task="kitchen"] [data-action="goto"]').dataset.page).toBe('kitchen');
-  expect(container.querySelector('.overview-mix').getAttribute('aria-label')).toBe('Chờ thanh toán: 1, Cần xử lý: 1, Đang phục vụ: 0, Đặt trước: 1, Trống: 1');
+  expect(container.querySelector('.overview-mix')).toBeNull();
+  expect(container.querySelector('.overview-chart')).toBeTruthy();
+  expect(container.querySelector('.overview-task-list--scroll')).toBeTruthy();
   expect(container.querySelector('.overview-recent')).toBeNull();
   expect(container.querySelector('[data-action="reload"] .btn-icon svg')).toBeTruthy();
 });
 test('overview without the table board still renders and says so', () => {
-  const engine = { state: { data: { dashboard: { todayRevenue: 0, totalOrdersCount: 0, lowStockCount: 0 }, orders: [], batches: [], tables: null } } };
+  const engine = { api: vi.fn(async () => ({ firstDate: null, lastDate: null, totalOrders: 0, groupBy: 'day', points: [] })), state: { branch: 1, data: { dashboard: { todayRevenue: 0, totalOrdersCount: 0, lowStockCount: 0 }, orders: [], batches: [], tables: null } } };
   const { container } = render(<OverviewPage engine={engine} />);
   expect(container.textContent).toMatch(/Không có việc cần xử lý/);
   expect(container.textContent).toMatch(/Chưa đọc được danh sách bàn/);
@@ -158,9 +160,10 @@ test('forecast only offers the purchase plan for verified real data', () => {
 });
 
 test('combo approval validates the price before asking to confirm and offers quick discounts', async () => {
-  const request = vi.fn(async () => ({ combos: [{ id: '1-2', items: [{ name: 'Cơm gà' }, { name: 'Trà đào' }], total: 100000, price: null, approved: false, rank: 1 }], saved: [] }));
+  const request = vi.fn(async () => ({ combos: [{ id: '1-2', items: [{ name: 'Cơm gà' }, { name: 'Trà đào' }], total: 100000, price: null, approved: false, rank: 1, support: 0.1, lift: 1.5, explanation: { rule: { confidence: 0.4 } } }], saved: [] }));
   const { findByText, container } = render(<ComboApproval request={request} branchId={1} />);
   await findByText('Giá và ưu đãi combo');
+  expect(container.querySelector('details')).toBeNull();
   fireEvent.click(container.querySelector('[data-quick-discount="15"]'));
   expect(container.querySelector('[data-price]').value).toBe('85000');
   expect(container.querySelector('[data-saving]').textContent).toMatch(/15\.000/);
@@ -171,47 +174,50 @@ test('combo approval validates the price before asking to confirm and offers qui
   expect(request).toHaveBeenCalledTimes(1);
 });
 
-test('combo approval shows exact blocking reasons and lets managers widen filters in one click', async () => {
+test('combo approval empty state is centered with one short heading and top-right pipeline button', async () => {
   const goToPipeline = vi.fn();
-  const request = vi.fn(async path => {
-    if (path === '/api/settings') return { settings: { fpSupport: 0.02, fpConfidence: 0.2, fpLift: 1 } };
-    return {
-      combos: [], totalCandidates: 0, limit: 10,
-      dataset: { id: 'ds-1', from: '2026-10-01', to: '2026-10-30', transactions: 120 },
-      thresholds: { support: 0.05, confidence: 0.3, lift: 1.2, maxLength: 3 },
-      diagnostics: { hasDataset: true, rawRuleCount: 0, skippedNoRecipe: 0, skippedOutOfStock: 0, skippedInactive: 0, skippedDrinksOnly: 0, unavailableSamples: [], emptyReason: 'NO_RULES' },
-      message: 'Chưa tìm thấy cặp món đủ mạnh với mức lọc hiện tại.',
-    };
-  });
+  const request = vi.fn(async () => ({ combos: [], totalCandidates: 0, limit: 10 }));
   const { findByText, container } = render(<ComboApproval request={request} branchId={1} goToPipeline={goToPipeline} />);
-  await findByText('Chưa tìm thấy cặp món đủ mạnh');
-  expect(container.textContent).toMatch(/01\/10\/2026 → 30\/10\/2026/);
+  await findByText('Chưa có gợi ý combo');
+  expect(container.querySelector('.combo-context')).toBeNull();
+  expect(container.querySelector('.combo-empty-centered')).toBeTruthy();
   fireEvent.click(container.querySelector('[data-go-pipeline]'));
   expect(goToPipeline).toHaveBeenCalledTimes(1);
-  fireEvent.click(container.querySelector('[data-widen-settings]'));
-  await waitFor(() => expect(request).toHaveBeenCalledWith('/api/settings', expect.objectContaining({ method: 'PUT' })));
 });
 
-test('FP-Growth restores the last result of the open dataset and offers to relax thresholds when no rule passes', async () => {
-  const dataset = { _id: 'ds-1', from: '2026-10-01', to: '2026-11-29', emptyOrders: 0, columns: [{ id: 1, name: 'Cơm' }], rows: [{ orderId: 1, origin: 'REAL', raw: [{ productId: 1, quantity: 1 }], bits: [1] }] };
-  const result = { patternCount: 2, ruleCount: 0, patterns: [], rules: [], elapsedMs: 1, source: 'MongoDB', datasetId: 'ds-1', transactions: 1, thresholds: { support: 0.5, confidence: 0.5, lift: 1, maxLength: 3 } };
+test('FP-Growth shows saved snapshots list with search/filter and opens the 4-step StepPage wizard', async () => {
+  const dataset = { _id: 'ds-1', from: '2026-07-01', to: '2026-09-30', emptyOrders: 0, columns: [{ id: 1, name: 'Cơm' }], rows: [{ orderId: 1, origin: 'REAL', raw: [{ productId: 1, quantity: 1 }], bits: [1] }] };
+  const result = { patternCount: 2, ruleCount: 0, minCount: 1, patterns: [], rules: [], elapsedMs: 1, source: 'MongoDB', datasetId: 'ds-1', transactions: 1, thresholds: { support: 0.5, confidence: 0.5, lift: 1, maxLength: 3 } };
   const goToCombos = vi.fn();
   const request = vi.fn(async path => {
-    if (path.includes('/datasets')) return { datasets: [{ id: 'ds-1', from: '2026-10-01', to: '2026-11-29', transactionCount: 1, columnCount: 1, createdAt: now }] };
+    if (path.includes('/datasets')) return { datasets: [{ id: 'ds-1', from: '2026-07-01', to: '2026-09-30', transactionCount: 178, columnCount: 18, createdAt: now }] };
     if (path.includes('/settings')) return { settings: { fpSupport: 0.05, fpConfidence: 0.3, fpLift: 1.2, fpMaxLength: 3 } };
+    if (path.includes('/daily-orders')) return { firstDate: '2026-07-01', lastDate: '2026-09-30', totalOrders: 178, groupBy: 'day', points: [] };
     return { dataset };
   });
-  const { container } = render(<FpPipeline request={request} branchId={1} retained={{ datasetId: 'ds-1', result }} canApproveCombos goToCombos={goToCombos} />);
-  await waitFor(() => expect(container.querySelector('#fp-mine').disabled).toBe(false));
-  // No auto-chosen range and no "loaded" status line.
-  expect(container.querySelector('#fp-form input[name=from]').value).toBe('');
-  expect(container.textContent).not.toMatch(/Đã tải bộ dữ liệu/);
+  const { container, findByText, findAllByText } = render(<FpPipeline request={request} branchId={1} retained={{ datasetId: 'ds-1', result }} canApproveCombos goToCombos={goToCombos} />);
+  await findAllByText('01/07/2026 → 30/09/2026');
+  expect(container.querySelector('#fp-list-search')).toBeTruthy();
+  expect(container.querySelector('#fp-list-filter')).toBeTruthy();
+  expect(container.querySelector('details:not(.mod-row-menu)')).toBeNull();
+  // Enter 4-step wizard
+  fireEvent.click(container.querySelector('[data-fp-start]'));
+  await findByText('Chọn khoảng ngày hóa đơn');
+  expect(container.querySelector('.ui-step-page')).toBeTruthy();
+  expect(container.querySelector('[data-step="matrix"]')).toBeTruthy();
+  // Unchanged range skips redundant refine call and goes straight to matrix step
+  fireEvent.click(container.querySelector('[data-step-next]'));
+  await findByText('Ma trận mua kèm (0/1)');
+  // Jump to step 3 (thresholds) — presets and inputs are visible directly with placeholders
+  fireEvent.click(container.querySelector('[data-step="thresholds"]'));
+  await findByText('Chọn mức độ gợi ý & ngưỡng FP-Growth');
+  expect(container.querySelector('input[name="support"]').getAttribute('placeholder')).toMatch(/5/);
+  expect(container.querySelector('details')).toBeNull();
+  // Jump to step 4 (results) — shows relax controls when 0 rules pass
+  fireEvent.click(container.querySelector('[data-step="results"]'));
+  await findByText('Kết quả phân tích & luật gợi ý');
   expect(container.querySelector('.fp-empty')).toBeTruthy();
   expect(container.querySelector('[data-relax="all"]')).toBeTruthy();
-  expect(container.querySelector('#fp-mine').disabled).toBe(false);
-  expect(container.querySelector('[data-quick-range="30"]')).toBeTruthy();
-  expect(container.querySelector('[data-preset="broad"]')).toBeTruthy();
-  expect(container.querySelector('#fp-go-combos')).toBeTruthy();
 });
 
 test('accounts list filters by role and the edit form reports when nothing changed', async () => {

@@ -1,9 +1,9 @@
-// Combo: the restaurant's own combos (create, edit, selling window, on/off, delete) and the ranked
-// suggestions from sales data, approved with a price below the item total.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// Combo: the restaurant's own combos (metrics, search/filter, create, edit, on/off, delete) and the
+// ranked suggestions from sales data (action button to FP-Growth, metrics, clean cards, centered empty state).
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { money, number } from '@dusko/core/api.js';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
-import { Icon, MetricCard, MetricGrid, RowMenu, StatusBadge, Tabs } from '@dusko/ui/react/components.jsx';
+import { ClearFiltersButton, FilterSelect, Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge, Tabs } from '@dusko/ui/react/components.jsx';
 import { openDialog } from '@dusko/ui/react/dialog.jsx';
 import { CheckField, DialogFrame, Field } from '@dusko/ui/react/DialogFrame.jsx';
 import { suggestedComboPrices } from '../fp-rules.js';
@@ -11,36 +11,30 @@ import { Btn, Empty, PageTitle, PagedTable } from './kit.jsx';
 
 const live = c => c.approved && Number.isSafeInteger(c.price) && c.price > 0 && c.price < c.total;
 const validPrice = (price, combo) => Number.isSafeInteger(price) && price > 0 && price < combo.total;
-const fmtDate = value => value ? String(value).split('-').reverse().join('/') : '';
 const fmtPct = value => `${number(Number(value || 0) * 100)}%`;
 
-// One card = one decision: the dishes, what they cost apart, plain-language sales backing,
-// quick discount suggestions, the combo price and the saving.
+// One card = one decision: dishes, retail price, clear metrics (no collapsible blocks), quick discounts, combo price.
 function ComboCard({ combo: c, onSave, onDirty }) {
   const [price, setPrice] = useState(c.price ?? '');
   const value = Number(price);
   const entered = price !== '' && price !== null;
   const saving = !entered ? '' : validPrice(value, c) ? `Khách tiết kiệm ${money(c.total - value)}` : 'Giá combo phải lớn hơn 0 và thấp hơn tổng giá lẻ';
   const together = c.explanation?.rule?.confidence;
-  const rule = c.explanation?.rule;
   const quickPrices = suggestedComboPrices(c.total);
   const pickPrice = next => { onDirty(); setPrice(String(next)); };
   return (
     <section className="panel combo-card" data-combo-card={c.id}>
-      <div className="combo-card-head"><h2>{c.rank ? <span className="combo-rank">{`#${c.rank}`}</span> : null}{c.items.map(i => i.name).join(' + ')}</h2>{live(c) ? <StatusBadge tone="success">Đang bán</StatusBadge> : <StatusBadge tone="warning">Chờ duyệt</StatusBadge>}</div>
+      <div className="combo-card-head">
+        <h2>{c.rank ? <span className="combo-rank">{`#${c.rank}`}</span> : null}{c.items.map(i => i.name).join(' + ')}</h2>
+        {live(c) ? <StatusBadge tone="success">Đang bán</StatusBadge> : <StatusBadge tone="warning">Chờ duyệt</StatusBadge>}
+      </div>
       {c.tie ? <p className="combo-tie"><StatusBadge tone="info">Cùng chỉ số với combo xếp trên</StatusBadge></p> : null}
-      <dl className="combo-facts">
+      <dl className="combo-facts combo-facts--four">
         <div><dt>Tổng giá lẻ</dt><dd>{money(c.total)}</dd></div>
-        <div><dt>Khách gọi kèm</dt><dd>{Number.isFinite(together) ? `${number(together * 100)}% lượt` : '—'}</dd></div>
-        {c.rank ? <div><dt>Xuất hiện</dt><dd>{`${number(c.support * 100)}% lượt bàn`}</dd></div> : null}
+        <div><dt>Khách gọi kèm</dt><dd>{Number.isFinite(together) ? `${fmtPct(together)} lượt` : '—'}</dd></div>
+        {c.rank ? <div><dt>Xuất hiện</dt><dd>{fmtPct(c.support)}</dd></div> : null}
+        {c.rank ? <div><dt>Lift</dt><dd>{number(c.lift)}</dd></div> : null}
       </dl>
-      {rule ? (
-        <details className="combo-tech">
-          <summary>Xem chi tiết số liệu gợi ý</summary>
-          <p>{`Khi gọi ${(rule.antecedents || []).join(' + ')}, ${fmtPct(rule.confidence)} lượt cũng gọi ${(rule.consequents || []).join(' + ')}.`}</p>
-          <p className="mod-sub">{`Support ${fmtPct(c.support)} · Confidence ${fmtPct(c.confidence)} · Lift ${number(c.lift)}`}</p>
-        </details>
-      ) : null}
       {quickPrices.length ? (
         <div className="combo-quick-prices" role="group" aria-label="Chọn nhanh mức giảm giá">
           <span>Gợi ý giá:</span>
@@ -51,67 +45,23 @@ function ComboCard({ combo: c, onSave, onDirty }) {
           ))}
         </div>
       ) : null}
-      <label className="combo-price"><span>Giá combo</span><input type="number" data-price="" min="1" max={c.total - 1} step="1" value={price} placeholder="Nhập giá hoặc chọn nhanh" onChange={event => { onDirty(); setPrice(event.target.value); }} /></label>
+      <label className="combo-price">
+        <span>Giá combo</span>
+        <input type="number" data-price="" min="1" max={c.total - 1} step="1" value={price} placeholder={`VD: ${c.total >= 2000 ? c.total - 10000 > 0 ? c.total - 10000 : Math.floor(c.total * 0.9) : Math.max(1, c.total - 1)}`} onChange={event => { onDirty(); setPrice(event.target.value); }} />
+      </label>
       <p data-saving="" className={entered && !validPrice(value, c) ? 'combo-saving is-error' : 'combo-saving'}>{saving}</p>
-      <div className="combo-actions"><button className="btn primary" data-key={c.id} data-approve="true" onClick={event => onSave(event.currentTarget, c.id, true, value)}>{c.approved ? 'Lưu giá' : 'Duyệt và bán'}</button>
-      {c.approved ? <button className="btn secondary" data-key={c.id} data-approve="false" onClick={event => onSave(event.currentTarget, c.id, false)}>Ngừng bán</button> : null}</div>
+      <div className="combo-actions">
+        <button className="btn primary" data-key={c.id} data-approve="true" onClick={event => onSave(event.currentTarget, c.id, true, value)}>{c.approved ? 'Lưu giá' : 'Duyệt và bán'}</button>
+        {c.approved ? <button className="btn secondary" data-key={c.id} data-approve="false" onClick={event => onSave(event.currentTarget, c.id, false)}>Ngừng bán</button> : null}
+      </div>
     </section>
   );
 }
 
-function SuggestionEmptyState({ diagnostics, message, busy, onWiden, goToPipeline, goToMenu, goToInventory }) {
-  const reason = diagnostics?.emptyReason;
-  const samples = diagnostics?.unavailableSamples || [];
-  const headline = reason === 'NO_DATASET'
-    ? 'Chưa có dữ liệu bán hàng để gợi ý'
-    : reason === 'NO_RULES'
-      ? 'Chưa tìm thấy cặp món đủ mạnh'
-      : reason === 'ALL_UNAVAILABLE'
-        ? 'Các cặp món phù hợp hiện chưa thể bán làm combo'
-        : reason === 'ALL_DRINKS_ONLY'
-          ? 'Các cặp món đạt ngưỡng đều chỉ gồm đồ uống'
-          : 'Chưa có gợi ý phù hợp';
-  return (
-    <div className="empty combo-diagnostics" data-empty-reason={reason || 'UNKNOWN'}>
-      <strong>{headline}</strong>
-      <p>{message || 'Vào mục Phân tích & gợi ý combo để chọn khoảng ngày bán và điều chỉnh mức lọc.'}</p>
-      {diagnostics?.hasDataset && diagnostics.rawRuleCount > 0 ? (
-        <ul className="combo-diagnostic-list">
-          <li>{`Đã tìm thấy ${number(diagnostics.rawRuleCount)} luật mua kèm trước khi lọc.`}</li>
-          {diagnostics.skippedNoRecipe > 0 ? <li>{`${number(diagnostics.skippedNoRecipe)} nhóm bị ẩn vì có món chưa có định lượng (công thức).`}</li> : null}
-          {diagnostics.skippedOutOfStock > 0 ? <li>{`${number(diagnostics.skippedOutOfStock)} nhóm bị ẩn vì có món đang thiếu nguyên liệu tại chi nhánh.`}</li> : null}
-          {diagnostics.skippedInactive > 0 ? <li>{`${number(diagnostics.skippedInactive)} nhóm bị ẩn vì có món đã ngừng bán.`}</li> : null}
-          {diagnostics.skippedDrinksOnly > 0 ? <li>{`${number(diagnostics.skippedDrinksOnly)} nhóm bị ẩn vì chỉ gồm đồ uống.`}</li> : null}
-        </ul>
-      ) : null}
-      {samples.length ? (
-        <p className="mod-sub">{`Ví dụ món đang chặn gợi ý: ${samples.map(s => `${s.name} (${s.reason})`).join(' · ')}`}</p>
-      ) : null}
-      <div className="fp-actions combo-empty-actions">
-        {reason === 'NO_RULES' ? (
-          <button type="button" className="btn primary" data-widen-settings="" disabled={busy} onClick={onWiden}>Mở mức lọc rộng hơn (2% / 20% / 1,0)</button>
-        ) : null}
-        {goToPipeline ? (
-          <button type="button" className={reason === 'NO_DATASET' ? 'btn primary' : 'btn secondary'} data-go-pipeline="" disabled={busy} onClick={goToPipeline}>
-            {reason === 'NO_DATASET' ? 'Phân tích dữ liệu bán ngay' : 'Chỉnh dữ liệu / mức lọc'}
-          </button>
-        ) : null}
-        {diagnostics?.skippedNoRecipe > 0 && goToMenu ? (
-          <button type="button" className="btn secondary" onClick={goToMenu}>Mở Thực đơn</button>
-        ) : null}
-        {diagnostics?.skippedOutOfStock > 0 && goToInventory ? (
-          <button type="button" className="btn secondary" onClick={goToInventory}>Mở Kho</button>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-export function ComboApproval({ request, branchId, registerLiveRefresh, heading = true, goToPipeline, goToMenu, goToInventory }) {
+export function ComboApproval({ request, branchId, registerLiveRefresh, heading = true, goToPipeline }) {
   const [state, setState] = useState({ loading: true });
   const [all, setAll] = useState(false);
   const [status, setStatus] = useState('');
-  const [widening, setWidening] = useState(false);
   const flags = useRef({ busy: false, dirty: false, mounted: true });
   const root = useRef(null);
   const load = useCallback(async () => {
@@ -132,19 +82,6 @@ export function ComboApproval({ request, branchId, registerLiveRefresh, heading 
     registerLiveRefresh?.(async () => { if (flags.current.busy || flags.current.dirty || root.current?.querySelector('input:focus')) throw Error('busy'); await load(); });
     return () => { flags.current.mounted = false; registerLiveRefresh?.(null); };
   }, [start, load, registerLiveRefresh]);
-  const widenSettings = async () => {
-    if (widening || flags.current.busy) return;
-    setWidening(true);
-    setStatus('Đang mở rộng mức lọc gợi ý…');
-    try {
-      await request('/api/settings', { method: 'PUT', body: { branchId, settings: { fpSupport: 0.02, fpConfidence: 0.2, fpLift: 1.0 } } });
-      await load();
-    } catch (error) {
-      if (flags.current.mounted) setStatus(error.message);
-    } finally {
-      if (flags.current.mounted) setWidening(false);
-    }
-  };
   const save = async (button, key, approved, price) => {
     if (flags.current.busy) return;
     const combo = state.data.combos.find(c => c.id === key);
@@ -163,33 +100,33 @@ export function ComboApproval({ request, branchId, registerLiveRefresh, heading 
   if (state.loading) content = <div className="empty"><p role="status">Đang tải đề xuất combo…</p></div>;
   else if (state.error) content = <div className="empty"><p>{`Không tải được đề xuất combo: ${state.error}`}</p><p><button className="btn secondary" type="button" id="combos-retry" onClick={start}>Thử lại</button></p></div>;
   else {
-    const { totalCandidates = 0, limit, dataset, thresholds, diagnostics, message } = state.data;
+    const { totalCandidates = 0, limit } = state.data;
     // This tab lists the ranked suggestions only; the restaurant's own combos are on the first tab.
     const combos = state.data.combos.filter(c => c.rank);
-    const suggested = combos;
     content = <>
       {heading ? <div className="page-head"><div><h1>Giá và ưu đãi combo</h1></div></div> : null}
-      {(dataset || thresholds) ? (
-        <div className="combo-context">
-          <span>
-            {dataset
-              ? <><strong>{`Dữ liệu bán: ${fmtDate(dataset.from)} → ${fmtDate(dataset.to)}`}</strong>{` · ${number(dataset.transactions)} lượt bàn`}</>
-              : <strong>Chưa có bộ dữ liệu bán hàng</strong>}
-            {thresholds ? <> {`· Mức lọc: xuất hiện ≥ ${fmtPct(thresholds.support)}, gọi kèm ≥ ${fmtPct(thresholds.confidence)}, liên hệ ≥ ${number(thresholds.lift)}`}</> : null}
-          </span>
-          {goToPipeline ? <button type="button" className="btn secondary" onClick={goToPipeline}>Đổi dữ liệu / mức lọc</button> : null}
-        </div>
-      ) : null}
-      {combos.length && (totalCandidates > suggested.length || all) ? <p className="combo-ranking">{`Đang hiển thị ${suggested.length}/${totalCandidates} gợi ý.`} <button type="button" className="btn text" id="combos-all" onClick={() => setAll(value => !value)}>{all ? `Chỉ xem ${limit} gợi ý đầu` : 'Xem tất cả gợi ý'}</button></p> : null}
+      <div className="mod-filters filter-row">
+        {goToPipeline ? <button type="button" className="btn primary filter-row-end" data-go-pipeline="" onClick={goToPipeline}>Phân tích dữ liệu bán</button> : null}
+      </div>
       <MetricGrid className="three-metrics">
         <MetricCard label="Đề xuất combo" value={String(combos.length)} icon={<Icon name="tag" />} layout="badge" tint="teal" />
         <MetricCard label="Đang bán" value={String(combos.filter(live).length)} icon={<Icon name="eye" />} layout="badge" tint="green" />
         <MetricCard label="Chờ duyệt" value={String(combos.filter(c => !live(c)).length)} icon={<Icon name="alert" />} layout="badge" tint="amber" />
       </MetricGrid>
+      {combos.length && (totalCandidates > combos.length || all) ? (
+        <p className="combo-ranking">
+          {`Đang hiển thị ${combos.length}/${totalCandidates} gợi ý.`}{' '}
+          <button type="button" className="btn text" id="combos-all" onClick={() => setAll(value => !value)}>
+            {all ? `Chỉ xem ${limit} gợi ý đầu` : 'Xem tất cả gợi ý'}
+          </button>
+        </p>
+      ) : null}
       <p role="status" className="combo-status">{status}</p>
-      <div className="combo-grid">{combos.length
-        ? combos.map(c => <ComboCard key={`${c.id}:${state.version}`} combo={c} onSave={save} onDirty={() => { flags.current.dirty = true; }} />)
-        : <SuggestionEmptyState diagnostics={diagnostics} message={message} busy={widening} onWiden={widenSettings} goToPipeline={goToPipeline} goToMenu={goToMenu} goToInventory={goToInventory} />}</div>
+      <div className="combo-grid">
+        {combos.length
+          ? combos.map(c => <ComboCard key={`${c.id}:${state.version}`} combo={c} onSave={save} onDirty={() => { flags.current.dirty = true; }} />)
+          : <div className="empty combo-empty-centered"><strong>Chưa có gợi ý combo</strong></div>}
+      </div>
     </>;
   }
   return <div id="combo-approval" ref={root}>{content}</div>;
@@ -198,6 +135,7 @@ export function ComboApproval({ request, branchId, registerLiveRefresh, heading 
 const STATUS = { ACTIVE: ['Đang bán', 'success'], SCHEDULED: ['Chưa đến ngày', 'info'], EXPIRED: ['Hết hạn', 'neutral'], OFF: ['Đã tắt', 'warning'] };
 const day = value => value ? new Date(value).toLocaleDateString('vi-VN') : '';
 const toInput = value => value ? new Date(new Date(value).getTime() - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+const fold = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 
 /** Create or edit a combo by hand: name, dishes, price, optional selling window, on/off. */
 function ComboForm({ dispose, combo, products, request, branchId, onSaved }) {
@@ -221,7 +159,7 @@ function ComboForm({ dispose, combo, products, request, branchId, onSaved }) {
   return <DialogFrame className="combo-form-dialog" title={combo ? `Sửa combo ${combo.name}` : 'Tạo combo'} size="lg" onClose={dispose} onSubmit={submit} pending={pending} error={error} submitLabel={combo ? 'Lưu combo' : 'Tạo combo'}>
     <div className="ui-form-grid">
       <Field label="Tên combo" required wide><input value={form.name} required minLength={2} maxLength={80} placeholder="Combo trưa văn phòng" onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></Field>
-      <Field label="Giá combo (đ)" required><input type="number" min="1" step="1" value={form.price} onChange={e => setForm(f => ({ ...f, price: e.target.value }))} /></Field>
+      <Field label="Giá combo (đ)" required><input type="number" min="1" step="1" value={form.price} placeholder="VD: 89000" onChange={e => setForm(f => ({ ...f, price: e.target.value }))} /></Field>
       <div className="combo-form-total"><span>Tổng giá lẻ</span><strong>{money(total)}</strong>{price > 0 && price < total ? <small>{`Khách tiết kiệm ${money(total - price)}`}</small> : null}</div>
       <Field label="Bán từ (không bắt buộc)"><input type="datetime-local" value={form.startsAt} onChange={e => setForm(f => ({ ...f, startsAt: e.target.value }))} /></Field>
       <Field label="Bán đến (không bắt buộc)"><input type="datetime-local" value={form.endsAt} onChange={e => setForm(f => ({ ...f, endsAt: e.target.value }))} /></Field>
@@ -234,9 +172,12 @@ function ComboForm({ dispose, combo, products, request, branchId, onSaved }) {
   </DialogFrame>;
 }
 
-function ManualCombos({ engine }) {
+export function ManualCombos({ engine }) {
   const { api, state } = engine, branchId = state.branch;
   const [data, setData] = useState(null), [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sourceFilter, setSourceFilter] = useState('all');
   const load = useCallback(() => api(`/api/combos?branchId=${branchId}`).then(setData, failure => setError(failure.message)), [api, branchId]);
   useEffect(() => { load(); }, [load]);
   const products = useRef(null);
@@ -249,9 +190,27 @@ function ManualCombos({ engine }) {
     if (!await confirmDialog({ title: `Xóa combo ${c.name}?`, message: 'Combo biến khỏi thực đơn khách. Đơn đã đặt không bị thay đổi.', details: [['Món', c.items.map(i => i.name).join(' + ')], ['Giá combo', money(c.price)]], confirmLabel: 'Xóa combo', danger: true })) return;
     try { await api(`/api/combos/${c.key}?branchId=${branchId}`, { method: 'DELETE' }); engine.toast('Đã xóa combo.'); load(); } catch (failure) { engine.toast(failure.message, true); }
   };
+  const filteredList = useMemo(() => {
+    const list = data || [];
+    const q = fold(search.trim());
+    return list.filter(c => {
+      if (statusFilter !== 'all' && c.status !== statusFilter) return false;
+      const src = c.source === 'MANUAL' ? 'MANUAL' : 'SUGGESTED';
+      if (sourceFilter !== 'all' && src !== sourceFilter) return false;
+      if (q) {
+        const hay = fold(`${c.name} ${c.items.map(i => i.name).join(' ')}`);
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [data, search, statusFilter, sourceFilter]);
+
   if (error) return <Empty title="Không tải được combo" detail={error} />;
   if (!data) return <p role="status">Đang tải combo…</p>;
-  const rows = data.map(c => {
+  const activeCount = data.filter(c => c.status === 'ACTIVE').length;
+  const pausedCount = data.filter(c => c.status === 'OFF' || c.status === 'EXPIRED').length;
+  const isFiltered = Boolean(search.trim() || statusFilter !== 'all' || sourceFilter !== 'all');
+  const rows = filteredList.map(c => {
     const [label, tone] = STATUS[c.status] || STATUS.OFF;
     return { key: c.key, cellClass: [, 'mod-desktop-only', 'ui-numeric', 'ui-numeric', 'mod-desktop-only', , 'mod-actions-cell'], cells: [
       <><strong>{c.name}</strong><span className="mod-sub">{c.source === 'MANUAL' ? 'Tạo thủ công' : 'Từ gợi ý'}</span></>,
@@ -266,8 +225,28 @@ function ManualCombos({ engine }) {
     ] };
   });
   return <>
-    <div className="mod-filters filter-row"><Btn label="Tạo combo" action="combo-new" className="btn primary filter-row-end" onClick={() => openForm(null)} /></div>
-    {rows.length ? <PagedTable compact headers={['Combo', 'Món', 'Giá lẻ', 'Giá combo', 'Thời gian bán', 'Trạng thái', 'Thao tác']} rows={rows} /> : <Empty title="Chưa có combo" />}
+    <MetricGrid className="three-metrics">
+      <MetricCard label="Tổng combo" value={String(data.length)} icon={<Icon name="tag" />} layout="badge" tint="teal" />
+      <MetricCard label="Đang bán" value={String(activeCount)} icon={<Icon name="eye" />} layout="badge" tint="green" />
+      <MetricCard label="Tạm tắt / Hết hạn" value={String(pausedCount)} icon={<Icon name="alert" />} layout="badge" tint="amber" />
+    </MetricGrid>
+    <div className="mod-filters filter-row">
+      <SearchField id="combo-search" label="Tìm combo" placeholder="Tìm theo tên combo hoặc tên món" value={search} onChange={setSearch} />
+      <FilterSelect label="Trạng thái" id="combo-status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+        <option value="all">Tất cả trạng thái</option>
+        {Object.entries(STATUS).map(([id, [label]]) => <option key={id} value={id}>{label}</option>)}
+      </FilterSelect>
+      <FilterSelect label="Nguồn" id="combo-source" value={sourceFilter} onChange={e => setSourceFilter(e.target.value)}>
+        <option value="all">Tất cả nguồn</option>
+        <option value="MANUAL">Tạo thủ công</option>
+        <option value="SUGGESTED">Từ gợi ý</option>
+      </FilterSelect>
+      <ClearFiltersButton className="mod-clear" disabled={!isFiltered} onClick={() => { setSearch(''); setStatusFilter('all'); setSourceFilter('all'); }} />
+      <Btn label="Tạo combo" action="combo-new" className="btn primary filter-row-end" onClick={() => openForm(null)} />
+    </div>
+    {rows.length
+      ? <PagedTable compact headers={['Combo', 'Món', 'Giá lẻ', 'Giá combo', 'Thời gian bán', 'Trạng thái', 'Thao tác']} rows={rows} />
+      : <Empty title={isFiltered ? 'Không có combo phù hợp' : 'Chưa có combo'} />}
   </>;
 }
 
@@ -284,8 +263,6 @@ export function CombosPage({ engine }) {
         registerLiveRefresh={engine.setLiveRefresh}
         heading={false}
         goToPipeline={() => engine.goTo('pipeline')}
-        goToMenu={() => engine.goTo('catalog')}
-        goToInventory={() => engine.goTo('inventory')}
       />}
     </section>
   </>;

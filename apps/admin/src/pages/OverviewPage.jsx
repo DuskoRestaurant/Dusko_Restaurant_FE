@@ -1,8 +1,9 @@
-// Tổng quan: the branch at a glance for the manager — today's core numbers, the work waiting
-// right now (each row opens the page that handles it) and how the tables are used.
+// Tổng quan: the branch at a glance — 4 KPI cards, a 60/40 split with the interactive
+// orders/revenue line chart on the left and a scrollable waiting-tasks panel on the right.
 import { money, number } from '@dusko/core/api.js';
 import { Icon, MetricCard, MetricGrid, ToneBadge } from '@dusko/ui/react/components.jsx';
 import { tableStatus } from '@dusko/features/service/service-tables.js';
+import { OrdersLineChart } from './OrdersLineChart.jsx';
 import { Btn, PageTitle } from './kit.jsx';
 
 const LATE_KITCHEN_MS = 60 * 60 * 1000; // same rule as the kitchen screen: waiting an hour needs a check
@@ -41,34 +42,32 @@ export function OverviewPage({ engine }) {
   const { dashboard: d = {}, batches = [], tables = null } = engine.state.data;
   const revenue = Number(d.todayRevenue) || 0, paid = Number(d.totalOrdersCount) || 0;
   const busy = tables ? tables.filter(t => t.status === 'SERVING') : [];
+  const emptyTables = tables ? tables.filter(t => tableStatus(t, true).key === 'empty').length : 0;
+  const payTables = tables ? tables.filter(t => t.billRequested).length : 0;
   const seats = tables ? sum(tables, t => t.seatingCapacity) : 0, guests = sum(busy, t => t.partySize);
   const tasks = overviewTasks({ dashboard: d, batches, tables });
-  const mix = tables ? tableMix(tables) : [];
+  const tableDesc = tables
+    ? `${emptyTables} trống${payTables ? ` · ${payTables} chờ thanh toán` : ''}`
+    : 'Chưa đọc được danh sách bàn';
   return <>
     <PageTitle heading="Tổng quan vận hành" tools={<Btn label="Làm mới" action="reload" kind="secondary" />} />
     <MetricGrid className="overview-metrics">
       <MetricCard label="Doanh thu hôm nay" value={money(revenue)} description={`${number(paid)} đơn đã thanh toán`} icon={<Icon name="wallet" />} layout="badge" tint="teal" />
       <MetricCard label="Giá trị trung bình mỗi đơn" value={paid ? money(Math.round(revenue / paid)) : '—'} description={paid ? 'Trên các đơn đã thanh toán' : 'Chưa có đơn thanh toán'} icon={<Icon name="receipt" />} layout="badge" tint="blue" />
-      <MetricCard label="Bàn đang phục vụ" value={tables ? `${busy.length}/${tables.length}` : '—'} description={tables ? `${percent(busy.length, tables.length)}% số bàn` : 'Chưa đọc được danh sách bàn'} icon={<Icon name="table" />} layout="badge" tint="amber" />
+      <MetricCard label="Bàn đang phục vụ" value={tables ? `${busy.length}/${tables.length}` : '—'} description={tableDesc} icon={<Icon name="table" />} layout="badge" tint="amber" />
       <MetricCard label="Khách đang ngồi" value={tables ? number(guests) : '—'} description={tables ? `${percent(guests, seats)}% sức chứa ${number(seats)} chỗ` : ''} icon={<Icon name="users" />} layout="badge" tint="violet" />
     </MetricGrid>
-    <div className="overview-board">
+    <div className="overview-board overview-board--split">
+      <OrdersLineChart request={engine.api} branchId={engine.state.branch} title="Hóa đơn & doanh thu" className="overview-chart" />
       <section className="panel overview-tasks" aria-labelledby="overview-tasks-title">
         <div className="panel-head"><div><h2 id="overview-tasks-title">Việc cần xử lý</h2></div>{tasks.length ? <ToneBadge tone="warning">{`${tasks.length} mục`}</ToneBadge> : null}</div>
-        {tasks.length ? <ul className="overview-task-list">{tasks.map(task => (
+        {tasks.length ? <ul className="overview-task-list overview-task-list--scroll">{tasks.map(task => (
           <li key={task.id} className={`ui-tone--${task.tone}`} data-task={task.id}>
             <span className="overview-task-count">{number(task.count)}</span>
             <span className="overview-task-text"><strong>{task.label}</strong><small>{task.detail}</small></span>
             <Btn label="Mở" action="goto" kind="secondary" data-page={task.page} aria-label={`Mở: ${task.label}`} plain />
           </li>
         ))}</ul> : <div className="overview-clear"><Icon name="check" /><strong>Không có việc cần xử lý</strong></div>}
-      </section>
-      <section className="panel overview-tables" aria-labelledby="overview-tables-title">
-        <div className="panel-head"><div><h2 id="overview-tables-title">Tình trạng bàn</h2></div><Btn label="Mở sơ đồ bàn" action="goto-orders" kind="text" /></div>
-        {tables ? <>
-          <div className="overview-mix" role="img" aria-label={mix.map(m => `${m.label}: ${m.count}`).join(', ')}>{mix.filter(m => m.count).map(m => <span key={m.key} className={`ui-tone--${m.tone}`} style={{ flexGrow: m.count }} />)}</div>
-          <ul className="overview-mix-legend">{mix.map(m => <li key={m.key} className={`ui-tone--${m.tone}`}><span className="ui-chip-dot" aria-hidden="true" /><span>{m.label}</span><b>{number(m.count)}</b></li>)}</ul>
-        </> : <p className="overview-muted">Chưa đọc được danh sách bàn. Bấm Làm mới để thử lại.</p>}
       </section>
     </div>
   </>;
