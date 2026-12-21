@@ -51,12 +51,25 @@
 .combo-context{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3);background:var(--surface-sunken);border:1px solid var(--line);border-radius:var(--radius-card);font-size:var(--fs-small)}
 .combo-tech{margin:var(--space-2) 0;font-size:var(--fs-small)}
 .combo-tech summary{cursor:pointer;color:var(--muted)}
-.combo-quick-prices{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:var(--space-2) 0;font-size:var(--fs-small);color:var(--muted)}
-.combo-quick-prices .btn{padding:4px 10px;font-size:var(--fs-meta)}
+.combo-quick-prices{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--space-2);margin:0;font-size:var(--fs-small);color:var(--muted)}
+.combo-quick-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
+.combo-quick-buttons .btn{justify-self:stretch;justify-content:center;padding:0 var(--space-2);font-size:var(--fs-small);white-space:nowrap}
+.combo-quick-buttons .btn.is-active{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-ink)}
+.combo-card-bottom{margin-top:auto;display:grid;gap:var(--space-2)}
 .combo-empty-centered{grid-column:1 / -1;text-align:center;padding:var(--space-6) var(--space-4)}
-.combo-facts--four{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.combo-facts--four{grid-template-columns:repeat(2,minmax(0,1fr))}
 .fp-snap-range{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2)}
 .fp-date-inputs{margin:var(--space-3) 0}
+.fp-thresholds--even{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-3);margin:0}
+@media(max-width:900px){.fp-thresholds--even{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.fp-thresholds--even{grid-template-columns:1fr}}
+.fp-source-table{max-height:340px}
+.fp-source-table table{table-layout:fixed}
+.fp-source-table th:first-child,.fp-source-table td:first-child{width:28%}
+.fp-source-table th:nth-child(2),.fp-source-table td:nth-child(2){width:16%}
+.fp-source-table th:nth-child(3),.fp-source-table td:nth-child(3){width:56%}
+.fp-item-chips{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+.fp-item-chip{display:inline-flex;align-items:center;padding:2px var(--space-2);border:1px solid var(--line);border-radius:999px;background:var(--surface-sunken);font-size:var(--fs-meta);color:var(--ink)}
 
 /* Shared line chart (Overview + FP-Growth Step 1) */
 .orders-chart{display:grid;gap:var(--space-3);min-width:0}

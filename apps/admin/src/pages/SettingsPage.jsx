@@ -10,8 +10,14 @@ const toUiForm = settings => Object.fromEntries(
 );
 const toApiValue = (key, raw) => PERCENT_KEYS.has(key) ? Number(raw) / 100 : Number(raw);
 
+const FIELD_LABELS = {
+  fpSupport: 'Tần suất xuất hiện tối thiểu (%)',
+  fpConfidence: 'Tỷ lệ gọi kèm tối thiểu (%)',
+  fpLift: 'Mức độ liên hệ tối thiểu',
+};
+
 const GROUPS = [
-  ['Gợi ý combo', ['comboSuggestionLimit', 'fpSupport', 'fpConfidence', 'fpLift', 'fpMaxLength'], 'Ngưỡng khai phá và số gợi ý hiển thị trên tab Gợi ý từ dữ liệu bán. Support và Confidence nhập theo %. Gợi ý vẫn cần quản lý duyệt trước khi bán.'],
+  ['Gợi ý combo', ['comboSuggestionLimit', 'fpSupport', 'fpConfidence', 'fpLift', 'fpMaxLength'], 'Ngưỡng phân tích và số gợi ý hiển thị trên tab Gợi ý từ dữ liệu bán. Tần suất và tỷ lệ gọi kèm nhập theo %.'],
   ['Gợi ý nhập nguyên liệu', ['restockWindowDays', 'restockCoverDays'], 'Số ngày lịch sử bán dùng để tính lượng tiêu thụ và số ngày dự trữ mặc định.'],
   ['Kiểm kê', ['stockVariancePercent'], 'Dòng kiểm kê chênh lệch so với tồn hệ thống quá ngưỡng này (tính trên tồn hoặc lượng dùng từ lần kiểm trước, lấy số lớn hơn) phải ghi lý do.'],
   ['Màn hình bếp', ['kitchenWarnMinutes', 'kitchenLateMinutes'], 'Bàn chờ món (đã chờ cộng thời gian còn lại theo tải bếp) vượt các mốc này được báo trên màn hình bếp và được ưu tiên trong hàng đợi.'],
@@ -40,7 +46,7 @@ export function SettingsPage({ engine }) {
         const min = isPct ? ratioToPercent(field.min) : field.min;
         const max = isPct ? ratioToPercent(field.max) : field.max;
         const def = isPct ? ratioToPercent(field.default) : field.default;
-        const label = isPct ? `${field.label} (%)` : field.label;
+        const label = FIELD_LABELS[key] || (isPct ? `${field.label} (%)` : field.label);
         return <label key={key} className="ui-field"><span className="ui-field__label">{label}</span>
           <input type="number" name={key} min={min} max={max} step={field.integer ? 1 : 'any'} value={form[key] ?? ''} disabled={!manager} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} />
           <small className="mod-sub">{`Từ ${min}${isPct ? '%' : ''} đến ${max}${isPct ? '%' : ''} · mặc định ${def}${isPct ? '%' : ''}`}</small></label>;

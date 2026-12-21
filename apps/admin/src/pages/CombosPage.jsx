@@ -28,49 +28,58 @@ function ComboCard({ combo: c, onSave, onDirty }) {
         <h2>{c.rank ? <span className="combo-rank">{`#${c.rank}`}</span> : null}{c.items.map(i => i.name).join(' + ')}</h2>
         {live(c) ? <StatusBadge tone="success">Đang bán</StatusBadge> : <StatusBadge tone="warning">Chờ duyệt</StatusBadge>}
       </div>
-      {c.tie ? <p className="combo-tie"><StatusBadge tone="info">Cùng chỉ số với combo xếp trên</StatusBadge></p> : null}
+      {c.tie ? <p className="combo-tie"><StatusBadge tone="info">Đồng hạng với gợi ý xếp trên</StatusBadge></p> : null}
       <dl className="combo-facts combo-facts--four">
         <div><dt>Tổng giá lẻ</dt><dd>{money(c.total)}</dd></div>
-        <div><dt>Khách gọi kèm</dt><dd>{Number.isFinite(together) ? `${fmtPct(together)} lượt` : '—'}</dd></div>
-        {c.rank ? <div><dt>Xuất hiện</dt><dd>{fmtPct(c.support)}</dd></div> : null}
-        {c.rank ? <div><dt>Lift</dt><dd>{number(c.lift)}</dd></div> : null}
+        <div><dt>Tỷ lệ gọi kèm</dt><dd>{Number.isFinite(together) ? `${fmtPct(together)} lượt` : '—'}</dd></div>
+        {c.rank ? <div><dt>Tần suất</dt><dd>{fmtPct(c.support)}</dd></div> : null}
+        {c.rank ? <div><dt>Mức liên hệ</dt><dd>{number(c.lift)}</dd></div> : null}
       </dl>
-      {quickPrices.length ? (
-        <div className="combo-quick-prices" role="group" aria-label="Chọn nhanh mức giảm giá">
-          <span>Gợi ý giá:</span>
-          {quickPrices.map(opt => (
-            <button key={opt.percent} type="button" className="btn secondary" data-quick-discount={opt.percent} onClick={() => pickPrice(opt.price)}>
-              {`-${opt.percent}% (${money(opt.price)})`}
-            </button>
-          ))}
+      <div className="combo-card-bottom">
+        {quickPrices.length ? (
+          <div className="combo-quick-prices" role="group" aria-label="Chọn nhanh mức giảm giá">
+            <span>Giảm nhanh:</span>
+            <div className="combo-quick-buttons">
+              {quickPrices.map(opt => (
+                <button key={opt.percent} type="button" className={`btn secondary${Number(price) === opt.price ? ' is-active' : ''}`} title={money(opt.price)} data-quick-discount={opt.percent} onClick={() => pickPrice(opt.price)}>
+                  {`-${opt.percent}%`}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        <label className="combo-price">
+          <span>Giá combo</span>
+          <input type="number" data-price="" min="1" max={c.total - 1} step="1" value={price} placeholder={`VD: ${c.total >= 2000 ? c.total - 10000 > 0 ? c.total - 10000 : Math.floor(c.total * 0.9) : Math.max(1, c.total - 1)}`} onChange={event => { onDirty(); setPrice(event.target.value); }} />
+        </label>
+        <p data-saving="" className={entered && !validPrice(value, c) ? 'combo-saving is-error' : 'combo-saving'}>{saving}</p>
+        <div className="combo-actions">
+          <button className="btn primary" data-key={c.id} data-approve="true" onClick={event => onSave(event.currentTarget, c.id, true, value)}>{c.approved ? 'Lưu giá' : 'Duyệt và bán'}</button>
+          {c.approved ? <button className="btn secondary" data-key={c.id} data-approve="false" onClick={event => onSave(event.currentTarget, c.id, false)}>Ngừng bán</button> : null}
         </div>
-      ) : null}
-      <label className="combo-price">
-        <span>Giá combo</span>
-        <input type="number" data-price="" min="1" max={c.total - 1} step="1" value={price} placeholder={`VD: ${c.total >= 2000 ? c.total - 10000 > 0 ? c.total - 10000 : Math.floor(c.total * 0.9) : Math.max(1, c.total - 1)}`} onChange={event => { onDirty(); setPrice(event.target.value); }} />
-      </label>
-      <p data-saving="" className={entered && !validPrice(value, c) ? 'combo-saving is-error' : 'combo-saving'}>{saving}</p>
-      <div className="combo-actions">
-        <button className="btn primary" data-key={c.id} data-approve="true" onClick={event => onSave(event.currentTarget, c.id, true, value)}>{c.approved ? 'Lưu giá' : 'Duyệt và bán'}</button>
-        {c.approved ? <button className="btn secondary" data-key={c.id} data-approve="false" onClick={event => onSave(event.currentTarget, c.id, false)}>Ngừng bán</button> : null}
       </div>
     </section>
   );
 }
 
+const fmtDate = value => value ? String(value).split('-').reverse().join('/') : '';
+
 export function ComboApproval({ request, branchId, registerLiveRefresh, heading = true, goToPipeline }) {
   const [state, setState] = useState({ loading: true });
   const [all, setAll] = useState(false);
+  const [datasetId, setDatasetId] = useState('');
+  const [sortBy, setSortBy] = useState('lift');
   const [status, setStatus] = useState('');
   const flags = useRef({ busy: false, dirty: false, mounted: true });
   const root = useRef(null);
   const load = useCallback(async () => {
-    const data = await request(`/api/combos/approval?branchId=${branchId}${all ? '&all=true' : ''}`);
+    const params = new URLSearchParams({ branchId: String(branchId), ...(all ? { all: 'true' } : {}), ...(datasetId ? { datasetId } : {}) });
+    const data = await request(`/api/combos/approval?${params}`);
     if (!flags.current.mounted) return;
     flags.current.dirty = false;
     setStatus('');
     setState(current => ({ data, version: (current.version || 0) + 1 }));
-  }, [request, branchId, all]);
+  }, [request, branchId, all, datasetId]);
   const start = useCallback(() => {
     setState({ loading: true });
     load().catch(error => { if (flags.current.mounted) setState({ error: error.message }); });
@@ -100,12 +109,34 @@ export function ComboApproval({ request, branchId, registerLiveRefresh, heading 
   if (state.loading) content = <div className="empty"><p role="status">Đang tải đề xuất combo…</p></div>;
   else if (state.error) content = <div className="empty"><p>{`Không tải được đề xuất combo: ${state.error}`}</p><p><button className="btn secondary" type="button" id="combos-retry" onClick={start}>Thử lại</button></p></div>;
   else {
-    const { totalCandidates = 0, limit } = state.data;
+    const { totalCandidates = 0, limit, datasets = [], dataset } = state.data;
     // This tab lists the ranked suggestions only; the restaurant's own combos are on the first tab.
-    const combos = state.data.combos.filter(c => c.rank);
+    const rawCombos = state.data.combos.filter(c => c.rank);
+    const combos = [...rawCombos].sort((a, b) => {
+      if (sortBy === 'revenue') return b.total - a.total || a.rank - b.rank;
+      if (sortBy === 'confidence') return b.confidence - a.confidence || b.lift - a.lift || a.rank - b.rank;
+      if (sortBy === 'support') return b.support - a.support || b.lift - a.lift || a.rank - b.rank;
+      if (sortBy === 'items') return a.items.length - b.items.length || b.lift - a.lift || a.rank - b.rank;
+      return a.rank - b.rank;
+    });
+    const activeDatasetId = datasetId || dataset?.id || '';
     content = <>
       {heading ? <div className="page-head"><div><h1>Giá và ưu đãi combo</h1></div></div> : null}
       <div className="mod-filters filter-row">
+        {datasets.length > 0 ? (
+          <FilterSelect label="Nguồn dữ liệu bán" id="combo-dataset-picker" value={activeDatasetId} onChange={e => setDatasetId(e.target.value)}>
+            {datasets.map(d => (
+              <option key={d.id} value={d.id}>{`${fmtDate(d.from)} → ${fmtDate(d.to)} (${number(d.transactionCount)} lượt)${d.isLatest ? ' · Mới nhất' : ''}`}</option>
+            ))}
+          </FilterSelect>
+        ) : null}
+        <FilterSelect label="Sắp xếp theo" id="combo-sort-picker" value={sortBy} onChange={e => setSortBy(e.target.value)}>
+          <option value="lift">Mức độ liên hệ</option>
+          <option value="revenue">Giá trị combo cao nhất</option>
+          <option value="confidence">Tỷ lệ gọi kèm cao nhất</option>
+          <option value="support">Tần suất xuất hiện cao nhất</option>
+          <option value="items">Ít món nhất</option>
+        </FilterSelect>
         {goToPipeline ? <button type="button" className="btn primary filter-row-end" data-go-pipeline="" onClick={goToPipeline}>Phân tích dữ liệu bán</button> : null}
       </div>
       <MetricGrid className="three-metrics">

@@ -69,14 +69,16 @@ function StockTab({ items, admin, manager }) {
  */
 function RestockTab({ engine, manager }) {
   const branch = engine.state.branch;
-  const [days, setDays] = useState(7), [data, setData] = useState(null), [error, setError] = useState('');
+  const [days, setDays] = useState(7), [windowDays, setWindowDays] = useState(14), [asOf, setAsOf] = useState(''), [data, setData] = useState(null), [error, setError] = useState('');
   useEffect(() => {
     let live = true; setError('');
-    engine.api(`/api/inventory/restock-suggestions?branchId=${branch}&days=${days}`).then(result => { if (live) setData(result); }, failure => { if (live) { setData(null); setError(failure.message); } });
+    const params = new URLSearchParams({ branchId: String(branch), days: String(days), windowDays: String(windowDays), ...(asOf ? { asOf } : {}) });
+    engine.api(`/api/inventory/restock-suggestions?${params}`).then(result => { if (live) setData(result); }, failure => { if (live) { setData(null); setError(failure.message); } });
     return () => { live = false; };
-  }, [branch, days]);
+  }, [branch, days, windowDays, asOf]);
   const items = data?.items || [];
   const whole = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(Number(value) || 0);
+  const fmtDay = value => value ? String(value).split('-').reverse().join('/') : '';
   const rows = items.map(r => ({
     key: r.ingredientId, cellClass: [, 'mod-desktop-only ui-numeric', 'mod-desktop-only ui-numeric', 'mod-desktop-only ui-numeric', 'ui-numeric', 'mod-desktop-only', 'mod-actions-cell'],
     cells: [
@@ -84,19 +86,82 @@ function RestockTab({ engine, manager }) {
       `${whole(r.dailyUse)} ${r.unit}`, `${whole(r.availableStock)} ${r.unit}`, `${whole(r.safetyStock)} ${r.unit}`,
       <strong>{`${whole(r.suggestedQuantity)} ${r.unit}`}</strong>,
       r.daysOfCover === null ? 'Chưa bán trong kỳ' : r.daysOfCover < days ? <StatusBadge tone="warning">{`Đủ ${whole(r.daysOfCover)} ngày`}</StatusBadge> : `Đủ ${whole(r.daysOfCover)} ngày`,
-      manager ? <Btn label="Nhập" action="receive-stock" kind="small" data-id={r.ingredientId} /> : null,
+      manager ? <Btn label="Nhập" action="receive-stock" kind="small" data-id={r.ingredientId} data-suggested={r.suggestedQuantity} /> : null,
     ],
   }));
+  const noSales = data && Number(data.soldPortions) === 0;
   return <>
     <div className="mod-filters filter-row">
-      <label className="inventory-cover">Số ngày cần dự trữ
-        <select id="restock-days" value={days} onChange={event => setDays(Number(event.target.value))}>{[3, 5, 7, 10, 14, 21, 30].map(n => <option key={n} value={n}>{`${n} ngày`}</option>)}</select>
-      </label>
-      <p className="mod-sub inventory-cover-note">{data ? `Dựa trên ${whole(data.soldPortions)} suất đã bán từ ${dateTime(data.from)} đến ${dateTime(data.to)}. Gợi ý = tiêu thụ/ngày × ${days} + tồn an toàn − còn dùng được.` : ''}</p>
+      <FilterSelect label="Số ngày cần dự trữ" id="restock-days" value={days} onChange={event => setDays(Number(event.target.value))}>{[3, 5, 7, 10, 14, 21, 30].map(n => <option key={n} value={n}>{`${n} ngày`}</option>)}</FilterSelect>
+      <FilterSelect label="Dữ liệu bán tham chiếu" id="restock-window" value={windowDays} onChange={event => setWindowDays(Number(event.target.value))}>{[7, 14, 30, 60, 90].map(n => <option key={n} value={n}>{`${n} ngày`}</option>)}</FilterSelect>
+      <ClearFiltersButton className="mod-clear" disabled={!asOf} onClick={() => setAsOf('')} />
+      {noSales && data.latestPaidDate && asOf !== data.latestPaidDate ? (
+        <button type="button" className="btn secondary filter-row-end" data-restock-latest="" onClick={() => setAsOf(data.latestPaidDate)}>
+          {`Tính đến ngày có đơn gần nhất (${fmtDay(data.latestPaidDate)})`}
+        </button>
+      ) : null}
     </div>
+    {data ? <p className="mod-sub inventory-cover-note">{`Dựa trên ${whole(data.soldPortions)} suất đã bán từ ${dateTime(data.from)} đến ${dateTime(data.to)}.`}</p> : null}
     {error ? <Empty title="Chưa tải được gợi ý nhập" detail={error} />
-      : rows.length ? <PagedTable compact headers={['Nguyên liệu', 'Tiêu thụ/ngày', 'Còn dùng được', 'Tồn an toàn', 'Gợi ý nhập', 'Đủ dùng', 'Thao tác']} rows={rows} resetKey={`${branch}|${days}`} />
+      : rows.length ? <PagedTable compact headers={['Nguyên liệu', 'Tiêu thụ/ngày', 'Còn dùng được', 'Tồn an toàn', 'Gợi ý nhập', 'Đủ dùng', 'Thao tác']} rows={rows} resetKey={`${branch}|${days}|${windowDays}|${asOf}`} />
+      : noSales ? <Empty title="Chưa có dữ liệu bán trong kỳ này" detail={data.latestPaidDate ? `Đơn đã thanh toán gần nhất là ngày ${fmtDay(data.latestPaidDate)}.` : 'Chi nhánh chưa có đơn đã thanh toán.'} />
       : <Empty title={data ? 'Chưa cần nhập thêm' : 'Đang tính gợi ý…'} detail={data ? `Tồn kho đủ cho ${days} ngày tới và không dưới mức an toàn.` : ''} />}
+  </>;
+}
+
+/** Saved MRP plans created from AI demand forecasts: view, approve, and receive against the approved plan. */
+function PlanTab({ engine, manager }) {
+  const { state } = engine, branch = state.branch;
+  const [targetDate, setTargetDate] = useState(state.date || new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  const [rowsData, setRowsData] = useState(null), [error, setError] = useState(''), [reload, setReload] = useState(0);
+  useEffect(() => {
+    let live = true; setError('');
+    engine.api(`/api/inventory/plan?branchId=${branch}&targetDate=${encodeURIComponent(targetDate)}`)
+      .then(list => {
+        if (!live) return;
+        const arr = Array.isArray(list) ? list : [];
+        state.data.plan = arr;
+        setRowsData(arr);
+      }, failure => { if (live) { setRowsData([]); setError(failure.message); } });
+    return () => { live = false; };
+  }, [branch, targetDate, reload]); // eslint-disable-line react-hooks/exhaustive-deps
+  const approve = async id => {
+    try {
+      await engine.api(`/api/inventory/plan/${id}/approve`, { method: 'POST' });
+      engine.toast('Đã duyệt kế hoạch nguyên liệu.');
+      setReload(n => n + 1);
+    } catch (failure) { engine.toast(failure.message, true); }
+  };
+  const rows = (rowsData || []).map(p => {
+    const unit = p.ingredient?.unit || '';
+    const remaining = Math.max(0, Number(((p.suggestedOrderQty || 0) - (p.receivedQuantity || 0)).toFixed(3)));
+    return {
+      key: p.id, cellClass: [, 'mod-desktop-only ui-numeric', 'mod-desktop-only ui-numeric', 'mod-desktop-only ui-numeric', 'ui-numeric', 'mod-desktop-only ui-numeric', , 'mod-actions-cell'],
+      cells: [
+        <strong>{p.ingredient?.name || `Nguyên liệu #${p.ingredientId}`}</strong>,
+        `${number(p.grossDemand)} ${unit}`,
+        `${number(p.currentStock)} ${unit}`,
+        `${number(p.safetyStock)} ${unit}`,
+        <strong>{`${number(p.suggestedOrderQty)} ${unit}`}</strong>,
+        `${number(p.receivedQuantity || 0)} ${unit}`,
+        p.approvedByUser ? <StatusBadge tone="success">Đã duyệt</StatusBadge> : <StatusBadge tone="warning">Chờ duyệt</StatusBadge>,
+        manager ? (!p.approvedByUser
+          ? <button type="button" className="btn secondary" data-plan-approve={p.id} onClick={() => approve(p.id)}>Duyệt</button>
+          : remaining > 0 ? <Btn label="Nhập" action="receive-stock" kind="small" data-id={p.ingredientId} data-plan={p.id} data-suggested={remaining} /> : null) : null,
+      ],
+    };
+  });
+  return <>
+    <div className="mod-filters filter-row">
+      <label className="inventory-cover">Ngày kế hoạch
+        <input id="plan-date" type="date" value={targetDate} onChange={event => event.target.value && setTargetDate(event.target.value)} />
+      </label>
+      <Btn label="Lập dự trù MRP" action="plan" className="btn primary filter-row-end" />
+    </div>
+    {error ? <Empty title="Chưa tải được dự trù MRP" detail={error} />
+      : rowsData === null ? <p role="status">Đang tải kế hoạch…</p>
+      : rows.length ? <PagedTable compact headers={['Nguyên liệu', 'Cần cho món', 'Tồn khả dụng', 'Tồn an toàn', 'Gợi ý mua', 'Đã nhận', 'Trạng thái', 'Thao tác']} rows={rows} resetKey={`${branch}|${targetDate}`} />
+      : <Empty title="Chưa có dự trù MRP cho ngày này" detail="Chạy dự báo nhu cầu ở mục Dự báo AI hoặc bấm Lập dự trù MRP." />}
   </>;
 }
 
@@ -193,7 +258,7 @@ export function InventoryPage({ engine }) {
   const items = state.data.ingredients || [];
   const branchName = (state.branches || []).find(b => b.id === state.branch)?.name || `Chi nhánh #${state.branch}`;
   // The tab lives on the engine state so a page reload stays on the same tab.
-  const [tab, setTabState] = useState(state.inventoryTab === 'plan' ? 'restock' : state.inventoryTab || 'stock');
+  const [tab, setTabState] = useState(state.inventoryTab || 'stock');
   const setTab = next => { state.inventoryTab = next; setTabState(next); };
   const entries = (state.data.history || []).map(log => historyEntry(log, items));
   const low = items.filter(i => stockState(i) !== 'ok').length, short = items.filter(i => stockState(i) === 'short').length;
@@ -208,9 +273,9 @@ export function InventoryPage({ engine }) {
       <MetricCard label="Dưới tồn an toàn" value={String(belowSafety)} icon={<Icon name="download" />} layout="badge" tint="violet" />
     </MetricGrid>
     <Tabs className="inventory-tabs" label="Kho" idPrefix="inventory-tab" value={tab} onChange={setTab}
-      items={[{ id: 'stock', label: `Tồn kho (${items.length})` }, { id: 'restock', label: 'Gợi ý nhập' }, ...(manager ? [{ id: 'count', label: 'Kiểm kê & hao hụt' }] : []), { id: 'history', label: `Lịch sử (${entries.length})` }]} />
+      items={[{ id: 'stock', label: `Tồn kho (${items.length})` }, { id: 'restock', label: 'Gợi ý nhập' }, ...(manager ? [{ id: 'plan', label: 'Dự trù MRP' }, { id: 'count', label: 'Kiểm kê & hao hụt' }] : []), { id: 'history', label: `Lịch sử (${entries.length})` }]} />
     <section className="inventory-panel" role="tabpanel" aria-labelledby={`inventory-tab-${tab}`}>
-      {tab === 'stock' ? <StockTab items={items} admin={admin} manager={manager} /> : tab === 'restock' ? <RestockTab engine={engine} manager={manager} /> : tab === 'count' ? <CountTab engine={engine} manager={manager} /> : <HistoryTab entries={entries} />}
+      {tab === 'stock' ? <StockTab items={items} admin={admin} manager={manager} /> : tab === 'restock' ? <RestockTab engine={engine} manager={manager} /> : tab === 'plan' ? <PlanTab engine={engine} manager={manager} /> : tab === 'count' ? <CountTab engine={engine} manager={manager} /> : <HistoryTab entries={entries} />}
     </section>
   </>;
 }

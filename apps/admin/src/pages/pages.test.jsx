@@ -210,7 +210,7 @@ test('FP-Growth shows saved snapshots list with search/filter and opens the 4-st
   await findByText('Ma trận mua kèm (0/1)');
   // Jump to step 3 (thresholds) — presets and inputs are visible directly with placeholders
   fireEvent.click(container.querySelector('[data-step="thresholds"]'));
-  await findByText('Chọn mức độ gợi ý & ngưỡng FP-Growth');
+  await findByText('Chọn mức độ gợi ý');
   expect(container.querySelector('input[name="support"]').getAttribute('placeholder')).toMatch(/5/);
   expect(container.querySelector('details')).toBeNull();
   // Jump to step 4 (results) — shows relax controls when 0 rules pass

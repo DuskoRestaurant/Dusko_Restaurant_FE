@@ -50,9 +50,9 @@ export function parseThresholdForm(values) {
  */
 export function relaxOptions(thresholds) {
   const options = [];
-  if (thresholds.confidence > 0.2) options.push({ key: 'confidence', value: 0.2, label: 'Hạ confidence xuống 20%' });
-  if (thresholds.lift > 1) options.push({ key: 'lift', value: 1, label: 'Hạ lift xuống 1,0' });
-  if (thresholds.support > 0.02) options.push({ key: 'support', value: 0.02, label: 'Hạ support xuống 2%' });
+  if (thresholds.confidence > 0.2) options.push({ key: 'confidence', value: 0.2, label: 'Hạ tỷ lệ gọi kèm xuống 20%' });
+  if (thresholds.lift > 1) options.push({ key: 'lift', value: 1, label: 'Hạ mức liên hệ xuống 1,0' });
+  if (thresholds.support > 0.02) options.push({ key: 'support', value: 0.02, label: 'Hạ tần suất xuống 2%' });
   return options;
 }
 
