@@ -138,9 +138,9 @@
 @media (max-width: 900px) { .app-shell #page .ui-metric-grid.three-metrics { grid-template-columns: 1fr; } }
 
 /* Combo approval cards. */
-.app-shell #page .combo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-4); }
-.app-shell #page .combo-card { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-5); margin: 0; }
-.app-shell #page .combo-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.app-shell #page .combo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-4); align-items: stretch; }
+.app-shell #page .combo-card { display: flex; flex-direction: column; gap: var(--space-3); height: 100%; padding: var(--space-5); margin: 0; }
+.app-shell #page .combo-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); min-height: 2.8em; }
 .app-shell #page .combo-card h2 { margin: 0; font-size: var(--fs-h3); line-height: 1.4; }
 .app-shell #page .combo-card p { margin: 0; font-size: var(--fs-small); color: var(--muted); }
 .app-shell #page .combo-card label { display: grid; gap: var(--space-1); font-size: var(--fs-small); font-weight: 600; }
@@ -237,11 +237,8 @@
 .app-shell #page .combo-card .ai-evidence { margin: var(--space-2) 0; padding: var(--space-2) 0; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; }
 .app-shell #page .combo-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .app-shell #page .combo-actions .btn { justify-self: auto; }
-/* FP-Growth: thresholds in one row with the apply button; headings start at the panel edge. */
+/* FP-Growth: clean 4-column equal threshold row; headings start at the panel edge. */
 .app-shell #page .fp-pipeline .panel > h2:first-child { margin-top: 0; }
-.app-shell #page #fp-threshold-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-4); }
-.app-shell #page #fp-threshold-form .fp-thresholds { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
-@media (max-width: 900px) { .app-shell #page #fp-threshold-form { grid-template-columns: 1fr; } .app-shell #page #fp-threshold-form .fp-thresholds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Round 7 overview: work waiting now (left) and table usage (right). Rows and the usage
    bar use the shared status palette (shared-controls.css). */

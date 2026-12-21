@@ -230,12 +230,14 @@ test('bookings: add one for tonight, then seat the guests at a free table', asyn
   expect(bookingBody({ customerName: ' Chị Lan ', phone: '0901234567', partySize: '3', day: '2026-12-12', time: '19:30', tableId: '2', durationMinutes: '90', note: '' })).toEqual({ customerName: 'Chị Lan', phone: '0901234567', partySize: 3, reservedAt: '2026-12-12T12:30:00.000Z', durationMinutes: 90, tableId: 2, note: '' });
   const rows = [{ id: 5, customerName: 'Anh Tú', phone: '0907654321', partySize: 2, reservedAt: new Date(Date.now() + 1800000).toISOString(), durationMinutes: 90, tableId: null, tableName: null, status: 'BOOKED', late: false }];
   const calls = [];
-  const store = { branchId: 1, refresh: vi.fn(async () => {}), actions: { openTable: vi.fn(async () => {}) }, request: vi.fn(async (path, init = {}) => { calls.push({ path, body: init.body }); return path.startsWith('/api/staff/reservations?') ? rows : {}; }) };
+  const suggest = { single: [{ tableIds: [2], label: 'Bàn 2', capacity: 2, wasteSeats: 0, reason: 'Vừa đủ chỗ' }], pairs: [] };
+  const store = { branchId: 1, refresh: vi.fn(async () => {}), actions: { openTable: vi.fn(async () => {}) }, request: vi.fn(async (path, init = {}) => { calls.push({ path, body: init.body }); if (path.startsWith('/api/staff/reservations/suggest?')) return suggest; return path.startsWith('/api/staff/reservations?') ? rows : {}; }) };
   const onClose = vi.fn();
   const view = render(<ReservationsPanel store={store} tables={tables} onClose={onClose} />);
   await act(async () => {});
   expect(view.container.querySelector('[data-booking-row="5"]').textContent).toMatch(/Anh Tú · 2 khách.*Chưa xếp bàn/);
   await click(view.container.querySelector('[data-sw="booking-add"]'));
+  expect(dialog().querySelector('[data-suggest-table="2"]').textContent).toContain('Bàn 2 (2 chỗ · Vừa đủ chỗ)');
   const accept = () => dialog().querySelector('[data-confirm="accept"]');
   await setValue(dialog().querySelector('[data-booking="name"]'), 'Chị Lan');
   await setValue(dialog().querySelector('[data-booking="phone"]'), '0901234567');
@@ -247,7 +249,8 @@ test('bookings: add one for tonight, then seat the guests at a free table', asyn
   const created = calls.find(call => call.path === '/api/staff/reservations').body;
   expect([created.customerName, created.partySize, created.tableId, created.allowOverCapacity]).toEqual(['Chị Lan', 3, 2, true]);
   await click(view.container.querySelector('[data-booking-row="5"] [data-booking-action="seat"]'));
-  expect([...dialog().querySelector('[data-booking="seat-table"]').options].map(o => o.textContent)).toEqual(['Chọn bàn trống', 'Bàn 2 · 2 chỗ']);
+  expect([...dialog().querySelector('[data-booking="seat-table"]').options].map(o => o.textContent)).toEqual(['Chọn bàn trống', 'Bàn 2 · 2 chỗ (Gợi ý)']);
+  expect(dialog().querySelector('[data-booking="seat-table"]').value).toBe('2');
   await setValue(dialog().querySelector('[data-booking="seat-table"]'), '2');
   await click(dialog().querySelector('[data-confirm="accept"]'));
   expect(calls.find(call => call.path.endsWith('/5/seat')).body).toEqual({ branchId: 1, tableId: 2, allowOverCapacity: false });

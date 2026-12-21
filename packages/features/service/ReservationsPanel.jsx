@@ -29,10 +29,23 @@ export const bookingBody = form => ({
 
 function BookingDialog({ dispose, store, tables, row, day, onSaved }) {
   const [form, setForm] = useState(() => bookingForm(row, day)), [extra, setExtra] = useState(false);
+  const [suggestion, setSuggestion] = useState(null);
   const edit = name => event => { setForm({ ...form, [name]: event.target.value }); if (name === 'tableId' || name === 'partySize') setExtra(false); };
   const table = tables.find(t => String(t.id) === form.tableId), party = partyValue(form.partySize);
   const over = table && party && party > table.seatingCapacity;
   const ready = form.customerName.trim() && /^0\d{9,10}$/.test(form.phone.replace(/[\s.-]/g, '')) && party && form.day && form.time && (!over || extra);
+  useEffect(() => {
+    if (!party || !form.day || !form.time) { setSuggestion(null); return undefined; }
+    let active = true;
+    const reservedAt = new Date(`${form.day}T${form.time}:00+07:00`).toISOString();
+    const params = new URLSearchParams({ branchId: String(store.branchId), partySize: String(party), reservedAt, durationMinutes: String(form.durationMinutes), ...(row?.id ? { exceptId: String(row.id) } : {}) });
+    store.request(`/api/staff/reservations/suggest?${params}`)
+      .then(result => { if (active) setSuggestion(result); })
+      .catch(() => { if (active) setSuggestion(null); });
+    return () => { active = false; };
+  }, [store, party, form.day, form.time, form.durationMinutes, row?.id]);
+  const pickTable = id => { setForm(curr => ({ ...curr, tableId: String(id) })); setExtra(false); };
+  const recommendedList = suggestion?.single?.slice(0, 3) || [];
   return (
     <AdjustDialog dispose={dispose} title={row ? 'Sửa đặt bàn' : 'Thêm đặt bàn'} confirmLabel="Lưu" ready={Boolean(ready)}
       submit={async () => { const body = { branchId: store.branchId, ...bookingBody(form), allowOverCapacity: extra }; await store.request(row ? `/api/staff/reservations/${row.id}` : '/api/staff/reservations', { method: 'POST', body }); onSaved(row ? 'Đã sửa đặt bàn.' : 'Đã thêm đặt bàn.'); }}>
@@ -48,6 +61,23 @@ function BookingDialog({ dispose, store, tables, row, day, onSaved }) {
         <label className="sw-adjust-field">Số khách<input data-booking="party" type="number" min={1} max={200} value={form.partySize} onChange={edit('partySize')} /></label>
         <label className="sw-adjust-field">Giữ bàn<select data-booking="duration" value={form.durationMinutes} onChange={edit('durationMinutes')}>{[60, 90, 120, 180].map(n => <option key={n} value={n}>{`${n} phút`}</option>)}</select></label>
       </div>
+      {suggestion ? (
+        <div className="sw-adjust-field" data-booking="suggestions">
+          <span>Gợi ý bàn phù hợp</span>
+          {recommendedList.length ? (
+            <div className="sw-booking-actions">
+              {recommendedList.map((s, idx) => (
+                <button key={s.tableIds[0]} type="button" className={`sw-button${String(s.tableIds[0]) === form.tableId || (!form.tableId && idx === 0) ? ' sw-primary' : ''}`}
+                  data-suggest-table={s.tableIds[0]} onClick={() => pickTable(s.tableIds[0])}>
+                  {`${s.label} (${s.capacity} chỗ · ${s.reason})`}
+                </button>
+              ))}
+            </div>
+          ) : suggestion.pairs?.length ? (
+            <small className="sw-message">{`Không còn bàn đơn đủ chỗ. Gợi ý ghép: ${suggestion.pairs.map(p => `${p.label} (${p.capacity} chỗ)`).join(' · ')}`}</small>
+          ) : <small className="sw-message sw-error">Không còn bàn trống phù hợp khung giờ này.</small>}
+        </div>
+      ) : null}
       <label className="sw-adjust-field">Bàn<select data-booking="table" value={form.tableId} onChange={edit('tableId')}><option value="">Chưa xếp bàn</option>{[...tables].sort(naturalOrder).map(t => <option key={t.id} value={t.id}>{`${t.tableName} · ${t.seatingCapacity} chỗ`}</option>)}</select></label>
       {over ? <label className="sw-adjust-check"><input type="checkbox" data-adjust="over-capacity" checked={extra} onChange={event => setExtra(event.target.checked)} />{`Kê thêm ghế: ${party} khách, bàn có ${table.seatingCapacity} chỗ`}</label> : null}
       <label className="sw-adjust-field">Ghi chú<input data-booking="note" maxLength={300} value={form.note} onChange={edit('note')} /></label>
@@ -56,14 +86,24 @@ function BookingDialog({ dispose, store, tables, row, day, onSaved }) {
 }
 
 function SeatDialog({ dispose, store, tables, row, onSeated }) {
-  const free = tables.filter(t => t.status === 'EMPTY' && !t.currentSessionId && !Number(t.pendingOrderCount)).sort(naturalOrder);
-  const [tableId, setTableId] = useState(row.tableId && free.some(t => t.id === row.tableId) ? String(row.tableId) : ''), [extra, setExtra] = useState(false);
+  // Sort best-fit free tables first (smallest capacity >= partySize, then smaller tables, then name).
+  const free = tables
+    .filter(t => t.status === 'EMPTY' && !t.currentSessionId && !Number(t.pendingOrderCount))
+    .sort((a, b) => {
+      const aFit = a.seatingCapacity >= row.partySize ? 0 : 1;
+      const bFit = b.seatingCapacity >= row.partySize ? 0 : 1;
+      if (aFit !== bFit) return aFit - bFit;
+      if (aFit === 0 && a.seatingCapacity !== b.seatingCapacity) return a.seatingCapacity - b.seatingCapacity;
+      return naturalOrder(a, b);
+    });
+  const bestId = free.find(t => t.seatingCapacity >= row.partySize)?.id ?? null;
+  const [tableId, setTableId] = useState(row.tableId && free.some(t => t.id === row.tableId) ? String(row.tableId) : bestId ? String(bestId) : ''), [extra, setExtra] = useState(false);
   const table = free.find(t => String(t.id) === tableId), over = table && row.partySize > table.seatingCapacity;
   return (
     <AdjustDialog dispose={dispose} title={`Nhận khách · ${row.customerName}`} detailsFirst confirmLabel={table ? `Mở ${table.tableName}` : 'Nhận khách'} ready={Boolean(table && (!over || extra))}
       details={[['Giờ đặt', timeOf(row.reservedAt)], ['Số khách', `${row.partySize} khách`]]}
       submit={async () => { await store.request(`/api/staff/reservations/${row.id}/seat`, { method: 'POST', body: { branchId: store.branchId, tableId: table.id, allowOverCapacity: extra } }); onSeated(table.id); }}>
-      <label className="sw-adjust-field">Bàn<select data-booking="seat-table" value={tableId} onChange={event => { setTableId(event.target.value); setExtra(false); }}><option value="">{free.length ? 'Chọn bàn trống' : 'Không còn bàn trống'}</option>{free.map(t => <option key={t.id} value={t.id}>{`${t.tableName} · ${t.seatingCapacity} chỗ`}</option>)}</select></label>
+      <label className="sw-adjust-field">Bàn<select data-booking="seat-table" value={tableId} onChange={event => { setTableId(event.target.value); setExtra(false); }}><option value="">{free.length ? 'Chọn bàn trống' : 'Không còn bàn trống'}</option>{free.map(t => <option key={t.id} value={t.id}>{`${t.tableName} · ${t.seatingCapacity} chỗ${t.id === bestId ? ' (Gợi ý)' : ''}`}</option>)}</select></label>
       {over ? <label className="sw-adjust-check"><input type="checkbox" data-adjust="over-capacity" checked={extra} onChange={event => setExtra(event.target.checked)} />{`Kê thêm ghế: ${row.partySize} khách, bàn có ${table.seatingCapacity} chỗ`}</label> : null}
     </AdjustDialog>
   );

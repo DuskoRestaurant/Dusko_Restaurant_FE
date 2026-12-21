@@ -33,8 +33,8 @@ const sameThresholds = (a, b) => !!a && !!b
   && Math.abs(Number(a.lift) - Number(b.lift)) < 1e-6
   && Number(a.maxLength) === Number(b.maxLength);
 
-function Table({ headers, rows }) {
-  return <div className="fp-scroll"><table><thead><tr>{headers.map((x, i) => <th key={i}>{x}</th>)}</tr></thead><tbody>{rows.map((cells, i) => <tr key={i}>{cells.map((x, j) => <td key={j}>{x}</td>)}</tr>)}</tbody></table></div>;
+function Table({ headers, rows, className = '' }) {
+  return <div className={`fp-scroll${className ? ` ${className}` : ''}`}><table><thead><tr>{headers.map((x, i) => <th key={i}>{x}</th>)}</tr></thead><tbody>{rows.map((cells, i) => <tr key={i}>{cells.map((x, j) => <td key={j}>{x}</td>)}</tr>)}</tbody></table></div>;
 }
 
 /**
@@ -356,7 +356,7 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
         <MetricGrid className="three-metrics">
           <MetricCard label="Bộ dữ liệu đã lưu" value={String(snapshots.length)} icon={<Icon name="file" />} layout="badge" tint="teal" />
           <MetricCard label="Lượt bàn mới nhất" value={latestSnap ? number(latestSnap.transactionCount) : '0'} description={latestSnap ? `${fmtDate(latestSnap.from)} → ${fmtDate(latestSnap.to)}` : ''} icon={<Icon name="receipt" />} layout="badge" tint="green" />
-          <MetricCard label="Mức lọc hiện tại" value={PRESET_LABELS[activePreset] || 'Cân bằng'} description={`${pct(thresholds.support)} · ${pct(thresholds.confidence)} · Lift ${thresholds.lift}`} icon={<Icon name="tag" />} layout="badge" tint="amber" />
+          <MetricCard label="Mức lọc hiện tại" value={PRESET_LABELS[activePreset] || 'Cân bằng'} description={`Tần suất ${pct(thresholds.support)} · Gọi kèm ${pct(thresholds.confidence)} · Liên hệ ${thresholds.lift}`} icon={<Icon name="tag" />} layout="badge" tint="amber" />
         </MetricGrid>
         <div className="mod-filters filter-row">
           <SearchField id="fp-list-search" label="Tìm bộ dữ liệu" placeholder="Tìm theo ngày bán (VD: 01/07/2026)" value={search} onChange={val => set({ search: val })} />
@@ -502,11 +502,12 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
               <div className="fp-tech-block">
                 <h3>Hóa đơn nguồn</h3>
                 <Table
+                  className="fp-source-table"
                   headers={['Hóa đơn', 'Nguồn', 'Món × số lượng']}
                   rows={rows.map(r => [
-                    r.orderCode || r.orderId,
-                    r.origin,
-                    r.raw.map((i, k) => <span key={k}>{k ? <br /> : null}{`${names([i.productId])} × ${i.quantity}`}</span>),
+                    <strong>{r.orderCode || r.orderId}</strong>,
+                    <StatusBadge tone={r.origin === 'REAL' ? 'success' : 'neutral'}>{r.origin === 'REAL' ? 'Thực tế' : 'Mô phỏng'}</StatusBadge>,
+                    <div className="fp-item-chips">{r.raw.map((i, k) => <span key={k} className="fp-item-chip">{`${names([i.productId])} × ${i.quantity}`}</span>)}</div>,
                   ])}
                 />
               </div>
@@ -527,7 +528,7 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
         ) : null}
 
         {step === 2 ? (
-          <StepSection title="Chọn mức độ gợi ý & ngưỡng FP-Growth">
+          <StepSection title="Chọn mức độ gợi ý">
             <div className="fp-presets" role="group" aria-label="Mức độ gợi ý combo">
               {PRESET_THRESHOLDS.map(preset => {
                 const isActive = matchPreset(step3Parsed) === preset.id;
@@ -536,32 +537,32 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
                     data-preset={preset.id} disabled={Boolean(busy)}
                     onClick={() => set({ formValues: toFormValues(preset.thresholds), error: '' })}>
                     <strong>{preset.label}</strong>
-                    <small>{`Support ≥ ${pct(preset.thresholds.support)} · Confidence ≥ ${pct(preset.thresholds.confidence)} · Lift ≥ ${preset.thresholds.lift}`}</small>
+                    <small>{`Tần suất ≥ ${pct(preset.thresholds.support)} · Gọi kèm ≥ ${pct(preset.thresholds.confidence)} · Liên hệ ≥ ${preset.thresholds.lift}`}</small>
                   </button>
                 );
               })}
             </div>
-            <div className="fp-thresholds" id="fp-threshold-form">
+            <div className="fp-thresholds fp-thresholds--even">
               <label>
-                Support tối thiểu (%)
-                <input type="number" name="support" min="0.1" max="100" step="0.1" placeholder="VD: 5 (từ 0,1 đến 100)"
+                Tần suất xuất hiện (%)
+                <input type="number" name="support" min="0.1" max="100" step="0.1" placeholder="VD: 5 (0,1–100)"
                   value={formValues.support} disabled={Boolean(busy)}
                   onChange={e => set({ formValues: { ...formValues, support: e.target.value }, error: '' })} />
               </label>
               <label>
-                Confidence tối thiểu (%)
-                <input type="number" name="confidence" min="0" max="100" step="1" placeholder="VD: 30 (từ 0 đến 100)"
+                Tỷ lệ gọi kèm (%)
+                <input type="number" name="confidence" min="0" max="100" step="1" placeholder="VD: 30 (0–100)"
                   value={formValues.confidence} disabled={Boolean(busy)}
                   onChange={e => set({ formValues: { ...formValues, confidence: e.target.value }, error: '' })} />
               </label>
               <label>
-                Lift tối thiểu
-                <input type="number" name="lift" min="0" max="100" step="0.1" placeholder="VD: 1.2 (> 1 là có liên hệ)"
+                Mức độ liên hệ
+                <input type="number" name="lift" min="0" max="100" step="0.1" placeholder="VD: 1.2 (> 1 là tốt)"
                   value={formValues.lift} disabled={Boolean(busy)}
                   onChange={e => set({ formValues: { ...formValues, lift: e.target.value }, error: '' })} />
               </label>
               <label>
-                Số món tối đa mỗi combo
+                Số món tối đa / combo
                 <select name="maxLength" value={formValues.maxLength} disabled={Boolean(busy)}
                   onChange={e => set({ formValues: { ...formValues, maxLength: e.target.value }, error: '' })}>
                   {MAX_LENGTH_OPTIONS.map(v => <option key={v} value={v}>{`${v} món`}</option>)}
@@ -585,7 +586,7 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
                 <h3>Luật gợi ý</h3>
                 {rules.length ? (
                   <Table
-                    headers={['Gợi ý bán kèm', 'Căn cứ số liệu', sortHeader('confidence', 'Tỷ lệ gọi kèm'), sortHeader('support', 'Tần suất'), sortHeader('lift', 'Lift')]}
+                    headers={['Gợi ý bán kèm', 'Căn cứ số liệu', sortHeader('confidence', 'Tỷ lệ gọi kèm'), sortHeader('support', 'Tần suất'), sortHeader('lift', 'Mức liên hệ')]}
                     rows={rules.map(r => [
                       <><strong>{names(r.antecedents)}</strong> <span className="fp-arrow">→</span> <strong>{names(r.consequents)}</strong></>,
                       r.evidence ? `${number(r.evidence.together)}/${number(r.evidence.antecedent)} lượt (tổng ${number(r.evidence.total)})` : '—',
@@ -600,7 +601,7 @@ export function FpPipeline({ request, branchId, retained = {}, canApproveCombos 
                 <h3>Nhóm món phổ biến</h3>
                 {result.patterns.length ? (
                   <Table
-                    headers={['Nhóm món', 'Số lượt bàn', 'Support', '']}
+                    headers={['Nhóm món', 'Số lượt bàn', 'Tần suất xuất hiện', '']}
                     rows={result.patterns.map(p => [names(p.items), number(p.supportCount), pct(p.support), <Bar value={p.support} />])}
                   />
                 ) : <p>Không có tập phổ biến nào đạt ngưỡng.</p>}

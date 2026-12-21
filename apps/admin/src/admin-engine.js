@@ -450,7 +450,8 @@ if(action==='receive-stock'||action==='adjust-stock') {
   const ingredient=state.data.ingredients.find(i=>i.id===Number(id));if(!ingredient||!access(['ADMIN','MANAGER']))return;
   const planId=Number(target.dataset.plan)||undefined,plan=state.data.plan?.find(p=>p.id===planId),receiving=action==='receive-stock';
   const remaining=plan?Math.max(0,plan.suggestedOrderQty-(plan.receivedQuantity||0)):null,requestId=crypto.randomUUID();
-  formModal(`${receiving?'Nhập hàng':'Cập nhật theo số đếm'} · ${ingredient.name}`,[f('quantity',receiving?`Số lượng vừa nhận (${ingredient.unit})`:`Tổng số đang có (${ingredient.unit})`,'',{type:'number',min:receiving?0.001:0,step:'0.001',required:true}),f('reason',receiving?'Ghi chú hoặc mã phiếu giao hàng':'Ghi chú kiểm đếm (ghi “khớp” nếu không lệch)','',{required:true})],async values=>{
+  const suggested=receiving?(remaining!==null?remaining:(target.dataset.suggested||'')):'';
+  formModal(`${receiving?'Nhập hàng':'Cập nhật theo số đếm'} · ${ingredient.name}`,[f('quantity',receiving?`Số lượng vừa nhận (${ingredient.unit})`:`Tổng số đang có (${ingredient.unit})`,suggested,{type:'number',min:receiving?0.001:0,step:'0.001',required:true}),f('reason',receiving?'Ghi chú hoặc mã phiếu giao hàng':'Ghi chú kiểm đếm (ghi “khớp” nếu không lệch)','',{required:true})],async values=>{
     const quantity=numberField(values.quantity,'Số lượng',receiving?0.001:0,'any');
     if(remaining!==null&&quantity>remaining)throw Error(`Đề xuất còn ${remaining} ${ingredient.unit} chưa nhận.`);
     return api(`/api/inventory/ingredients/${id}${receiving?'/receive':''}`,{method:receiving?'POST':'PATCH',body:receiving?{branchId:state.branch,quantity,reason:textValue(values.reason,'Ghi chú'),planId,requestId}:{branchId:state.branch,currentStock:quantity,reason:textValue(values.reason,'Lý do')}});
