@@ -3,15 +3,17 @@ import assert from 'node:assert/strict';
 import {staffShellsFor} from '../apps/staff/src/role-picker.js';
 import {canTakePayment,canManage,effectiveRoles} from '@dusko/core/permissions.js';
 import {jsonRequest} from '@dusko/core/json-request.js';
-test('all employees can choose all three workspaces without receiving management access',()=>{
- for(const role of ['WAITER','CASHIER','CHEF','MANAGER','ADMIN']){
-  assert.deepEqual(staffShellsFor({role}),['kitchen','cashier','service']);
-  assert.equal(canTakePayment({role}),true);
+test('each employee gets only the areas of their role, and no management access',()=>{
+ // Decision 2026-12-21: only cashiers and managers take money, only the kitchen and managers move batches.
+ const expected={WAITER:['service'],CASHIER:['cashier','service'],CHEF:['kitchen'],MANAGER:['kitchen','cashier','service'],ADMIN:['kitchen','cashier','service']};
+ for(const [role,shells] of Object.entries(expected)){
+  assert.deepEqual(staffShellsFor({role}),shells,role);
+  assert.equal(canTakePayment({role}),['CASHIER','MANAGER','ADMIN'].includes(role),role);
  }
  assert.deepEqual(staffShellsFor({role:'UNKNOWN'}),[]);
  assert.equal(canTakePayment({role:'UNKNOWN'}),false);
  for(const role of ['WAITER','CASHIER','CHEF'])assert.equal(canManage({role}),false);
- assert.deepEqual(staffShellsFor({role:'UNKNOWN',roles:['CHEF']}),['kitchen','cashier','service']);
+ assert.deepEqual(staffShellsFor({role:'UNKNOWN',roles:['CHEF']}),['kitchen']);
  assert.equal(canManage({role:'CASHIER',roles:['MANAGER']}),true);
  assert.deepEqual(effectiveRoles({role:'WAITER',roles:['WAITER','CHEF']}),['WAITER','CHEF']);
 });
