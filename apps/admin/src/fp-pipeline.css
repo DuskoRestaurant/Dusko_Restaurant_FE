@@ -39,7 +39,7 @@
 .fp-preset:hover:not(:disabled){border-color:var(--primary)}
 .fp-preset.is-active{border-color:var(--primary);background:var(--primary-soft)}
 .fp-preset span{font-size:var(--fs-small);color:var(--muted)}
-.fp-preset small{font-size:12px;color:var(--muted)}
+.fp-preset small{font-size:var(--fs-meta);color:var(--muted)}
 .fp-advanced summary,.fp-tech>summary{cursor:pointer;font-weight:600;color:var(--ink)}
 .fp-advanced[open] summary{margin-bottom:var(--space-3)}
 .fp-result-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);margin-bottom:var(--space-2)}
@@ -52,7 +52,7 @@
 .combo-tech{margin:var(--space-2) 0;font-size:var(--fs-small)}
 .combo-tech summary{cursor:pointer;color:var(--muted)}
 .combo-quick-prices{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:var(--space-2) 0;font-size:var(--fs-small);color:var(--muted)}
-.combo-quick-prices .btn{padding:4px 10px;font-size:12px}
+.combo-quick-prices .btn{padding:4px 10px;font-size:var(--fs-meta)}
 .combo-diagnostics{text-align:left;max-width:680px}
 .combo-diagnostic-list{margin:var(--space-2) 0;padding-left:var(--space-4);display:grid;gap:4px}
 .combo-empty-actions{margin-top:var(--space-3);justify-content:flex-start}
