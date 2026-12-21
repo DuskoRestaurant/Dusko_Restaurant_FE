@@ -21,7 +21,7 @@ export const PageTitle = ({ heading, text = '', tools = null }) => (
   <div className="page-head"><div><h1>{heading}</h1>{text ? <p>{text}</p> : null}</div><div className="head-tools">{tools}</div></div>
 );
 
-export const Empty = ({ title, detail }) => <div className="empty"><strong>{title}</strong><p>{detail}</p></div>;
+export const Empty = ({ title, detail, children = null }) => <div className="empty"><strong>{title}</strong><p>{detail}</p>{children}</div>;
 
 const STATUS_LABEL = { AWAITING_CONFIRMATION: 'Chờ nhân viên xác nhận', PENDING: 'Chờ thanh toán', PAID: 'Đã thanh toán', CANCELLED: 'Đã hủy', SCHEDULED: 'Chờ nấu', COOKING: 'Đang nấu', COMPLETED: 'Hoàn thành' };
 const tone = s => ['PAID', 'COMPLETED', 'GOOD'].includes(s) ? 'success' : ['PENDING', 'SCHEDULED', 'WARNING'].includes(s) ? 'warning' : ['CANCELLED', 'FAILED'].includes(s) ? 'danger' : s === 'COOKING' ? 'info' : 'neutral';
@@ -37,14 +37,14 @@ export const Field = ({ label, children }) => <label className="field"><span>{la
  * `filtered` or outside the page are hidden; the pager footer is hidden when nothing matches.
  * rows: [{ key, filtered, cells: [node…], props }]. The page goes back to 1 when `resetKey` changes.
  */
-export function PagedTable({ headers, rows, resetKey = '', compact = false, scrollClassName = 'table-scroll' }) {
+export function PagedTable({ headers, rows, resetKey = '', compact = false, scrollClassName = 'table-scroll', pagerProps = {} }) {
   const [paging, setPaging] = useState({ key: resetKey, page: 1, size: PAGE_SIZE_OPTIONS[0] });
   const current = paging.key === resetKey ? paging : { ...paging, key: resetKey, page: 1 };
   const visible = rows.filter(row => !row.filtered);
   const pages = Math.max(1, Math.ceil(visible.length / current.size));
   const page = Math.min(Math.max(1, current.page), pages);
   const shown = new Set(visible.slice((page - 1) * current.size, page * current.size));
-  const footer = <Pager className="mod-pager" hidden={visible.length === 0} page={page} pages={pages} total={visible.length} size={current.size}
+  const footer = <Pager className="mod-pager" {...pagerProps} hidden={visible.length === 0} page={page} pages={pages} total={visible.length} size={current.size}
     onPage={n => setPaging({ ...current, page: n })} onSize={n => setPaging({ ...current, page: 1, size: normalizePageSize(n) })} />;
   return (
     <DataTable headers={headers} scrollClassName={scrollClassName} className="mod-paged" tableClassName={compact ? 'mod-compact' : ''} footer={footer}>

@@ -111,15 +111,14 @@
    like the customer and account lists (chevrons: foundation.css). */
 @media(max-width:600px){.app-shell #page .inventory-panel .mod-desktop-meta{display:none}}
 
-/* Chi nhánh & bàn, round 3: denser table cards (3 per row on wide screens), the
-   phone footer keeps "last used" and the actions on one line. */
-.app-shell #page .location-table-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:var(--space-4)}
-.app-shell #page .location-table{padding:var(--space-4)}
-.app-shell #page .location-table-heading{margin-bottom:var(--space-3)}
-.app-shell #page .location-table-facts{gap:var(--space-4);margin-bottom:var(--space-3)}
-.app-shell #page .location-table-facts span{margin-bottom:2px;font-size:var(--fs-meta)}
-.app-shell #page .location-table .manage-actions{padding-top:var(--space-3);flex-wrap:nowrap}
-.app-shell #page .location-table .location-last-used{min-width:0}
+/* Chi nhánh & bàn: system metric cards, underline tabs, shared filter bar and PagedTable. */
+.location-tabs{margin:var(--space-4) 0 0}
+.location-tab-panel{display:grid;gap:var(--space-3);padding:var(--space-3) 0 0}
+.location-tab-panel>.mod-filters{margin:0}
+.location-count{margin:0}
+.app-shell #page tr.location-table-row.is-stopped{opacity:.68}
+.app-shell #page .location-actions{display:inline-flex;align-items:center;justify-content:flex-end;gap:var(--space-2);white-space:nowrap}
+.app-shell #page .location-actions .btn.small{min-height:var(--control-height);padding:var(--space-2) var(--space-3)}
 
 /* Round 5: the add button sits on the quantity field's baseline, and each takeaway
    cart line keeps the dish name on one row (remove on its right, price below it). */

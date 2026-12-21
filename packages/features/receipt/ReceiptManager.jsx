@@ -3,7 +3,7 @@
 import './receipt.css';
 import './receipt-manager.css';
 import { useEffect, useRef, useState } from 'react';
-import { Icon, MetricCard, MetricGrid, Pager, SearchField, DateRangeField, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
+import { Icon, MetricCard, MetricGrid, Pager, SearchField, DateRangeField, FilterSelect, ClearFiltersButton, StatusBadge, ToneBadge } from '@dusko/ui/react/components.jsx';
 import { showReceipt } from './receipt.jsx';
 import { openFixPayments, openRefund, receiptSettlement } from './SettlementDialogs.jsx';
 
@@ -12,6 +12,17 @@ const number = value => new Intl.NumberFormat('vi-VN').format(value || 0);
 const date = value => new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' });
 const EMPTY = { q: '', from: '', to: '', status: 'all' };
 const EMPTY_SUMMARY = { totalCount: 0, validCount: 0, totalRevenue: 0, averageTotal: 0, refundedCount: 0, refundedAmount: 0 };
+const PAYMENT_METHOD = {
+  CASH: ['Tiền mặt', 'success'],
+  POS_CARD: ['Thẻ POS', 'info'],
+  QR_BANKING: ['Chuyển khoản QR', 'violet'],
+};
+function paymentMethodsOf(bill) {
+  const raw = Array.isArray(bill.paymentMethods) && bill.paymentMethods.length
+    ? bill.paymentMethods
+    : Array.isArray(bill.payments) ? [...new Set(bill.payments.map(p => p.method).filter(Boolean))] : [];
+  return raw.length ? raw : [];
+}
 
 export function ReceiptManager({ request, branchId, branchName = '', canAdjust = false, manager = false, onNotice }) {
   const [filters, setFilters] = useState(EMPTY);
@@ -80,7 +91,7 @@ export function ReceiptManager({ request, branchId, branchName = '', canAdjust =
       </MetricGrid>
       <div className="mod-filters filter-row rm-catalog-filters">
         <SearchField id="receipt-search" label="Tìm hóa đơn" placeholder="Tìm theo mã hóa đơn, tên bàn" name="q" maxLength={100} value={form.q} onChange={q => apply({ ...form, q })} />
-        <DateRangeField label="Khoảng ngày hóa đơn" value={{ from: form.from, to: form.to }} onChange={range => apply({ ...form, ...range })} clearable />
+        <DateRangeField label="Khoảng ngày hóa đơn" value={{ from: form.from, to: form.to }} onChange={range => apply({ ...form, ...range })} />
         <FilterSelect label="Trạng thái" id="receipt-status" value={form.status} onChange={event => apply({ ...form, status: event.target.value })}>
           <option value="all">Tất cả trạng thái</option>
           <option value="active">Bình thường</option>
@@ -93,10 +104,16 @@ export function ReceiptManager({ request, branchId, branchName = '', canAdjust =
       <p data-rm-status="" role="status" className="mod-sub">{result.status}</p>
       <div data-rm-results="" aria-busy={loading ? 'true' : undefined}>
         {loading || failed ? null : items.length ? (
-          <div className="rm-list"><div className="rm-table-head" aria-hidden="true"><span>Hóa đơn / thời gian</span><span>Bàn</span><span>Thu ngân</span><span>Tổng tiền</span><span>Chi tiết</span></div>
-            {items.map((receipt, index) => { const bill = receipt.snapshot; return (
+          <div className="rm-list"><div className="rm-table-head" aria-hidden="true"><span>Hóa đơn / thời gian</span><span>Bàn</span><span>Thu ngân</span><span>Phương thức</span><span>Tổng tiền</span><span>Trạng thái</span><span>Chi tiết</span></div>
+            {items.map((receipt, index) => { const bill = receipt.snapshot; const methods = paymentMethodsOf(bill); return (
               <button key={receipt.id ?? index} type="button" className="rm-row" data-rm-open={index} onClick={() => { closeReceipt.current?.(); closeReceipt.current = showReceipt(items[index], actionsFor(items[index])); }}>
-                <span className="rm-reference"><strong>{bill.code}</strong><small>{date(bill.issuedAt)}</small></span><span className="rm-table">{bill.tableName}</span><span className="rm-staff">{bill.staffName || bill.cashier}</span><span className="rm-amount"><strong>{money(bill.total)}</strong>{bill.refundedAt ? <small data-rm-refunded="">Đã hoàn tiền</small> : null}</span><span className="rm-open">Xem chi tiết</span>
+                <span className="rm-reference"><strong>{bill.code}</strong><small>{date(bill.issuedAt)}</small></span>
+                <span className="rm-table">{bill.tableName}</span>
+                <span className="rm-staff">{bill.staffName || bill.cashier}</span>
+                <span className="rm-method">{methods.length ? methods.map(m => { const [label, tone] = PAYMENT_METHOD[m] || [m, 'neutral']; return <ToneBadge key={m} tone={tone}>{label}</ToneBadge>; }) : '—'}</span>
+                <span className="rm-amount"><strong>{money(bill.total)}</strong></span>
+                <span className="rm-status">{bill.refundedAt ? <StatusBadge tone="warning" data-rm-refunded="">Đã hoàn tiền</StatusBadge> : <StatusBadge tone="success">Hợp lệ</StatusBadge>}</span>
+                <span className="rm-open">Xem chi tiết</span>
               </button>
             ); })}
           </div>

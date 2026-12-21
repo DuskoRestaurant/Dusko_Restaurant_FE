@@ -2,7 +2,7 @@
 // Reserved stock is a column of the stock table. Stock changes stay engine actions.
 import { useEffect, useState } from 'react';
 import { dateTime } from '@dusko/core/api.js';
-import { Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge, Tabs, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
+import { Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge, Tabs, FilterSelect, ClearFiltersButton, DateField } from '@dusko/ui/react/components.jsx';
 import { Btn, Empty, PageTitle, PagedTable } from './kit.jsx';
 
 const number = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 3 }).format(Number(value) || 0);
@@ -153,15 +153,18 @@ function PlanTab({ engine, manager }) {
   });
   return <>
     <div className="mod-filters filter-row">
-      <label className="inventory-cover">Ngày kế hoạch
-        <input id="plan-date" type="date" value={targetDate} onChange={event => event.target.value && setTargetDate(event.target.value)} />
-      </label>
+      <div className="ui-filter-group">
+        <span className="ui-filter-label">Ngày kế hoạch</span>
+        <DateField id="plan-date" label="Ngày kế hoạch" value={targetDate} onChange={next => next && setTargetDate(next)} required />
+      </div>
       <Btn label="Lập dự trù MRP" action="plan" className="btn primary filter-row-end" />
     </div>
     {error ? <Empty title="Chưa tải được dự trù MRP" detail={error} />
       : rowsData === null ? <p role="status">Đang tải kế hoạch…</p>
       : rows.length ? <PagedTable compact headers={['Nguyên liệu', 'Cần cho món', 'Tồn khả dụng', 'Tồn an toàn', 'Gợi ý mua', 'Đã nhận', 'Trạng thái', 'Thao tác']} rows={rows} resetKey={`${branch}|${targetDate}`} />
-      : <Empty title="Chưa có dự trù MRP cho ngày này" detail="Chạy dự báo nhu cầu ở mục Dự báo AI hoặc bấm Lập dự trù MRP." />}
+      : <Empty title="Chưa có dự trù MRP cho ngày này" detail="Cần chạy dự báo nhu cầu món tại mục Dự báo AI cho đúng ngày này rồi mới bấm Lập dự trù MRP.">
+          <Btn label="Mở Dự báo AI" action="goto-forecast" kind="secondary" />
+        </Empty>}
   </>;
 }
 
@@ -265,7 +268,7 @@ export function InventoryPage({ engine }) {
   const reserved = items.filter(i => Number(i.committedStock) > 0).length;
   const belowSafety = items.filter(i => i.isActive !== false && Number(i.availableStock) < Number(i.safetyStock)).length;
   return <>
-    <PageTitle heading={`Kho · ${branchName}`} text="Mỗi chi nhánh có kho riêng. Nguyên liệu được giữ khi xác nhận món và trừ khi bếp bắt đầu nấu." tools={<>{manager ? <Btn label="Nhập Excel" action="open-inventory-import" kind="secondary" /> : null}<Btn label="Làm mới" action="reload" kind="secondary" /></>} />
+    <PageTitle heading={`Kho · ${branchName}`} tools={<>{manager ? <Btn label="Nhập Excel" action="open-inventory-import" kind="secondary" /> : null}<Btn label="Làm mới" action="reload" kind="secondary" /></>} />
     <MetricGrid>
       <MetricCard label="Nguyên liệu" value={String(items.length)} icon={<Icon name="box" />} layout="badge" tint="teal" />
       <MetricCard label="Cần bổ sung" value={String(low)} description={short ? `${short} đang thiếu hàng` : ''} icon={<Icon name="alert" />} layout="badge" tint="amber" />

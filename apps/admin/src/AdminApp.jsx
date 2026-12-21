@@ -29,7 +29,7 @@ import { CustomersPage, PromotionsPage, TiersPage } from './pages/CustomerPages.
 const ROLE_LABELS = { ADMIN: 'Quản trị viên', MANAGER: 'Quản lý', CASHIER: 'Thu ngân', WAITER: 'Phục vụ', CHEF: 'Bếp' };
 // First and last word, e.g. "Nguyễn Văn Tòng" -> "NT".
 const initials = name => { const parts = String(name || '').trim().split(/\s+/).filter(Boolean); return ((parts[0]?.[0] || 'K') + (parts.length > 1 ? parts.at(-1)[0] : '')).toUpperCase(); };
-const NAV_GROUPS = [[null, ['overview']], ['Vận hành', ['orders', 'receipts', 'kitchen', 'locations', 'catalog']], ['Kho', ['inventory']], ['Khách hàng & ưu đãi', ['customers', 'tiers', 'promotions', 'combos']], ['Phân tích', ['forecast', 'analytics', 'pipeline']], ['Hệ thống', ['settings', 'users', 'backups']]];
+const NAV_GROUPS = [[null, ['overview']], ['Vận hành', ['orders', 'receipts', 'kitchen', 'locations', 'catalog']], ['Kho', ['inventory']], ['Khách hàng & ưu đãi', ['customers', 'tiers', 'promotions', 'combos']], ['Phân tích', ['forecast', 'analytics', 'pipeline']], ['Hệ thống', ['users', 'backups']]];
 const Svg = ({ html, as: Tag = 'span', ...props }) => <Tag {...props} dangerouslySetInnerHTML={{ __html: html }} />;
 
 /**

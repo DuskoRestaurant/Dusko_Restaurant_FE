@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { openDialog } from '@dusko/ui/react/dialog.jsx';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
-import { Icon, ToneBadge } from '@dusko/ui/react/components.jsx';
+import { DateField, Icon, ToneBadge } from '@dusko/ui/react/components.jsx';
 import { AdjustDialog } from './AdjustDialogs.jsx';
 import { partyValue } from './service-adjust.js';
 
@@ -54,7 +54,10 @@ function BookingDialog({ dispose, store, tables, row, day, onSaved }) {
         <label className="sw-adjust-field">Số điện thoại<input data-booking="phone" type="tel" inputMode="tel" maxLength={14} value={form.phone} onChange={edit('phone')} /></label>
       </div>
       <div className="sw-adjust-row">
-        <label className="sw-adjust-field">Ngày<input data-booking="day" type="date" value={form.day} onChange={edit('day')} /></label>
+        <div className="sw-adjust-field">
+          <span>Ngày</span>
+          <DateField label="Ngày đặt bàn" value={form.day} onChange={next => next && setForm(curr => ({ ...curr, day: next }))} required />
+        </div>
         <label className="sw-adjust-field">Giờ<input data-booking="time" type="time" value={form.time} onChange={edit('time')} /></label>
       </div>
       <div className="sw-adjust-row">
@@ -65,17 +68,24 @@ function BookingDialog({ dispose, store, tables, row, day, onSaved }) {
         <div className="sw-adjust-field" data-booking="suggestions">
           <span>Gợi ý bàn phù hợp</span>
           {recommendedList.length ? (
-            <div className="sw-booking-actions">
-              {recommendedList.map((s, idx) => (
-                <button key={s.tableIds[0]} type="button" className={`sw-button${String(s.tableIds[0]) === form.tableId || (!form.tableId && idx === 0) ? ' sw-primary' : ''}`}
-                  data-suggest-table={s.tableIds[0]} onClick={() => pickTable(s.tableIds[0])}>
-                  {`${s.label} (${s.capacity} chỗ · ${s.reason})`}
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="sw-suggest-chips">
+                {recommendedList.map((s, idx) => {
+                  const active = String(s.tableIds[0]) === form.tableId || (!form.tableId && idx === 0);
+                  return (
+                    <button key={s.tableIds[0]} type="button" className={`sw-suggest-chip${active ? ' is-selected' : ''}`}
+                      data-suggest-table={s.tableIds[0]} onClick={() => pickTable(s.tableIds[0])}>
+                      <strong>{`${idx === 0 ? '★ ' : ''}${s.label} · ${s.capacity} chỗ`}</strong>
+                      <small>{s.reason || (idx === 0 ? 'Đề xuất tốt nhất' : 'Bàn trống')}</small>
+                    </button>
+                  );
+                })}
+              </div>
+              {suggestion.summary ? <small className="sw-suggest-note">{suggestion.summary}</small> : null}
+            </>
           ) : suggestion.pairs?.length ? (
-            <small className="sw-message">{`Không còn bàn đơn đủ chỗ. Gợi ý ghép: ${suggestion.pairs.map(p => `${p.label} (${p.capacity} chỗ)`).join(' · ')}`}</small>
-          ) : <small className="sw-message sw-error">Không còn bàn trống phù hợp khung giờ này.</small>}
+            <small className="sw-suggest-note">{`${suggestion.summary || 'Không còn bàn đơn đủ chỗ.'} Gợi ý ghép: ${suggestion.pairs.map(p => `${p.label} (${p.capacity} chỗ)`).join(' · ')}`}</small>
+          ) : <small className="sw-suggest-note is-error">{suggestion.summary || 'Không còn bàn trống phù hợp khung giờ này.'}</small>}
         </div>
       ) : null}
       <label className="sw-adjust-field">Bàn<select data-booking="table" value={form.tableId} onChange={edit('tableId')}><option value="">Chưa xếp bàn</option>{[...tables].sort(naturalOrder).map(t => <option key={t.id} value={t.id}>{`${t.tableName} · ${t.seatingCapacity} chỗ`}</option>)}</select></label>
@@ -134,7 +144,7 @@ export function ReservationsPanel({ store, tables, onClose, confirm = confirmDia
       <div className="sw-bookings-head">
         <button type="button" className="sw-back" data-sw="bookings-back" onClick={onClose}><Icon name="back" />Sơ đồ bàn</button>
         <h3>Đặt bàn</h3>
-        <input type="date" aria-label="Ngày đặt bàn" data-booking="list-day" value={day} onChange={event => event.target.value && setDay(event.target.value)} />
+        <DateField label="Ngày đặt bàn" className="sw-bookings-date" value={day} onChange={next => next && setDay(next)} required />
         <button type="button" className="sw-button sw-primary" data-sw="booking-add" onClick={() => openForm(null)}>Thêm đặt bàn</button>
       </div>
       {notice ? <p className="sw-message" role="status">{notice}</p> : null}

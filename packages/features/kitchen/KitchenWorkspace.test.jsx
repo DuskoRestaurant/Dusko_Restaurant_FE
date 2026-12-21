@@ -26,9 +26,9 @@ test('shows the board, advances a batch through the columns and keeps it in the 
   const card = () => container.querySelector('[data-batch="7"]');
   expect(screen.getByText(/Cơm chiên/)).toBeTruthy();
   expect(card().closest('[data-column]').dataset.column).toBe('SCHEDULED');
-  // One fact per row: source, dish, requests, portions, wait, plan, then the button.
+  // Compact 4-row card: title + qty, sources/station + wait timer, requests, plan, then the button.
   expect([...card().querySelectorAll('.kb-card__row')].map(row => row.textContent)).toEqual([
-    'Tại bànMang vềBếp xào', '#1Cơm chiên', '⚠ Bàn 01: Ít cay +1', '2 phần', 'Chờ 1 giờ 1 phút · chờ lâu', 'Nấu khoảng 8 phút']);
+    '#1Cơm chiên2 phần', 'Tại bànMang vềBếp xàoChờ 1 giờ 1 phút · chờ lâu', '⚠ Bàn 01: Ít cay +1', 'Nấu khoảng 8 phút']);
   expect(card().querySelector('.kb-card__requests').classList.contains('has-notes')).toBe(true);
   expect(card().querySelector('[data-ingredients]')).toBeNull();
   expect(card().classList.contains('is-stale')).toBe(true);

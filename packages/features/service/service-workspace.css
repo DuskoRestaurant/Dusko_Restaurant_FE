@@ -412,3 +412,73 @@
 .sw-options-dialog .sw-stepper .sw-button{width:44px;min-height:44px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);font:inherit;font-weight:700}
 .sw-cart-options{display:block;color:var(--primary-ink);font-size:var(--fs-small);font-weight:600}
 .sw-split-shares{display:grid;gap:6px;margin:0;padding:0;list-style:none}.sw-split-shares li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px}.sw-split-shares label{display:flex;gap:8px;align-items:center}
+
+/* A guest call: text on the left (title over time), the button on the right, with room around it. */
+.service-workspace .sw-service-call{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-3) var(--space-4);margin-bottom:var(--space-3);border:1px solid var(--warning)}
+.service-workspace .sw-service-call>div{display:flex;flex-direction:column;gap:2px}
+/* Booking dialog lives in a top-layer portal outside .service-workspace. */
+.sw-adjust-field .ui-date-field{width:100%}
+.sw-adjust-field .ui-date-trigger input{padding-inline-start:40px}
+.sw-suggest-chips{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.sw-suggest-chip{display:grid;gap:2px;min-width:132px;padding:var(--space-2) var(--space-3);border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background-color .15s}
+.sw-suggest-chip strong{font-size:var(--fs-small);font-weight:600;line-height:1.3}
+.sw-suggest-chip small{font-size:var(--fs-meta);font-weight:400;color:var(--muted);line-height:1.3}
+.sw-suggest-chip:hover{border-color:var(--primary);background:var(--surface-sunken)}
+.sw-suggest-chip.is-selected{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-ink)}
+.sw-suggest-chip.is-selected small{color:var(--primary-ink)}
+.sw-suggest-note{margin:0;color:var(--muted);font-size:var(--fs-meta);font-weight:400;line-height:1.45}
+.sw-suggest-note.is-error{color:var(--danger);font-weight:600}
+.service-workspace .sw-bookings-head .sw-bookings-date{width:168px}
+@media(max-width:600px){.service-workspace .sw-bookings-head .sw-bookings-date{flex:1 1 100%;width:100%}.sw-suggest-chip{flex:1 1 46%}}
+
+/* Custom downward table picker (always drops down, capped at 5 rows). */
+.sw-table-picker{position:relative}
+.sw-table-picker__trigger{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);width:100%;min-height:var(--control-height);padding:var(--space-2) var(--space-3);border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);color:var(--ink);font:inherit;font-weight:400;text-align:left;cursor:pointer}
+.sw-table-picker__trigger:disabled{opacity:.5;cursor:not-allowed}
+.sw-table-picker__trigger:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.sw-table-picker__menu{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:20;margin:0;padding:4px;list-style:none;max-height:208px;overflow-y:auto;border:1px solid var(--line-strong);border-radius:var(--radius-control);background:var(--surface);box-shadow:var(--shadow-raised)}
+.sw-table-picker__menu li{margin:0;padding:0}
+.sw-table-picker__menu button{display:block;width:100%;min-height:38px;padding:var(--space-2) var(--space-3);border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:var(--fs-small);font-weight:500;text-align:left;cursor:pointer}
+.sw-table-picker__menu button:hover,.sw-table-picker__menu button.is-selected{background:var(--primary-soft);color:var(--primary-ink);font-weight:600}
+
+/* Single-row menu filter bar + stock toggle + mini-card cart items with editable qty. */
+.service-workspace .sw-filters-row{margin:0 0 var(--space-4)}
+.service-workspace .sw-filters-row .ui-search-field{flex:1 1 240px;max-width:340px}
+.service-workspace .sw-stock-toggle{display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--control-height);font-size:var(--fs-small);font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
+.service-workspace .sw-stock-toggle input{width:16px;height:16px;min-height:16px;margin:0;accent-color:var(--primary);cursor:pointer}
+.service-workspace .sw-products{max-height:calc(100dvh - 280px);min-height:300px}
+.service-workspace .sw-cart-lines{display:grid;gap:var(--space-2);padding:2px}
+.service-workspace .sw-cart-item{display:grid;gap:var(--space-2);padding:var(--space-3);border:1px solid var(--line);border-radius:var(--radius-control);background:var(--surface)}
+.service-workspace .sw-cart-item-head{display:flex;align-items:center;gap:var(--space-2);min-width:0}
+.service-workspace .sw-cart-item-head .sw-line-photo{flex:0 0 40px;width:40px;height:40px;border-radius:8px}
+.service-workspace .sw-cart-item-title{display:grid;gap:2px;flex:1;min-width:0}
+.service-workspace .sw-cart-item-title strong{font-size:var(--fs-small);line-height:1.3;overflow-wrap:anywhere}
+.service-workspace .sw-cart-item-title span{font-size:var(--fs-small);font-weight:600;color:var(--primary-ink);font-variant-numeric:tabular-nums}
+.service-workspace .sw-cart-remove{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;min-height:30px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font-size:var(--fs-h2);line-height:1;cursor:pointer}
+.service-workspace .sw-cart-remove:hover{border-color:var(--feedback-danger-line);background:var(--danger-soft);color:var(--danger)}
+.service-workspace .sw-cart-empty{margin:0;padding:var(--space-4) var(--space-2);text-align:center;color:var(--muted);font-size:var(--fs-small)}
+.service-workspace .sw-cart .sw-stepper{gap:var(--space-2);margin:0}
+.service-workspace .sw-cart .sw-stepper .sw-button{width:36px;min-height:36px;height:36px;padding:0}
+.service-workspace .sw-qty-input{width:56px;min-height:36px;height:36px;padding:0 var(--space-1);text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* Confirm / Ready DataTables & clean 3-section checkout card. */
+.service-workspace .sw-order-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-3);margin-bottom:var(--space-3)}
+.service-workspace .sw-data-table td{vertical-align:middle}
+.service-workspace .sw-button--sm{min-height:34px;padding:var(--space-1) var(--space-3);font-size:var(--fs-small)}
+.service-workspace .sw-reject-actions{margin-top:var(--space-2);justify-content:flex-start}
+.service-workspace .sw-ready-stack{display:grid;gap:var(--space-5)}
+.service-workspace .sw-section-head{display:flex;align-items:center;gap:var(--space-2);margin:0 0 var(--space-2)}
+.service-workspace .sw-section-head h4{margin:0;font-size:var(--fs-lead);color:var(--ink)}
+.service-workspace .sw-bill-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--line)}
+.service-workspace .sw-bill-tools-group{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.service-workspace .sw-checkout{display:grid;gap:var(--space-3);padding:var(--space-4)}
+.service-workspace .sw-checkout-section{display:grid;gap:var(--space-2)}
+.service-workspace .sw-checkout-section+.sw-checkout-section{padding-top:var(--space-3);border-top:1px solid var(--line)}
+.service-workspace .sw-checkout-adjust .sw-promotion{margin:0;padding:0;border:0}
+.service-workspace .sw-payment-label{font-size:var(--fs-small);font-weight:600;color:var(--ink)}
+.service-workspace .sw-payment-chips{gap:var(--space-1)}
+.service-workspace .sw-payment-chips>button{flex:1 1 0;justify-content:center;padding:0 var(--space-2);font-size:var(--fs-small)}
+.service-workspace .sw-promotion-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+
+/* Takeaway shared menu layout tweaks. */
+.takeaway-layout .sw-cart{position:sticky;top:24px}
