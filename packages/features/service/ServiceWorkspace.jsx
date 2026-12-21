@@ -4,10 +4,10 @@ import './service-styles.js';
 import { CheckField, DialogFrame, Field } from '@dusko/ui/react/DialogFrame.jsx';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { FilterChips, Icon, MetricCard, MetricGrid, SearchField, Tabs, ToneBadge, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
+import { DataTable, FilterChips, Icon, SearchField, StatusBadge, Tabs, ToneBadge, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { DispatchNotice } from '../kitchen/DispatchNotice.jsx';
 import { tableDispatchStatus } from '../kitchen/kitchen-dispatch.js';
-import { serviceMenuPage } from './service-menu.js';
+import { filterServiceMenu } from './service-menu.js';
 import { bookingText, filterServiceTables, seatedFor, serviceTableFilters, tableStatus, tableTask } from './service-tables.js';
 import { ReservationsPanel } from './ReservationsPanel.jsx';
 import { dishName, lineProductId, money, PAYMENT_LABELS, quantities, sessionView, shortCode, statusText, time } from './service-store.js';
@@ -100,31 +100,118 @@ function CustomerDialog({ store, table, sessionId, onClosed }) {
 
 function ConfirmPanel({ store, s, v, image }) {
   const [rejecting, setRejecting] = useState({}), [reasons, setReasons] = useState({});
+  const [itemReject, setItemReject] = useState(null), [itemReason, setItemReason] = useState('');
   return <>
     <h3 className="ui-sr-only">Yêu cầu chờ xác nhận</h3>
     {v.waiting.length ? v.waiting.map(order => (
       <article key={order.id} className="sw-order">
-        <div className="sw-order-head"><strong>{`Khách gửi lúc ${time(order.createdAt)}`}</strong><small>{`Lượt ${shortCode(order)}`}</small></div>
-        <ul>{order.items.map((item, i) => <li key={item.id ?? i}><div className="sw-line-item"><FoodPhoto product={item.product} image={image} /><div><b>{`${dishName(item)} × ${item.quantity}`}</b>{item.note ? <p className="sw-note">{item.note}</p> : null}</div></div><span>{money(item.price * item.quantity)}</span></li>)}</ul>
-        <div className="sw-actions sw-confirm-actions"><SwButton action="confirm" primary data-id={order.id} onClick={() => store.actions.confirmOrder(order.id)}>Nhận yêu cầu</SwButton><SwButton action="show-reject" data-id={order.id} onClick={() => setRejecting(r => ({ ...r, [order.id]: true }))}>Từ chối</SwButton></div>
-        <div className="sw-reject" data-reject={order.id} hidden={!rejecting[order.id]}><label>Lý do từ chối<input maxLength={500} placeholder="Ví dụ: khách gửi nhầm món" data-reason={order.id} value={reasons[order.id] || ''} onChange={event => setReasons(r => ({ ...r, [order.id]: event.target.value }))} /></label><SwButton action="reject" data-id={order.id} locked={!(reasons[order.id] || '').trim()} onClick={() => store.actions.reject(order.id, reasons[order.id] || '')}>Xác nhận từ chối</SwButton></div>
+        <div className="sw-order-head">
+          <div><strong>{`Khách gửi lúc ${time(order.createdAt)}`}</strong><small>{` · Lượt ${shortCode(order)}`}</small></div>
+          <div className="sw-actions sw-confirm-actions">
+            <SwButton action="confirm" primary data-id={order.id} onClick={() => store.actions.confirmOrder(order.id)}>Nhận yêu cầu</SwButton>
+            <SwButton action="show-reject" data-id={order.id} onClick={() => { setItemReject(null); setRejecting(r => ({ ...r, [order.id]: !r[order.id] })); }}>Từ chối cả lượt</SwButton>
+          </div>
+        </div>
+        <DataTable headers={['Món', 'SL', 'Ghi chú', 'Thành tiền', 'Thao tác']} tableClassName="mod-compact sw-data-table">
+          {order.items.map((item, i) => (
+            <tr key={item.id ?? i}>
+              <td><div className="sw-line-item"><FoodPhoto product={item.product} image={image} /><b>{dishName(item)}</b></div></td>
+              <td>{item.quantity}</td>
+              <td>{item.note ? <span className="sw-note">{item.note}</span> : '—'}</td>
+              <td>{money(item.price * item.quantity)}</td>
+              <td className="mod-actions-cell">
+                {item.id ? <button type="button" className="sw-button sw-button--sm sw-danger" data-sw="show-reject-item" data-item={item.id} onClick={() => { setRejecting(r => ({ ...r, [order.id]: false })); setItemReject({ orderId: order.id, itemId: item.id, name: dishName(item) }); setItemReason(''); }}>Từ chối</button> : null}
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+        {itemReject?.orderId === order.id ? (
+          <div className="sw-reject" data-reject-item={itemReject.itemId}>
+            <label>{`Lý do từ chối "${itemReject.name}"`}
+              <input maxLength={500} placeholder="Ví dụ: tạm hết nguyên liệu" data-item-reason={itemReject.itemId} value={itemReason} onChange={event => setItemReason(event.target.value)} />
+            </label>
+            <div className="sw-actions sw-reject-actions">
+              <SwButton action="reject-item" data-item={itemReject.itemId} locked={!itemReason.trim()} onClick={() => { store.actions.rejectItem(order.id, itemReject.itemId, itemReason); setItemReject(null); setItemReason(''); }}>Xác nhận từ chối món</SwButton>
+              <button type="button" className="sw-button" onClick={() => { setItemReject(null); setItemReason(''); }}>Hủy</button>
+            </div>
+          </div>
+        ) : null}
+        <div className="sw-reject" data-reject={order.id} hidden={!rejecting[order.id]}>
+          <label>Lý do từ chối cả lượt<input maxLength={500} placeholder="Ví dụ: khách gửi nhầm món" data-reason={order.id} value={reasons[order.id] || ''} onChange={event => setReasons(r => ({ ...r, [order.id]: event.target.value }))} /></label>
+          <SwButton action="reject" data-id={order.id} locked={!(reasons[order.id] || '').trim()} onClick={() => store.actions.reject(order.id, reasons[order.id] || '')}>Xác nhận từ chối</SwButton>
+        </div>
       </article>
     )) : <Empty text="Không có yêu cầu chờ xác nhận" detail="Nhân viên gọi món trực tiếp ở mục Gọi thêm. Yêu cầu mới từ QR sẽ xuất hiện ở đây." />}
   </>;
 }
 
+const kdsBadgeTone = item => item.kdsStatus === 'COOKING' ? 'info' : 'warning';
+
 function ReadyPanel({ store, s, v, image }) {
   const cooking = v.active.flatMap(o => o.items).filter(i => i.kdsStatus !== 'DONE');
-  return <>
+  return <div className="sw-ready-stack">
     <h3 className="ui-sr-only">{`Mang món đến ${s.table.tableName}`}</h3>
-    {v.ready.length ? v.ready.map(item => (
-      <article key={item.id} className="sw-ready"><div className="sw-line-item"><FoodPhoto product={item.product} image={image} /><div><div className="sw-ready-name"><strong>{dishName(item)}</strong><b className="sw-quantity" aria-label={`Số lượng ${item.quantity}`}>{`× ${item.quantity}`}</b></div><small>{`${item.product.requiresPreparation ? 'Bếp đã làm xong' : 'Phục vụ trực tiếp'} · lượt ${shortCode(item.order)}`}</small>{item.note ? <p className="sw-note">{item.note}</p> : null}</div></div><SwButton action="serve" primary data-item={item.id} onClick={() => store.actions.serve(item.id)}>Đã mang ra</SwButton></article>
-    )) : <Empty text="Chưa có món cần mang ra" />}
-    {cooking.length ? <section className="sw-progress" aria-label="Trạng thái bếp"><h4>Bếp đang xử lý</h4>{cooking.map((item, i) => <p key={item.id ?? i}><span className="sw-cooking-item"><b>{dishName(item)}</b><strong className="sw-quantity">{`× ${item.quantity}`}</strong></span><span className="sw-cooking-state">{statusText(item)}</span></p>)}</section> : null}
-  </>;
+    <section aria-label="Sẵn sàng mang ra">
+      <div className="sw-section-head"><h4>Sẵn sàng mang ra</h4>{v.ready.length ? <StatusBadge tone="success">{`${quantities(v.ready)} phần`}</StatusBadge> : null}</div>
+      {v.ready.length ? (
+        <DataTable headers={['Món', 'SL', 'Nguồn / Lượt', 'Ghi chú', 'Thao tác']} tableClassName="mod-compact sw-data-table">
+          {v.ready.map(item => (
+            <tr key={item.id} className="sw-ready-row">
+              <td><div className="sw-line-item"><FoodPhoto product={item.product} image={image} /><strong>{dishName(item)}</strong></div></td>
+              <td><b className="sw-quantity" aria-label={`Số lượng ${item.quantity}`}>{`× ${item.quantity}`}</b></td>
+              <td><span className="sw-table-meta">{`${item.product.requiresPreparation ? 'Bếp đã xong' : 'Phục vụ ngay'} · lượt ${shortCode(item.order)}`}</span></td>
+              <td>{item.note ? <span className="sw-note">{item.note}</span> : '—'}</td>
+              <td className="mod-actions-cell"><SwButton action="serve" primary data-item={item.id} onClick={() => store.actions.serve(item.id)}>Đã mang ra</SwButton></td>
+            </tr>
+          ))}
+        </DataTable>
+      ) : <Empty text="Chưa có món cần mang ra" />}
+    </section>
+    {cooking.length ? (
+      <section aria-label="Trạng thái bếp">
+        <div className="sw-section-head"><h4>Bếp đang xử lý</h4><StatusBadge tone="info">{`${quantities(cooking)} phần`}</StatusBadge></div>
+        <DataTable headers={['Món', 'SL', 'Trạng thái']} tableClassName="mod-compact sw-data-table">
+          {cooking.map((item, i) => (
+            <tr key={item.id ?? i}>
+              <td><div className="sw-line-item"><FoodPhoto product={item.product} image={image} /><b>{dishName(item)}</b></div></td>
+              <td>{`× ${item.quantity}`}</td>
+              <td><StatusBadge tone={kdsBadgeTone(item)}>{statusText(item)}</StatusBadge></td>
+            </tr>
+          ))}
+        </DataTable>
+      </section>
+    ) : null}
+  </div>;
 }
 
-function Cart({ store, s }) {
+export function QtyInput({ value, max = 1000, label, disabled = false, onCommit }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => { setDraft(String(value)); }, [value]);
+  const commit = raw => {
+    const trimmed = String(raw).trim();
+    if (!trimmed) { setDraft(String(value)); return; }
+    const num = Math.floor(Number(trimmed));
+    if (!Number.isFinite(num) || num < 0) { setDraft(String(value)); return; }
+    const clamped = Math.min(max, num);
+    setDraft(String(clamped));
+    if (clamped !== value) onCommit(clamped);
+  };
+  return (
+    <input type="number" className="sw-qty-input" inputMode="numeric" min={0} max={max} step={1}
+      aria-label={label} data-sw-input="qty" disabled={disabled} value={draft}
+      onChange={event => {
+        setDraft(event.target.value);
+        const num = Math.floor(Number(event.target.value));
+        if (event.target.value !== '' && Number.isFinite(num) && num >= 1 && num <= max && num !== value) {
+          onCommit(num);
+        }
+      }}
+      onBlur={event => commit(event.target.value)}
+      onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); commit(event.currentTarget.value); event.currentTarget.blur(); } }} />
+  );
+}
+
+function Cart({ store, s, image }) {
   const { actions } = store;
   const entries = [...s.cart].filter(([, q]) => q > 0);
   const product = id => s.products.find(p => p.id === lineProductId(id));
@@ -134,39 +221,56 @@ function Cart({ store, s }) {
     <section className="sw-cart" id="sw-cart" tabIndex={-1} data-sw-cart="">
       <h3>{`Giỏ món của ${s.table.tableName}`}</h3><a className="sw-menu-return" href="#sw-menu">← Tiếp tục chọn món</a>
       <div className="sw-cart-lines" role="region" aria-label="Các món đã chọn" tabIndex={0}>{entries.length ? entries.map(([id, q]) => { const p = product(id); return (
-        <div key={id} className="sw-cart-item"><div><strong>{p.name}{s.choices?.get(id)?.label ? <small className="sw-cart-options">{s.choices.get(id).label}</small> : null}</strong><span>{money(p.sellingPrice * q)}</span></div><div className="sw-stepper"><SwButton action="minus" data-product={id} aria-label={`Giảm ${p.name}`} onClick={() => actions.change(id, -1)}>−</SwButton><b>{q}</b><SwButton action="add" data-product={id} aria-label={`Tăng ${p.name}`} onClick={() => actions.change(id, 1)}>+</SwButton></div><input data-sw-input="note" data-product={id} maxLength={500} aria-label={`Ghi chú cho ${p.name}`} placeholder="Ghi chú: ít cay, không hành…" value={s.notes.get(id) || ''} onChange={event => actions.note(id, event.target.value)} /></div>
-      ); }) : <p>Giỏ món trống.</p>}</div>
-      <div className="sw-cart-footer"><div className="sw-bill-total"><span>Tạm tính</span><strong>{money(entries.reduce((n, [id, q]) => n + product(id).sellingPrice * q, 0))}</strong></div><p data-sw-cart-warning="" hidden={!unavailable}>Giỏ có món thiếu nguyên liệu hoặc vượt số suất còn lại. Giảm số lượng hoặc bỏ món trước khi gửi.</p>{/* Keyed by lock state: a fresh button when it unlocks, so it shows its final colour at once (no fade from the locked style), as before. */}<SwButton key={entries.length && !s.draft && !unavailable ? 'open' : 'locked'} action="send" primary locked={!(entries.length && !s.draft && !unavailable)} onClick={actions.send}>{`Gửi ${count} món`}</SwButton></div>
+        <div key={id} className="sw-cart-item">
+          <div className="sw-cart-item-head">
+            <FoodPhoto product={p} image={image} />
+            <div className="sw-cart-item-title"><strong>{p.name}</strong>{s.choices?.get(id)?.label ? <small className="sw-cart-options">{s.choices.get(id).label}</small> : null}<span>{money(p.sellingPrice * q)}</span></div>
+            <button type="button" className="sw-cart-remove" aria-label={`Xóa ${p.name}`} title="Xóa khỏi giỏ" onClick={() => actions.setQuantity(id, 0)}>×</button>
+          </div>
+          <div className="sw-stepper">
+            <SwButton action="minus" data-product={id} aria-label={`Giảm ${p.name}`} onClick={() => actions.change(id, -1)}>−</SwButton>
+            <QtyInput value={q} max={Math.min(1000, p.maxOrderQuantity ?? 1000)} label={`Số lượng ${p.name}`} disabled={Boolean(s.draft)} onCommit={next => actions.setQuantity(id, next)} />
+            <SwButton action="add" data-product={id} aria-label={`Tăng ${p.name}`} onClick={() => actions.change(id, 1)}>+</SwButton>
+          </div>
+          <input data-sw-input="note" data-product={id} maxLength={500} aria-label={`Ghi chú cho ${p.name}`} placeholder="Ghi chú: ít cay, không hành…" value={s.notes.get(id) || ''} onChange={event => actions.note(id, event.target.value)} />
+        </div>
+      ); }) : <p className="sw-cart-empty">Giỏ món trống.</p>}</div>
+      <div className="sw-cart-footer"><div className="sw-bill-total"><span>Tạm tính</span><strong>{money(entries.reduce((n, [id, q]) => n + product(id).sellingPrice * q, 0))}</strong></div><p data-sw-cart-warning="" hidden={!unavailable}>Giỏ có món thiếu nguyên liệu hoặc vượt số suất còn lại. Giảm số lượng hoặc bỏ món trước khi gửi.</p><SwButton key={entries.length && !s.draft && !unavailable ? 'open' : 'locked'} action="send" primary locked={!(entries.length && !s.draft && !unavailable)} onClick={actions.send}>{`Gửi ${count} món`}</SwButton></div>
     </section>
   );
 }
 
 function MenuPanel({ store, s, image }) {
   const { actions } = store;
-  const result = serviceMenuPage(s.products, { search: s.menuSearch, category: s.category, page: s.menuPage });
-  const products = useRef(null), focusSeen = useRef(s.pageFocus);
-  useEffect(() => { actions.clampMenuPage(result.page); }, [result.page, actions]);
-  useLayoutEffect(() => { if (products.current) products.current.scrollTop = 0; }, [s.menuSearch, s.category, s.menuPage]);
-  useEffect(() => { if (focusSeen.current !== s.pageFocus) { focusSeen.current = s.pageFocus; products.current?.focus({ preventScroll: true }); products.current?.scrollIntoView({ block: 'start' }); } }, [s.pageFocus]);
+  const [onlyAvailable, setOnlyAvailable] = useState(true);
+  const allFiltered = filterServiceMenu(s.products, { search: s.menuSearch, category: s.category });
+  const unavailableCount = allFiltered.filter(p => p.canOrder === false).length;
+  const shownItems = onlyAvailable ? allFiltered.filter(p => p.canOrder !== false) : allFiltered;
+  const products = useRef(null);
+  useLayoutEffect(() => { if (products.current) products.current.scrollTop = 0; }, [s.menuSearch, s.category, onlyAvailable]);
   const categories = [...new Set(s.products.filter(p => p.isActive).map(p => p.category?.name).filter(Boolean))];
-  const cartCount = [...s.cart.values()].reduce((sum, q) => sum + q, 0);
-  const cartTotal = [...s.cart].reduce((sum, [id, q]) => sum + (s.products.find(p => p.id === id)?.sellingPrice || 0) * q, 0);
+  const cartCount = [...s.cart].reduce((sum, [, q]) => sum + q, 0);
+  const cartTotal = [...s.cart].reduce((sum, [id, q]) => sum + (s.products.find(p => p.id === lineProductId(id))?.sellingPrice || 0) * q, 0);
   return <>
     {s.draft ? <aside className="sw-draft"><strong>Chưa xác nhận gửi thành công</strong><p>{s.draft.items.map(item => `${s.products.find(p => p.id === item.productId)?.name || 'Món'} × ${item.quantity}`).join(' · ')}</p>{s.draft.sessionId === s.session.id ? <SwButton action="retry" onClick={actions.retry}>Thử gửi lại</SwButton> : <p>Bản nháp thuộc phiên bàn trước, không được gửi cho khách mới.</p>}<SwButton action="discard" onClick={actions.discard}>Xóa bản nháp</SwButton></aside> : null}
     <h3 id="sw-menu" className="ui-sr-only" tabIndex={-1}>Chọn món cho bàn</h3>
-    <div className="sw-filters"><SearchField placeholder="Tìm theo tên món" label="Tìm món" data-sw-input="menu-search" value={s.menuSearch} onChange={actions.setMenuSearch} /><FilterSelect label="Nhóm món" data-sw-input="category" value={s.category} onChange={event => actions.setCategory(event.target.value)}><option value="ALL">Tất cả nhóm món</option>{categories.map(name => <option key={name}>{name}</option>)}</FilterSelect><ClearFiltersButton disabled={!s.menuSearch && s.category === 'ALL'} onClick={() => { actions.setMenuSearch(''); actions.setCategory('ALL'); }} /></div>
+    <div className="mod-filters filter-row sw-filters-row">
+      <SearchField placeholder="Tìm theo tên món" label="Tìm món" data-sw-input="menu-search" value={s.menuSearch} onChange={actions.setMenuSearch} />
+      <FilterSelect label="Nhóm món" data-sw-input="category" value={s.category} onChange={event => actions.setCategory(event.target.value)}><option value="ALL">Tất cả nhóm món</option>{categories.map(name => <option key={name}>{name}</option>)}</FilterSelect>
+      <ClearFiltersButton className="mod-clear" disabled={!s.menuSearch && s.category === 'ALL'} onClick={() => { actions.setMenuSearch(''); actions.setCategory('ALL'); }} />
+      <label className="sw-stock-toggle filter-row-end"><input type="checkbox" data-sw-input="only-available" checked={onlyAvailable} onChange={e => setOnlyAvailable(e.target.checked)} /><span>{`Chỉ hiện món còn hàng${unavailableCount ? ` (ẩn ${unavailableCount})` : ''}`}</span></label>
+    </div>
     <div className="sw-menu-layout">
       <div className="sw-menu-results">
-        <div className="sw-products" data-sw-products="" role="region" aria-label="Các món trong thực đơn" tabIndex={0} ref={products}>{result.items.length ? result.items.map(p => { const quantity = [...s.cart].reduce((sum, [key, q]) => lineProductId(key) === p.id ? sum + q : sum, 0), url = image(p); return (
+        <div className="sw-products" data-sw-products="" role="region" aria-label="Các món trong thực đơn" tabIndex={0} ref={products}>{shownItems.length ? shownItems.map(p => { const quantity = [...s.cart].reduce((sum, [key, q]) => lineProductId(key) === p.id ? sum + q : sum, 0), url = image(p); return (
           <SwButton key={p.id} action="add" className={`sw-product ${quantity ? 'sw-product-selected' : ''}`} data-product={p.id} aria-label={`Thêm ${p.name}`} title={p.name} locked={p.canOrder === false || Boolean(s.draft)} onClick={() => p.options?.length ? openDishOptions({ product: p, onAdd: (picks, count) => actions.addWithOptions(p.id, picks, count) }) : actions.change(p.id, 1)}>
             <span className="sw-photo">{url ? <img src={url} alt="" loading="lazy" /> : <span>Chưa có ảnh</span>}</span>
             <span className="sw-product-info"><strong>{p.name}</strong><span data-sw-price="">{money(p.sellingPrice)}</span><small data-sw-stock={p.id}>{p.canOrder === false ? p.availabilityReason || 'Tạm chưa thể đặt' : p.requiresPreparation ? 'Bếp chế biến' : 'Phục vụ trực tiếp'}</small></span>
             <span className="sw-add-mark" aria-hidden="true">+</span><span className="sw-menu-quantity" data-sw-menu-quantity="" aria-hidden="true" hidden={!quantity}>{quantity}</span>
           </SwButton>
-        ); }) : <Empty text="Không có món phù hợp" detail="Thử tên khác hoặc chọn tất cả nhóm." />}</div>
-        <nav className="sw-menu-pagination" data-sw-pagination="" aria-label="Phân trang thực đơn"><p className="sw-menu-count" role="status">{`${result.start}–${result.end} / ${result.total} món · Trang ${result.page}/${result.pages}`}</p><div className="sw-actions"><SwButton action="menu-prev" locked={result.page === 1} onClick={() => actions.menuPage(-1)}>← Trước</SwButton><SwButton action="menu-next" locked={result.page === result.pages} onClick={() => actions.menuPage(1)}>Sau →</SwButton></div></nav>
+        ); }) : <Empty text={onlyAvailable && unavailableCount ? 'Tất cả món đang tạm hết nguyên liệu' : 'Không có món phù hợp'} detail={onlyAvailable && unavailableCount ? 'Bỏ chọn "Chỉ hiện món còn hàng" để xem danh sách món hết hoặc kiểm tra tồn kho chi nhánh.' : 'Thử tên khác hoặc chọn tất cả nhóm.'} />}</div>
       </div>
-      <Cart store={store} s={s} />
+      <Cart store={store} s={s} image={image} />
     </div>
     <a className="sw-cart-access" href="#sw-cart"><span data-sw-cart-count="">{`Giỏ món · ${cartCount} món`}</span><strong data-sw-cart-total="">{money(cartTotal)}</strong><span>Xem giỏ →</span></a>
   </>;
@@ -200,13 +304,13 @@ function BillPanel({ store, s, v, onCustomer }) {
     ? <><div className="sw-checkout-block" id="sw-checkout-reason" role="note"><strong>Chưa thể thanh toán</strong><p>{waiting ? `Cần xác nhận hoặc từ chối ${waiting} yêu cầu của khách trước.` : `Cần mang đủ ${quantities(remaining)} món còn lại ra bàn trước.`}</p></div><SwButton action="tab" primary data-tab={waiting ? 'confirm' : 'ready'} onClick={() => actions.selectTab(waiting ? 'confirm' : 'ready')}>{waiting ? 'Xử lý yêu cầu' : 'Xem món đang phục vụ'}</SwButton>{mayPay ? <SwButton action="checkout" locked aria-describedby="sw-checkout-reason">Thanh toán</SwButton> : null}</>
     : v.active.length
       ? mayPay
-        ? <div className="sw-payment"><label>Phương thức thanh toán<select data-sw-input="payment" value={s.paymentMethod} onChange={event => actions.setPayment(event.target.value)}>{[['CASH', 'Tiền mặt'], ['QR_BANKING', 'VNPay'], ['POS_CARD', 'Thẻ']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><SwButton action="checkout" primary onClick={() => s.paymentMethod === 'QR_BANKING' ? actions.checkout() : openPayment(store)}>Thanh toán</SwButton></div>
+        ? <div className="sw-payment"><span className="sw-payment-label">Phương thức thanh toán</span><FilterChips className="sw-payment-chips" label="Phương thức thanh toán" value={s.paymentMethod} onChange={actions.setPayment} items={[{ id: 'CASH', label: 'Tiền mặt', tone: 'success' }, { id: 'POS_CARD', label: 'Thẻ', tone: 'info' }, { id: 'QR_BANKING', label: 'VNPay', tone: 'violet' }]} /><SwButton action="checkout" primary onClick={() => s.paymentMethod === 'QR_BANKING' ? actions.checkout() : openPayment(store)}>Thanh toán</SwButton></div>
         : <p className="sw-alert">Bàn đã phục vụ đủ món. Báo thu ngân để nhận tiền và đóng bàn.</p>
       : closeButton;
   return (
     <div className="sw-bill-layout">
       <section className="sw-bill-orders" aria-label="Các lượt gọi món đã nhận">
-        {v.active.length ? <div className="sw-bill-tools"><SwButton action="cancel-items" onClick={() => openCancelItems(store)}>Hủy món</SwButton><SwButton action="move-items" onClick={() => openMoveItems(store)}>Chuyển món</SwButton>{mayPay ? <SwButton action="pay-items" onClick={() => openPayItems(store)}>Thanh toán riêng</SwButton> : null}{mayPay ? <SwButton action="split-bill" onClick={() => openSplitBill(store)}>{s.session.billSplit ? `Chia đều · ${s.session.billSplit.paid.length}/${s.session.billSplit.parts}` : 'Chia đều'}</SwButton> : null}<SwButton action="walkout" className="sw-button sw-danger" onClick={() => openWalkOut(store)}>Khách bỏ về</SwButton></div> : null}
+        {v.active.length ? <div className="sw-bill-tools"><div className="sw-bill-tools-group"><SwButton action="cancel-items" onClick={() => openCancelItems(store)}>Hủy món</SwButton><SwButton action="move-items" onClick={() => openMoveItems(store)}>Chuyển món</SwButton>{mayPay ? <SwButton action="pay-items" onClick={() => openPayItems(store)}>Thanh toán riêng</SwButton> : null}{mayPay ? <SwButton action="split-bill" onClick={() => openSplitBill(store)}>{s.session.billSplit ? `Chia đều · ${s.session.billSplit.paid.length}/${s.session.billSplit.parts}` : 'Chia đều'}</SwButton> : null}</div><SwButton action="walkout" className="sw-button sw-danger" onClick={() => openWalkOut(store)}>Khách bỏ về</SwButton></div> : null}
         {v.active.length ? <table className="sw-bill-table">
           <thead><tr><th scope="col">Món</th><th scope="col">SL</th><th scope="col">Thành tiền</th></tr></thead>
           {v.active.map(order => (
@@ -222,12 +326,20 @@ function BillPanel({ store, s, v, onCustomer }) {
         {rejected.length ? <details className="sw-history"><summary>{`Yêu cầu đã từ chối (${rejected.length})`}</summary>{rejected.map(order => <p key={order.id}>{`Lượt ${time(order.createdAt)}: ${order.note || 'Đã từ chối'}`}</p>)}</details> : null}
       </section>
       <aside className="sw-checkout" aria-label="Thanh toán của bàn">
-        <dl className="sw-bill-sum"><div><dt>Tiền món</dt><dd>{money(gross)}</dd></div>{discount ? <div><dt>Ưu đãi</dt><dd>{`−${money(discount)}`}</dd></div> : null}{surcharge ? <div data-sw-surcharge=""><dt>{`Phụ thu${adjustment?.surcharge?.reason ? ` · ${adjustment.surcharge.reason}` : ''}`}</dt><dd>{`+${money(surcharge)}`}</dd></div> : null}{adjustment?.discount ? <div data-sw-manual-discount=""><dt>{`Giảm giá tay · ${adjustment.discount.reason}`}</dt><dd>{`−${money(adjustment.discount.amount)}`}</dd></div> : null}</dl>
-        <div className="sw-bill-total"><span>Tổng thanh toán</span><strong>{money(v.total)}</strong></div>
-        {mayPay && v.active.length ? <PromotionPanel store={store} s={s} onCustomer={onCustomer} /> : null}
-        {mayPay && v.active.length ? <SwButton action="adjust-bill" className="sw-button sw-prebill" onClick={() => openAdjustBill(store)}>{adjustment ? 'Sửa giảm giá, phụ thu' : 'Giảm giá, phụ thu'}</SwButton> : null}
-        {action}
-        {v.active.length ? <SwButton action="prebill" className="sw-button sw-prebill" onClick={actions.preBill}>In tạm tính</SwButton> : null}
+        <div className="sw-checkout-section">
+          <dl className="sw-bill-sum"><div><dt>Tiền món</dt><dd>{money(gross)}</dd></div>{discount ? <div><dt>Ưu đãi</dt><dd>{`−${money(discount)}`}</dd></div> : null}{surcharge ? <div data-sw-surcharge=""><dt>{`Phụ thu${adjustment?.surcharge?.reason ? ` · ${adjustment.surcharge.reason}` : ''}`}</dt><dd>{`+${money(surcharge)}`}</dd></div> : null}{adjustment?.discount ? <div data-sw-manual-discount=""><dt>{`Giảm giá tay · ${adjustment.discount.reason}`}</dt><dd>{`−${money(adjustment.discount.amount)}`}</dd></div> : null}</dl>
+          <div className="sw-bill-total"><span>Tổng thanh toán</span><strong>{money(v.total)}</strong></div>
+        </div>
+        {mayPay && v.active.length ? (
+          <div className="sw-checkout-section sw-checkout-adjust">
+            <PromotionPanel store={store} s={s} onCustomer={onCustomer} />
+            <SwButton action="adjust-bill" className="sw-button sw-prebill" onClick={() => openAdjustBill(store)}>{adjustment ? 'Sửa giảm giá, phụ thu' : 'Giảm giá, phụ thu'}</SwButton>
+          </div>
+        ) : null}
+        <div className="sw-checkout-section">
+          {action}
+          {v.active.length ? <SwButton action="prebill" className="sw-button sw-prebill" onClick={actions.preBill}>In tạm tính</SwButton> : null}
+        </div>
       </aside>
     </div>
   );
@@ -246,7 +358,8 @@ function TableView({ store, s }) {
   const status = s.session ? (tableStatus(table, store.mayPay).key === 'empty' ? { label: 'Đang phục vụ', tone: 'primary' } : tableStatus(table, store.mayPay)) : table.status === 'RESERVED' ? { label: 'Đặt trước', tone: 'info' } : { label: 'Trống', tone: 'neutral' };
   const seated = s.session ? seatedFor(s.session.openedAt || table.sessionOpenedAt) : '';
   const joined = (s.session?.linkedTables || []).filter(row => row.id !== table.id).map(row => row.tableName);
-  const meta = s.session ? [s.session.partySize ? `${s.session.partySize} khách` : '', joined.length ? `Gộp với ${joined.join(', ')}` : '', seated ? `Đã ngồi ${seated}` : ''].filter(Boolean).join(' · ') : '';
+  const meta = s.session ? [s.session.partySize ? `${s.session.partySize} khách` : '', joined.length ? `Gộp với ${joined.join(', ')}` : '', seated ? `Đã ngồi ${seated}` : '', v.total > 0 ? `Tạm tính ${money(v.total)}` : ''].filter(Boolean).join(' · ') : '';
+  const tabLabel = (id, label) => id === 'confirm' && v.waiting.length ? `${label} (${v.waiting.length})` : id === 'ready' && quantities(v.ready) ? `${label} (${quantities(v.ready)})` : label;
   return <>
     <button type="button" className="sw-back" data-sw="back" disabled={s.busy} onClick={actions.back}><Icon name="back" />Quay lại</button>
     <div className="sw-heading sw-table-heading">
@@ -256,8 +369,7 @@ function TableView({ store, s }) {
     {s.session ? <>
       <div data-sw-calls="">{(s.serviceRequests || []).map(call => <div key={call.id} className="sw-service-call"><div><strong>{call.kind === 'BILL' ? 'Khách yêu cầu thanh toán' : 'Khách cần nhân viên hỗ trợ'}</strong><small>{`Gửi lúc ${time(call.createdAt)}`}</small></div><SwButton action="resolve-call" data-id={call.id} onClick={() => actions.resolveCall(call.id)}>Đã hỗ trợ</SwButton></div>)}</div>
       <div data-sw-dispatch=""><DispatchNotice status={tableDispatchStatus(s.session.orders || [])} /></div>
-      <MetricGrid className="sw-table-summary"><MetricCard label="Chờ xác nhận" value={String(v.waiting.length)} icon={<Icon name="receipt" />} layout="badge" tone="warning" /><MetricCard label="Món sẵn sàng" value={String(quantities(v.ready))} icon={<Icon name="chef" />} layout="badge" tone="success" /><MetricCard label="Tạm tính" value={money(v.total)} icon={<Icon name="wallet" />} layout="badge" tint="teal" /></MetricGrid>
-      <div ref={tabs}><Tabs className="sw-section-tabs" label="Công việc tại bàn" idPrefix="sw-tab" panelId="sw-panel" items={TABS.map(([id, label]) => ({ id, label }))} value={s.tab} onChange={id => !s.busy && actions.selectTab(id)} tabProps={id => ({ 'data-sw': 'tab', 'data-tab': id, disabled: s.busy || undefined })} /></div>
+      <div ref={tabs}><Tabs className="sw-section-tabs" label="Công việc tại bàn" idPrefix="sw-tab" panelId="sw-panel" items={TABS.map(([id, label]) => ({ id, label: tabLabel(id, label) }))} value={s.tab} onChange={id => !s.busy && actions.selectTab(id)} tabProps={id => ({ 'data-sw': 'tab', 'data-tab': id, disabled: s.busy || undefined })} /></div>
       <div className="sw-content" data-sw-panel="" id="sw-panel" role="tabpanel" tabIndex={0} aria-labelledby={`sw-tab-${s.tab}`}>
         {s.tab === 'confirm' ? <ConfirmPanel key={s.panelEpoch} store={store} s={s} v={v} image={image} /> : s.tab === 'ready' ? <ReadyPanel store={store} s={s} v={v} image={image} /> : s.tab === 'menu' ? <MenuPanel store={store} s={s} image={image} /> : <BillPanel store={store} s={s} v={v} onCustomer={() => setCustomerOpen(true)} />}
       </div>

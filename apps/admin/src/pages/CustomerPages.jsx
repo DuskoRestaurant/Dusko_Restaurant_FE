@@ -3,13 +3,25 @@
 // Backend enforces ADMIN for tiers/promotions, ADMIN/MANAGER for customer reads. No birthday fields.
 import { useEffect, useRef, useState } from 'react';
 import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
-import { DetailList, Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
+import { DetailList, Icon, MetricCard, MetricGrid, RowMenu, SearchField, StatusBadge, ToneBadge, FilterSelect, ClearFiltersButton } from '@dusko/ui/react/components.jsx';
 import { PromotionPage } from './PromotionPage.jsx';
 import { Btn, Empty, PageTitle, PagedTable } from './kit.jsx';
 
 export const money = v => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(v) || 0);
 const date = v => v ? new Date(v).toLocaleDateString('vi-VN') : '—';
 export const typeLabel = t => ({ PERCENTAGE: 'Giảm %', FIXED: 'Giảm tiền', ITEM_PERCENTAGE: 'Giảm % món', ITEM_FIXED: 'Giảm tiền món', CATEGORY_PERCENTAGE: 'Giảm % nhóm', GIFT: 'Tặng món' }[t] || t);
+const TYPE_TONE = { PERCENTAGE: 'primary', FIXED: 'info', ITEM_PERCENTAGE: 'violet', ITEM_FIXED: 'warning', CATEGORY_PERCENTAGE: 'neutral', GIFT: 'success' };
+const TIER_CYCLE = ['neutral', 'primary', 'info', 'warning', 'violet', 'success'];
+const foldText = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().trim();
+const tierTone = (tier, index = 0) => {
+  const key = foldText(typeof tier === 'string' ? tier : `${tier?.code || ''} ${tier?.name || ''}`);
+  if (/(kim\s*cuong|diamond|vip)/.test(key)) return 'violet';
+  if (/(bach\s*kim|platinum)/.test(key)) return 'info';
+  if (/(vang|gold)/.test(key)) return 'warning';
+  if (/(bac|silver)/.test(key)) return 'neutral';
+  if (/(dong|bronze|thanh\s*vien|member|thuong)/.test(key)) return 'primary';
+  return TIER_CYCLE[Math.abs(Number(tier?.sortOrder ?? index)) % TIER_CYCLE.length];
+};
 const customerStatus = s => ({ ACTIVE: ['Hoạt động', 'success'], BLOCKED: ['Đã khóa', 'danger'], INACTIVE: ['Ngừng hoạt động', 'neutral'] }[s] || [s || '—', 'neutral']);
 const tierName = c => c.tier?.name || '—';
 const Back = ({ label, page, engine }) => <button type="button" className="mod-back" data-mod-back={page} onClick={() => engine.goTo(page)}><Icon name="back" />{label}</button>;
@@ -20,9 +32,9 @@ function CustomerDetail({ engine, customer: c }) {
   const [label, tone] = customerStatus(c.status);
   return <>
     {back}
-    <PageTitle heading={c.fullName} text={`${c.phone} · Hạng ${tierName(c)}`} tools={<StatusBadge tone={tone}>{label}</StatusBadge>} />
+    <PageTitle heading={c.fullName} text={`${c.phone} · Hạng ${tierName(c)}`} tools={<><ToneBadge tone={tierTone(c.tier || tierName(c))}>{tierName(c)}</ToneBadge><StatusBadge tone={tone}>{label}</StatusBadge></>} />
     <div className="mod-detail-grid">
-      <section className="panel mod-detail-card"><h2>Thông tin khách hàng</h2><DetailList pairs={[['Họ tên', c.fullName], ['Số điện thoại', c.phone], ['Hạng hiện tại', tierName(c)], ['Trạng thái', <StatusBadge tone={tone}>{label}</StatusBadge>], ['Lần ghé gần nhất', c.lastVisitAt ? date(c.lastVisitAt) : '—']]} /></section>
+      <section className="panel mod-detail-card"><h2>Thông tin khách hàng</h2><DetailList pairs={[['Họ tên', c.fullName], ['Số điện thoại', c.phone], ['Hạng hiện tại', <ToneBadge tone={tierTone(c.tier || tierName(c))}>{tierName(c)}</ToneBadge>], ['Trạng thái', <StatusBadge tone={tone}>{label}</StatusBadge>], ['Lần ghé gần nhất', c.lastVisitAt ? date(c.lastVisitAt) : '—']]} /></section>
       <section className="panel mod-detail-card"><h2>Hoạt động</h2><DetailList pairs={[['Lượt ghé', String(c.totalVisits)], ['Số đơn', String(c.totalOrders)], ['Tổng chi tiêu', money(c.totalSpent)]]} /></section>
     </div>
   </>;
@@ -45,7 +57,7 @@ export function CustomersPage({ engine }) {
       props: { 'data-search': `${c.fullName} ${c.phone}`.toLocaleLowerCase('vi'), 'data-tier': tierName(c), 'data-status': c.status },
       cells: [
         <><button type="button" className="mod-code" data-customer-open={c.id} onClick={() => open(c.id)}>{c.fullName}</button><span className="mod-mobile-only">{`${c.phone} · ${tierName(c)} · ${money(c.totalSpent)}`}</span></>,
-        c.phone, <StatusBadge tone="info">{tierName(c)}</StatusBadge>, String(c.totalVisits ?? 0), String(c.totalOrders ?? 0), money(c.totalSpent), c.lastVisitAt ? date(c.lastVisitAt) : '—',
+        c.phone, <ToneBadge tone={tierTone(c.tier || tierName(c))}>{tierName(c)}</ToneBadge>, String(c.totalVisits ?? 0), String(c.totalOrders ?? 0), money(c.totalSpent), c.lastVisitAt ? date(c.lastVisitAt) : '—',
         <StatusBadge tone={tone}>{label}</StatusBadge>,
         <RowMenu label={`Thao tác cho ${c.fullName}`} items={[{ action: 'customer-detail', label: 'Xem chi tiết', icon: 'eye', props: { 'data-id': c.id }, onSelect: () => open(c.id) }]} />,
       ],
@@ -123,13 +135,13 @@ export function TiersPage({ engine }) {
   const top = sorted.at(-1);
   const q = search.trim().toLocaleLowerCase('vi');
   // Same list pattern as the other pages: search, status filter, then the shared paged table.
-  const rows = sorted.map(t => {
+  const rows = sorted.map((t, index) => {
     const active = t.isActive !== false;
     const match = `${t.code || ''} ${t.name || ''}`.toLocaleLowerCase('vi').includes(q) && (!status || (status === 'ACTIVE') === active);
     return {
       key: t.id ?? t.code, filtered: !match, cellClass: [, , 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only'],
       props: { 'data-tier-row': t.code || t.id },
-      cells: [<><button type="button" className="mod-code" data-tier-open={t.id} onClick={() => openTier(t.id)}>{t.code}</button><span className="mod-mobile-only">{`Từ ${money(t.minSpent)} · ${t.minOrders} đơn · ${t.minVisits} lượt`}</span></>, <StatusBadge tone="info">{t.name}</StatusBadge>, money(t.minSpent), String(t.minOrders), String(t.minVisits), t.discountPercent ? `${t.discountPercent}%` : '—', active ? <StatusBadge tone="success">Đang áp dụng</StatusBadge> : <StatusBadge tone="neutral">Ngừng áp dụng</StatusBadge>,
+      cells: [<><button type="button" className="mod-code" data-tier-open={t.id} onClick={() => openTier(t.id)}>{t.code}</button><span className="mod-mobile-only">{`Từ ${money(t.minSpent)} · ${t.minOrders} đơn · ${t.minVisits} lượt`}</span></>, <ToneBadge tone={tierTone(t, index)}>{t.name}</ToneBadge>, money(t.minSpent), String(t.minOrders), String(t.minVisits), t.discountPercent ? `${t.discountPercent}%` : '—', active ? <StatusBadge tone="success">Đang áp dụng</StatusBadge> : <StatusBadge tone="neutral">Ngừng áp dụng</StatusBadge>,
         <RowMenu label={`Thao tác cho hạng ${t.name}`} items={[
           { action: 'tier-detail', label: 'Xem chi tiết', icon: 'eye', onSelect: () => openTier(t.id) },
           ...(admin ? [{ action: 'tier-edit', label: 'Sửa hạng', icon: 'edit', onSelect: () => tierForm(engine, t) },
@@ -197,7 +209,7 @@ function PromotionDetail({ engine }) {
     </MetricGrid>
     <div className="mod-detail-grid">
       <section className="panel mod-detail-card"><h2>Điều kiện áp dụng</h2><DetailList pairs={[
-        ['Loại', typeLabel(p.type)], ['Giá trị', promoValue(p)], ['Giảm tối đa', p.maxDiscount ? money(p.maxDiscount) : 'Không giới hạn'], ['Đơn tối thiểu', money(p.minOrderAmount)],
+        ['Loại', <ToneBadge tone={TYPE_TONE[p.type] || 'neutral'}>{typeLabel(p.type)}</ToneBadge>], ['Giá trị', promoValue(p)], ['Giảm tối đa', p.maxDiscount ? money(p.maxDiscount) : 'Không giới hạn'], ['Đơn tối thiểu', money(p.minOrderAmount)],
         ['Hạng áp dụng', p.eligibleTiers?.length ? p.eligibleTiers.map(t => t.tier?.name || t.tierId).join(', ') : 'Mọi hạng'], ['Khách vãng lai', p.allowGuest ? 'Có' : 'Không'],
         ['Cộng dồn', p.stackingAllowed ? 'Có' : 'Không'], ['Phạm vi', scope], ['Hiệu lực', `${date(p.startsAt)} → ${date(p.endsAt)}`],
       ]} /></section>
@@ -219,11 +231,11 @@ export function PromotionsPage({ engine }) {
   const apply = patch => engine.setPromotionFilter({ ...filter, ...patch });
   const open = id => engine.goTo('promotions', { detailId: id });
   const rows = promos.map(p => ({
-    key: p.id, cellClass: [, 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', , 'mod-actions-cell'],
+    key: p.id, cellClass: [, 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only', 'mod-desktop-only ui-numeric', 'mod-desktop-only ui-numeric', , 'mod-actions-cell'],
     cells: [
       <><button type="button" className="mod-code" data-promo-open={p.id} onClick={() => open(p.id)}>{p.code}</button><span className="mod-mobile-only">{`${p.name} · ${typeLabel(p.type)} ${promoValue(p)}`}</span></>,
-      p.name, typeLabel(p.type), <>{promoValue(p)}{p.maxDiscount ? <span className="mod-sub">{`Tối đa ${money(p.maxDiscount)}`}</span> : null}</>, money(p.minOrderAmount),
-      `${date(p.startsAt)} → ${date(p.endsAt)}`, `${p.usageCount ?? 0} / ${money(p.totalDiscount ?? 0)}`, <PromoStatus p={p} />,
+      p.name, <ToneBadge tone={TYPE_TONE[p.type] || 'neutral'}>{typeLabel(p.type)}</ToneBadge>, <>{promoValue(p)}{p.maxDiscount ? <span className="mod-sub">{`Tối đa ${money(p.maxDiscount)}`}</span> : null}</>, money(p.minOrderAmount),
+      `${date(p.startsAt)} → ${date(p.endsAt)}`, String(p.usageCount ?? 0), money(p.totalDiscount ?? 0), <PromoStatus p={p} />,
       <RowMenu label={`Thao tác cho ${p.code}`} items={[
         { action: 'promo-detail', label: 'Xem chi tiết', icon: 'eye', props: { 'data-id': p.id }, onSelect: () => open(p.id) },
         { action: 'promo-edit', label: p.isDraft ? 'Tiếp tục soạn' : 'Sửa khuyến mãi', icon: 'edit', props: { 'data-id': p.id }, onSelect: () => editPromotion(engine, p) },
@@ -246,7 +258,7 @@ export function PromotionsPage({ engine }) {
       <FilterSelect label="Lọc theo trạng thái" id="promo-active" value={filter.isActive} onChange={event => apply({ isActive: event.target.value })}><option value="">Tất cả trạng thái</option><option value="true">Đang chạy</option><option value="false">Đã tắt</option></FilterSelect>
       <ClearFiltersButton id="promo-clear" disabled={!filtered} onClick={() => apply({ search: '', type: '', isActive: '' })} />
     </div>
-    {promos.length ? <PagedTable compact headers={['Mã', 'Tên', 'Loại', 'Giá trị', 'Đơn tối thiểu', 'Hiệu lực', 'Lượt dùng / Tổng giảm', 'Trạng thái', 'Thao tác']} rows={rows} />
+    {promos.length ? <PagedTable compact headers={['Mã', 'Tên', 'Loại', 'Giá trị', 'Đơn tối thiểu', 'Hiệu lực', 'Lượt dùng', 'Tổng giảm', 'Trạng thái', 'Thao tác']} rows={rows} />
       : <Empty title="Chưa có khuyến mãi" detail={filtered ? 'Không có khuyến mãi khớp bộ lọc.' : 'Tạo khuyến mãi đầu tiên bằng nút ở trên.'} />}
   </>;
 }

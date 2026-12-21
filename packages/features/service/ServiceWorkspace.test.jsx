@@ -27,7 +27,7 @@ for (const role of ['ADMIN', 'CASHIER', 'WAITER']) test(`${role} workspace start
   expect(screen.getByText('Quay lại')).toBeTruthy();
   expect(container.querySelector('.sw-title .ui-badge')).toBeTruthy();
   expect(container.innerHTML).not.toMatch(/Khách vãng lai/);
-  expect(container.querySelectorAll('.sw-table-summary .ui-metric').length).toBe(3);
+  expect(container.querySelector('.sw-table-summary')).toBeNull();
   expect(container.querySelectorAll('[role="tab"][data-sw="tab"]').length).toBe(4);
   expect(container.innerHTML).toMatch(/sw-panel/);
 });

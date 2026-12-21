@@ -98,13 +98,40 @@ function useTables(store) {
 }
 
 function TableSelect({ value, onChange, tables, error, describe, label = 'Bàn chuyển đến' }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onOutside = event => { if (!root.current?.contains(event.target)) setOpen(false); };
+    const onKey = event => { if (event.key === 'Escape') { event.stopPropagation(); setOpen(false); } };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onOutside); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const selected = (tables || []).find(table => String(table.id) === String(value));
+  const placeholder = error || (!tables ? 'Đang tải bàn…' : tables.length ? 'Chọn bàn' : 'Không có bàn phù hợp');
   return (
-    <label className="sw-adjust-field">{label}
-      <select data-adjust="target" value={value} disabled={!tables?.length} onChange={event => onChange(event.target.value)}>
-        <option value="">{error || (!tables ? 'Đang tải bàn…' : tables.length ? 'Chọn bàn' : 'Không có bàn phù hợp')}</option>
-        {(tables || []).map(table => <option key={table.id} value={table.id}>{describe(table)}</option>)}
-      </select>
-    </label>
+    <div className="sw-adjust-field sw-table-picker" ref={root}>
+      <span>{label}</span>
+      <button type="button" className="sw-table-picker__trigger" data-adjust="target" aria-haspopup="listbox" aria-expanded={open} disabled={!tables?.length} onClick={() => setOpen(v => !v)}>
+        <span>{selected ? describe(selected) : placeholder}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+      {open ? (
+        <ul role="listbox" className="sw-table-picker__menu" aria-label={label}>
+          {(tables || []).map(table => {
+            const active = String(table.id) === String(value);
+            return (
+              <li key={table.id} role="option" aria-selected={active}>
+                <button type="button" className={active ? 'is-selected' : undefined} data-target-option={table.id} onClick={() => { onChange(String(table.id)); setOpen(false); }}>
+                  {describe(table)}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
@@ -174,13 +201,14 @@ function MoveTableDialog({ dispose, store }) {
 
 function PartySizeDialog({ dispose, store }) {
   const s = store.getState(), capacity = s.table.seatingCapacity;
-  const [party, setParty] = useState(String(s.session.partySize || 1)), [extra, setExtra] = useState(false);
+  const savedParty = s.session.partySize || 1;
+  const [party, setParty] = useState(String(savedParty)), [extra, setExtra] = useState(() => savedParty > capacity);
   const partySize = partyValue(party);
   return (
     <AdjustDialog dispose={dispose} title={`Số khách · ${s.table.tableName}`} confirmLabel="Lưu số khách"
       ready={Boolean(partySize && partySize !== s.session.partySize && (partySize <= capacity || extra))}
       submit={() => store.actions.updatePartySize(partySize, extra)}>
-      <label className="sw-adjust-field">Số khách thực tế<input data-adjust="party-size" type="number" min={1} max={200} value={party} onChange={event => { setParty(event.target.value); setExtra(false); }} /></label>
+      <label className="sw-adjust-field">Số khách thực tế<input data-adjust="party-size" type="number" min={1} max={200} value={party} onChange={event => { const next = event.target.value; setParty(next); const n = partyValue(next); setExtra(Boolean(n && n === savedParty && savedParty > capacity)); }} /></label>
       <CapacityCheck partySize={partySize} capacity={capacity} checked={extra} onChange={setExtra} />
     </AdjustDialog>
   );

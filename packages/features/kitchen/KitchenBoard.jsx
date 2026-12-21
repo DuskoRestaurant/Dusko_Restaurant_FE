@@ -13,8 +13,18 @@ import { FilterChips } from '@dusko/ui/react/components.jsx';
 import { KitchenPolicy } from './KitchenPolicy.jsx';
 import { kitchenClock, sortKitchenBatches, stationsFrom } from './kitchen-scheduling.js';
 
-/** Station load → shared chip tone. */
-const LOAD_TONE = { free: 'success', busy: 'warning', full: 'danger' };
+/** Station identity → shared chip tone so every station stands out even when idle. */
+const STATION_TONE_BY_CODE = {
+  WOK_STATION: 'primary',
+  STEAM_STATION: 'info',
+  FRY_STATION: 'warning',
+  BAR_STATION: 'violet',
+  COLD_DISH: 'success',
+  GRILL_STATION: 'danger',
+  HOT_STATION: 'danger',
+};
+const STATION_TONE_CYCLE = ['primary', 'info', 'warning', 'violet', 'success', 'danger'];
+const stationChipTone = (load, index) => load.tone === 'full' ? 'danger' : (STATION_TONE_BY_CODE[load.key] || STATION_TONE_CYCLE[index % STATION_TONE_CYCLE.length]);
 
 export const STALE_AFTER = 60 * 60 * 1000;
 /** A moved card keeps its undo button this long (the server allows 30 seconds). */
@@ -215,14 +225,20 @@ function Card({ staleAfter = STALE_AFTER, batch, position, assignment, estimate,
   return (
     <article className={`kb-card kb-card--${batch.status.toLowerCase()}${stale ? ' is-stale' : ''}${isNew ? ' is-new' : ''}`} data-batch={batch.id} data-station={batch.stationType}>
       <button type="button" className="kb-card__open" aria-haspopup="dialog" aria-label={`Xem chi tiết ${dishTitle(batch)}`} onClick={() => onOpen(batch)} />
-      <p className="kb-card__row kb-card__sources">{(sources.length ? sources : ['Chưa có đơn']).map(source => <span key={source} className={`kb-source kb-source--${source === 'Tại bàn' ? 'table' : source === 'Mang về' ? 'takeaway' : 'none'}`}>{source}</span>)}
-        {load ? <span className={`kb-station${full && batch.status === 'SCHEDULED' ? ' is-full' : ''}`} data-card-station={batch.stationType} title={load.label}>{full && batch.status === 'SCHEDULED' ? `${load.label} · đầy` : load.label}</span> : null}</p>
-      <h3 className="kb-card__row kb-card__title" title={batch.product?.name || 'Món ăn'}>{position ? <span className="kb-card__order">{`#${position}`}</span> : null}{batch.product?.name || 'Món ăn'}</h3>
+      <div className="kb-card__row kb-card__head-row">
+        <h3 className="kb-card__title" title={batch.product?.name || 'Món ăn'}>{position ? <span className="kb-card__order">{`#${position}`}</span> : null}{batch.product?.name || 'Món ăn'}</h3>
+        <span className="kb-card__qty">{`${batch.totalQuantity} phần`}</span>
+      </div>
+      <div className="kb-card__row kb-card__sources">
+        <span className="kb-card__badges">
+          {(sources.length ? sources : ['Chưa có đơn']).map(source => <span key={source} className={`kb-source kb-source--${source === 'Tại bàn' ? 'table' : source === 'Mang về' ? 'takeaway' : 'none'}`}>{source}</span>)}
+          {load ? <span className={`kb-station${full && batch.status === 'SCHEDULED' ? ' is-full' : ''}`} data-card-station={batch.stationType} title={load.label}>{full && batch.status === 'SCHEDULED' ? `${load.label} · đầy` : load.label}</span> : null}
+        </span>
+        <span className={`kb-card__timer${stale ? ' is-late' : ''}`} data-kitchen-time={batch.scheduledTime}>{timeRow(batch, now)}{stale ? ' · chờ lâu' : ''}</span>
+      </div>
       <p className={`kb-card__row kb-card__requests${notes.length ? ' has-notes' : options ? ' has-options' : ''}`} data-notes={notes.length} title={[options, ...notes].filter(Boolean).join(' · ') || undefined}>
         {requests ? <>{notes.length ? <span aria-hidden="true">⚠ </span> : null}<span className="kb-card__clip">{requests}</span>{notes.length > 1 ? <b>{` +${notes.length - 1}`}</b> : null}</> : 'Không có yêu cầu riêng'}
       </p>
-      <p className="kb-card__row kb-card__qty">{`${batch.totalQuantity} phần`}</p>
-      <p className={`kb-card__row kb-card__timer${stale ? ' is-late' : ''}`} data-kitchen-time={batch.scheduledTime}>{timeRow(batch, now)}{stale ? ' · chờ lâu' : ''}</p>
       <p className={`kb-card__row kb-card__plan${plan.late ? ' is-late' : ''}`} title={plan.text}>{plan.text}</p>
       <div className="kb-card__actions">
         {canUndo ? <button type="button" className="kb-card__undo" data-kw-undo={batch.id} onClick={() => onUndo(batch)}>Hoàn tác</button> : null}
@@ -409,8 +425,8 @@ export function KitchenBoard({ batches, assignments = new Map(), slots = null, s
         <FilterChips className="kb-stations" label="Trạm bếp" value={station || ''}
           onChange={id => onStation?.(id && id === station ? '' : id)}
           chipProps={id => ({ 'data-station': id, 'data-load': loads.find(load => load.key === id)?.tone })}
-          items={[{ id: '', label: `Tất cả · chờ ${waitingAll}` }, ...loads.map(load => ({
-            id: load.key, tone: LOAD_TONE[load.tone],
+          items={[{ id: '', label: `Tất cả · chờ ${waitingAll}` }, ...loads.map((load, index) => ({
+            id: load.key, tone: stationChipTone(load, index),
             content: <><span>{load.label}</span><b>{load.capacity ? `${load.cooking}/${load.capacity}` : `${load.cooking} đang nấu`}</b>{load.waiting ? <small>{`chờ ${load.waiting}`}</small> : null}</>,
           }))]} />
         <div className="kb-toolbar__status">

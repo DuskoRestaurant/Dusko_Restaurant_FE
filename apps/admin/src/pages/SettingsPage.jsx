@@ -24,13 +24,14 @@ const GROUPS = [
 ];
 
 export function SettingsPage({ engine }) {
-  const { api, state } = engine, branchId = state.branch;
-  const manager = engine.access(['ADMIN', 'MANAGER']);
+  const { api, state } = engine;
+  const admin = engine.access(['ADMIN']), manager = engine.access(['ADMIN', 'MANAGER']);
+  const branchId = admin ? (Number(state.detailId) || Number(state.settingsBranchId) || state.branch) : state.branch;
   const [data, setData] = useState(null), [form, setForm] = useState({}), [error, setError] = useState(''), [saving, setSaving] = useState(false);
-  useEffect(() => { api(`/api/settings?branchId=${branchId}`).then(result => { setData(result); setForm(toUiForm(result.settings)); }, failure => setError(failure.message)); }, [api, branchId]);
+  useEffect(() => { setData(null); setError(''); api(`/api/settings?branchId=${branchId}`).then(result => { setData(result); setForm(toUiForm(result.settings)); }, failure => setError(failure.message)); }, [api, branchId]);
   if (error && !data) return <Empty title="Không tải được cấu hình" detail={error} />;
   if (!data) return <p role="status">Đang tải cấu hình…</p>;
-  const branchName = (state.branches || []).find(b => b.id === branchId)?.name || `Chi nhánh #${branchId}`;
+  const branchName = (state.data?.branches || state.branches || []).find(b => b.id === branchId)?.name || `Chi nhánh #${branchId}`;
   const changed = Object.keys(form).filter(key => Math.abs(toApiValue(key, form[key]) - data.settings[key]) > 1e-9);
   async function save(event) {
     event.preventDefault(); setError(''); setSaving(true);
@@ -38,7 +39,7 @@ export function SettingsPage({ engine }) {
     catch (failure) { setError(failure.message); } finally { setSaving(false); }
   }
   return <form className="settings-page" onSubmit={save}>
-    <PageTitle heading={`Cấu hình · ${branchName}`} text="Mỗi chi nhánh tự điều chỉnh các thông số vận hành. Giá trị mặc định ghi dưới từng ô." tools={manager ? <Btn label={saving ? 'Đang lưu…' : 'Lưu cấu hình'} action="settings-save" type="submit" disabled={saving || !changed.length} /> : null} />
+    <PageTitle heading={`Cấu hình · ${branchName}`} tools={<><Btn label="Quay lại Chi nhánh" action="goto-locations" kind="secondary" />{manager ? <Btn label={saving ? 'Đang lưu…' : 'Lưu cấu hình'} action="settings-save" type="submit" disabled={saving || !changed.length} /> : null}</>} />
     {GROUPS.map(([title, keys, help]) => <section key={title} className="panel settings-group"><h2>{title}</h2><p className="mod-sub">{help}</p>
       <div className="ui-form-grid">{keys.map(key => {
         const field = data.fields[key];

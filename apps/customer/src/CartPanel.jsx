@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { cartItemCount, cartBlockingItems, cartCheckoutable, cartLineKey } from '@dusko/features/cart/cart-view.js';
 import { customerBasketPricing } from './customer-basket-pricing.js';
 import { customerCartGroups } from './customer-cart-lines.js';
@@ -16,10 +17,25 @@ function NoteInput({ item, product, busy, onSave }) {
   return <input key={item.note || ''} data-note={item.productId} aria-label={`Ghi chú ${item.name}`} maxLength={500} defaultValue={item.note || ''} placeholder={dishNotePlaceholder(product || item)} disabled={busy} onBlur={save} onKeyDown={event => { if (event.key === 'Enter') save(event); }} />;
 }
 
+function StepperInput({ value, max = 1000, label, disabled, onCommit }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => { setDraft(String(value)); }, [value]);
+  const commit = raw => {
+    const num = Math.floor(Number(String(raw).trim()));
+    if (!Number.isFinite(num) || num < 1) { setDraft(String(value)); return; }
+    const next = Math.min(max, num);
+    setDraft(String(next));
+    if (next !== value) onCommit(next);
+  };
+  return <input type="number" className="cart-qty-input" inputMode="numeric" min={1} max={max} step={1} aria-label={label} disabled={disabled} value={draft}
+    onChange={e => setDraft(e.target.value)} onBlur={e => commit(e.target.value)}
+    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(e.currentTarget.value); e.currentTarget.blur(); } }} />;
+}
+
 /** Shared basket lines: whole combos first, then loose dishes. Same markup as customerCartLines(). */
 export function CartLines({ entries, productById = () => null, busy = false, combos = [], api = '', actions = {} }) {
   const grouped = customerCartGroups(entries, combos);
-  const { onPlus, onMinus, onRemove, onComboChange, onNote = () => {} } = actions;
+  const { onPlus, onMinus, onSetQty, onRemove, onComboChange, onNote = () => {} } = actions;
   return (
     <div className="guest-cart-items">
       {grouped.combos.map(combo => (
@@ -34,7 +50,7 @@ export function CartLines({ entries, productById = () => null, busy = false, com
         <article key={cartLineKey(item)} className="cart-item" data-line={cartLineKey(item)}>
           <div className="guest-cart-item-heading"><Photo product={productById(item.productId) || item} api={api} /><div className="guest-cart-name"><strong>{item.name}</strong>{item.optionLabel ? <small className="guest-cart-options">{item.optionLabel}</small> : null}</div><button type="button" data-remove={item.productId} className="cart-remove guest-cart-delete" aria-label={`Bỏ ${item.name} khỏi giỏ`} title="Bỏ món khỏi giỏ" disabled={busy} onClick={() => onRemove?.(item)}><Trash /></button></div>
           {item.canOrder ? null : <small className="guest-cart-availability">{item.availabilityReason || 'Món không còn sẵn sàng'}</small>}
-          <div className="guest-cart-item-controls"><div className="cart-stepper" role="group" aria-label={`Số lượng ${item.name}`}><button type="button" data-cart-minus={item.productId} aria-label={`Giảm ${item.name}`} disabled={busy} onClick={() => onMinus?.(item)}>−</button><span aria-live="polite">{item.quantity}</span><button type="button" data-cart-plus={item.productId} aria-label={`Tăng ${item.name}`} disabled={busy} onClick={() => onPlus?.(item)}>+</button></div><strong>{money(item.lineTotal)}</strong></div>
+          <div className="guest-cart-item-controls"><div className="cart-stepper" role="group" aria-label={`Số lượng ${item.name}`}><button type="button" data-cart-minus={item.productId} aria-label={`Giảm ${item.name}`} disabled={busy} onClick={() => onMinus?.(item)}>−</button><StepperInput value={item.quantity} max={Math.min(1000, item.maxOrderQuantity ?? 1000)} label={`Số lượng ${item.name}`} disabled={busy} onCommit={next => onSetQty?.(item, next)} /><button type="button" data-cart-plus={item.productId} aria-label={`Tăng ${item.name}`} disabled={busy} onClick={() => onPlus?.(item)}>+</button></div><strong>{money(item.lineTotal)}</strong></div>
           <NoteInput item={item} product={productById(item.productId)} busy={busy} onSave={onNote} />
         </article>
       ))}
@@ -52,6 +68,7 @@ export function CartPanel({ state, store, api }) {
   const canSend = !state.cartIntent && cartCheckoutable(entries, { sessionOpen, busy });
   const actions = {
     onPlus: item => store.changeQuantity(item.productId, 1, undefined, { optionKey: item.optionKey }), onMinus: item => store.changeQuantity(item.productId, -1, undefined, { optionKey: item.optionKey }),
+    onSetQty: (item, next) => store.changeQuantity(item.productId, next - item.quantity, undefined, { optionKey: item.optionKey }),
     onRemove: item => store.removeLine(item.productId, item.optionKey || ''), onComboChange: (key, delta, price) => store.changeCombo(key, delta, price),
     onNote: (id, note, optionKey) => store.saveNote(id, note, optionKey),
   };

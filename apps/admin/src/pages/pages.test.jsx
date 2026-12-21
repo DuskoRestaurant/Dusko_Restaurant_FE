@@ -108,7 +108,7 @@ test('catalog filters by category and pages, keeping the view for the next visit
 test('locations search tables by name without accents and pages the rest', () => {
   const tables = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, tableName: `Bàn ${String(i + 1).padStart(2, '0')}`, status: i === 1 ? 'SERVING' : 'EMPTY', seatingCapacity: 4 }));
   const { container } = render(<LocationsManager branches={[{ id: 1, name: 'Chi nhánh 1', code: 'CN01' }]} tables={tables} qr={[{ id: 1, qrToken: { isActive: true } }]} branchId={1} admin canManageQr />);
-  const visible = () => container.querySelectorAll('.location-table:not([hidden])').length;
+  const visible = () => container.querySelectorAll('[data-location-table]:not([hidden])').length;
   expect(visible()).toBe(10);
   expect(container.querySelector('[data-location-count]').textContent).toBe('12 / 12 bàn');
   expect(container.querySelector('[data-location-table] [data-action="qr-view"]').dataset.id).toBe('1');
@@ -119,6 +119,9 @@ test('locations search tables by name without accents and pages the rest', () =>
   fireEvent.change(container.querySelector('[data-location-status]'), { target: { value: 'RESERVED' } });
   expect(container.querySelector('[data-location-empty]').hidden).toBe(false);
   expect(container.querySelector('[data-location-pager]').hidden).toBe(true);
+  fireEvent.click(container.querySelector('#locations-tab-branches'));
+  expect(container.querySelector('[data-action="branch-settings"]').dataset.id).toBe('1');
+  expect(container.querySelector('[data-action="new-branch"]')).toBeTruthy();
 });
 
 test('inventory of the branch filters low stock, pages ten rows and shows the restock suggestion', async () => {

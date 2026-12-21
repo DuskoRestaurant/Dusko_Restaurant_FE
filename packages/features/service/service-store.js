@@ -124,7 +124,8 @@ export function createServiceStore({
     set({ busy: true, message: 'Đang xử lý…', bad: false });
     try {
       const result = await work(); if (disposed) return;
-      showMessage(result?.kitchenPending ? 'Đã lưu món, đang chờ chuyển tới bếp. Hệ thống tự thử lại; không gửi lại món.' : message, Boolean(result?.kitchenPending));
+      const text = typeof message === 'function' ? message(result) : message;
+      showMessage(result?.kitchenPending ? 'Đã lưu món, đang chờ chuyển tới bếp. Hệ thống tự thử lại; không gửi lại món.' : text, Boolean(result?.kitchenPending));
       await refresh(true);
     } catch (error) {
       showMessage(error.message, true);
@@ -260,6 +261,10 @@ export function createServiceStore({
       if (!reason.trim()) throw Error('Nhập lý do để khách biết vì sao yêu cầu bị từ chối.');
       return mutation(() => post(`/api/staff/orders/${id}/reject`, { reason: reason.trim() }), 'Đã từ chối yêu cầu và thông báo lý do cho khách.');
     },
+    rejectItem(orderId, itemId, reason) {
+      if (!reason.trim()) throw Error('Nhập lý do từ chối món này.');
+      return mutation(() => post(`/api/staff/orders/${orderId}/items/${itemId}/reject`, { reason: reason.trim() }), result => result.cancelledOrder ? 'Đã từ chối món cuối và hủy yêu cầu.' : `Đã từ chối ${result.removedItem}.`);
+    },
     serve: itemId => mutation(() => post(`/api/staff/tables/${state.table.id}/serve`, { itemIds: [itemId] }), 'Đã ghi nhận món được mang ra bàn.'),
     resolveCall: id => mutation(() => post(`/api/staff/tables/${state.table.id}/service-requests/${id}/resolve`), 'Đã ghi nhận hỗ trợ khách.'),
     /**
@@ -273,6 +278,22 @@ export function createServiceStore({
       const cart = new Map(state.cart), notes = new Map(state.notes);
       if (q) cart.set(id, q); else { cart.delete(id); notes.delete(id); }
       set({ cart, notes });
+    },
+    setQuantity(id, rawValue) {
+      const product = state.products.find(p => p.id === lineProductId(id));
+      if (state.draft || !product) return;
+      const parsed = Math.floor(Number(rawValue));
+      if (!Number.isFinite(parsed) || parsed <= 0) {
+        const cart = new Map(state.cart), notes = new Map(state.notes);
+        cart.delete(id); notes.delete(id);
+        set({ cart, notes });
+        return;
+      }
+      const max = Math.min(1000, product.maxOrderQuantity ?? 1000);
+      const q = Math.min(max, parsed);
+      const cart = new Map(state.cart);
+      if (q > 0) cart.set(id, q);
+      set({ cart });
     },
     /** picks: [{ groupId, choiceId }] for every option group of the dish, in the dish's order. */
     addWithOptions(productId, picks, quantity = 1) {
