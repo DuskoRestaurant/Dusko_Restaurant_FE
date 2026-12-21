@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_THRESHOLDS, parseThresholdForm, relaxOptions, withRelaxedThresholds, sortRules, barWidth, toFormValues } from '../apps/admin/src/fp-rules.js';
+import { DEFAULT_THRESHOLDS, PRESET_THRESHOLDS, parseThresholdForm, relaxOptions, withRelaxedThresholds, sortRules, barWidth, toFormValues, matchPreset, recentDateRange, ratioToPercent, suggestedComboPrices } from '../apps/admin/src/fp-rules.js';
 
 test('threshold form converts percentages into engine units', () => {
   assert.deepEqual(parseThresholdForm({ support: '5', confidence: '30', lift: '1.2', maxLength: '3' }),
@@ -54,4 +54,21 @@ test('threshold values round-trip through the form representation', () => {
   assert.deepEqual(toFormValues({ support: 0.025, confidence: 0.1, lift: 0.9, maxLength: 5 }),
     { support: '2.5', confidence: '10', lift: '0.9', maxLength: '5' });
   assert.deepEqual(toFormValues(undefined), { support: '5.0', confidence: '30', lift: '1.2', maxLength: '3' });
+});
+
+test('presets, quick date ranges, percent conversion and suggested combo prices work cleanly', () => {
+  assert.equal(matchPreset(DEFAULT_THRESHOLDS), 'balanced');
+  assert.equal(matchPreset(PRESET_THRESHOLDS[0].thresholds), 'strict');
+  assert.equal(matchPreset(PRESET_THRESHOLDS[2].thresholds), 'broad');
+  assert.equal(matchPreset({ support: 0.03, confidence: 0.25, lift: 1.1, maxLength: 3 }), 'custom');
+  assert.deepEqual(recentDateRange(30, new Date('2026-12-21T05:00:00Z')), { from: '2026-11-22', to: '2026-12-21' });
+  assert.equal(ratioToPercent(0.05), 5);
+  assert.equal(ratioToPercent(0.025), 2.5);
+  assert.equal(ratioToPercent(0.0001), 0.01);
+  assert.deepEqual(suggestedComboPrices(100000), [
+    { percent: 10, price: 90000 },
+    { percent: 15, price: 85000 },
+    { percent: 20, price: 80000 },
+  ]);
+  assert.ok(suggestedComboPrices(89000).every(opt => opt.price > 0 && opt.price < 89000));
 });

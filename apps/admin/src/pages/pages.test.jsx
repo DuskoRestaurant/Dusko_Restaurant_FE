@@ -157,22 +157,51 @@ test('forecast only offers the purchase plan for verified real data', () => {
   expect(engine.forecast).toHaveBeenCalled();
 });
 
-test('combo approval validates the price before asking to confirm', async () => {
-  const request = vi.fn(async () => ({ combos: [{ id: '1-2', items: [{ name: 'Cơm gà' }, { name: 'Trà đào' }], total: 89000, price: null, approved: false, rank: 1 }], saved: [] }));
+test('combo approval validates the price before asking to confirm and offers quick discounts', async () => {
+  const request = vi.fn(async () => ({ combos: [{ id: '1-2', items: [{ name: 'Cơm gà' }, { name: 'Trà đào' }], total: 100000, price: null, approved: false, rank: 1 }], saved: [] }));
   const { findByText, container } = render(<ComboApproval request={request} branchId={1} />);
   await findByText('Giá và ưu đãi combo');
-  fireEvent.change(container.querySelector('[data-price]'), { target: { value: '90000' } });
+  fireEvent.click(container.querySelector('[data-quick-discount="15"]'));
+  expect(container.querySelector('[data-price]').value).toBe('85000');
+  expect(container.querySelector('[data-saving]').textContent).toMatch(/15\.000/);
+  fireEvent.change(container.querySelector('[data-price]'), { target: { value: '101000' } });
   expect(container.querySelector('[data-saving]').textContent).toBe('Giá combo phải lớn hơn 0 và thấp hơn tổng giá lẻ');
   fireEvent.click(container.querySelector('[data-approve="true"]'));
   await findByText('Nhập giá combo lớn hơn 0 và thấp hơn tổng giá lẻ.');
   expect(request).toHaveBeenCalledTimes(1);
 });
 
+test('combo approval shows exact blocking reasons and lets managers widen filters in one click', async () => {
+  const goToPipeline = vi.fn();
+  const request = vi.fn(async path => {
+    if (path === '/api/settings') return { settings: { fpSupport: 0.02, fpConfidence: 0.2, fpLift: 1 } };
+    return {
+      combos: [], totalCandidates: 0, limit: 10,
+      dataset: { id: 'ds-1', from: '2026-10-01', to: '2026-10-30', transactions: 120 },
+      thresholds: { support: 0.05, confidence: 0.3, lift: 1.2, maxLength: 3 },
+      diagnostics: { hasDataset: true, rawRuleCount: 0, skippedNoRecipe: 0, skippedOutOfStock: 0, skippedInactive: 0, skippedDrinksOnly: 0, unavailableSamples: [], emptyReason: 'NO_RULES' },
+      message: 'Chưa tìm thấy cặp món đủ mạnh với mức lọc hiện tại.',
+    };
+  });
+  const { findByText, container } = render(<ComboApproval request={request} branchId={1} goToPipeline={goToPipeline} />);
+  await findByText('Chưa tìm thấy cặp món đủ mạnh');
+  expect(container.textContent).toMatch(/01\/10\/2026 → 30\/10\/2026/);
+  fireEvent.click(container.querySelector('[data-go-pipeline]'));
+  expect(goToPipeline).toHaveBeenCalledTimes(1);
+  fireEvent.click(container.querySelector('[data-widen-settings]'));
+  await waitFor(() => expect(request).toHaveBeenCalledWith('/api/settings', expect.objectContaining({ method: 'PUT' })));
+});
+
 test('FP-Growth restores the last result of the open dataset and offers to relax thresholds when no rule passes', async () => {
   const dataset = { _id: 'ds-1', from: '2026-10-01', to: '2026-11-29', emptyOrders: 0, columns: [{ id: 1, name: 'Cơm' }], rows: [{ orderId: 1, origin: 'REAL', raw: [{ productId: 1, quantity: 1 }], bits: [1] }] };
   const result = { patternCount: 2, ruleCount: 0, patterns: [], rules: [], elapsedMs: 1, source: 'MongoDB', datasetId: 'ds-1', transactions: 1, thresholds: { support: 0.5, confidence: 0.5, lift: 1, maxLength: 3 } };
-  const request = vi.fn(async path => path.includes('/datasets') ? { datasets: [] } : { dataset });
-  const { findByText, container } = render(<FpPipeline request={request} branchId={1} retained={{ datasetId: 'ds-1', result }} />);
+  const goToCombos = vi.fn();
+  const request = vi.fn(async path => {
+    if (path.includes('/datasets')) return { datasets: [{ id: 'ds-1', from: '2026-10-01', to: '2026-11-29', transactionCount: 1, columnCount: 1, createdAt: now }] };
+    if (path.includes('/settings')) return { settings: { fpSupport: 0.05, fpConfidence: 0.3, fpLift: 1.2, fpMaxLength: 3 } };
+    return { dataset };
+  });
+  const { container } = render(<FpPipeline request={request} branchId={1} retained={{ datasetId: 'ds-1', result }} canApproveCombos goToCombos={goToCombos} />);
   await waitFor(() => expect(container.querySelector('#fp-mine').disabled).toBe(false));
   // No auto-chosen range and no "loaded" status line.
   expect(container.querySelector('#fp-form input[name=from]').value).toBe('');
@@ -180,6 +209,9 @@ test('FP-Growth restores the last result of the open dataset and offers to relax
   expect(container.querySelector('.fp-empty')).toBeTruthy();
   expect(container.querySelector('[data-relax="all"]')).toBeTruthy();
   expect(container.querySelector('#fp-mine').disabled).toBe(false);
+  expect(container.querySelector('[data-quick-range="30"]')).toBeTruthy();
+  expect(container.querySelector('[data-preset="broad"]')).toBeTruthy();
+  expect(container.querySelector('#fp-go-combos')).toBeTruthy();
 });
 
 test('accounts list filters by role and the edit form reports when nothing changed', async () => {

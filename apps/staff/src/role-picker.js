@@ -1,5 +1,6 @@
-import {canUseStaffWorkspace} from '@dusko/core/permissions.js';
+import {canCook, canServeTables, canTakePayment} from '@dusko/core/permissions.js';
 export const shellLabels={kitchen:'Bếp',cashier:'Thu ngân',service:'Phục vụ'};
+/** Areas a staff member may enter: the kitchen for cooks, the cashier desk for those who take money, tables for service staff. */
 export function staffShellsFor(user) {
-  return canUseStaffWorkspace(user) ? ['kitchen','cashier','service'] : [];
+  return [canCook(user)&&'kitchen',canTakePayment(user)&&'cashier',canServeTables(user)&&'service'].filter(Boolean);
 }
