@@ -11,9 +11,13 @@ const SETTLED = {
   REVIEW: 'Giao dịch cần kiểm tra. Vui lòng liên hệ thu ngân trước khi thanh toán lại.',
 };
 
-function VnpayPayment({ dispose, payment, href, request, onPaid, handle }) {
+import { confirmDialog } from '@dusko/ui/components/confirm-dialog.js';
+
+function VnpayPayment({ dispose, payment, href, request, onPaid, onCancelled, handle }) {
   const ref = useRef(null);
   const [status, setStatus] = useState('Đang chờ thanh toán…');
+  const [pendingCancel, setPendingCancel] = useState(false);
+  const [settled, setSettled] = useState(false);
   useEffect(() => {
     let stopped = false, busy = false, controller;
     const stop = () => { stopped = true; clearInterval(timer); controller?.abort(); };
@@ -24,7 +28,7 @@ function VnpayPayment({ dispose, payment, href, request, onPaid, handle }) {
       try {
         const result = await request(`/api/payments/vnpay/${encodeURIComponent(payment.id)}`, { signal: controller.signal });
         if (stopped) return;
-        if (SETTLED[result.status]) { setStatus(SETTLED[result.status]); stop(); if (result.status === 'SUCCEEDED') await onPaid(); }
+        if (SETTLED[result.status]) { setSettled(true); setStatus(SETTLED[result.status]); stop(); if (result.status === 'SUCCEEDED') await onPaid(); }
         else setStatus('Đang chờ VNPay xác nhận thanh toán…');
       } catch (error) { if (!stopped) setStatus(`Chưa kiểm tra được trạng thái: ${error.message}. Không thu tiền lần hai.`); }
       finally { busy = false; clearTimeout(timeout); }
@@ -35,6 +39,20 @@ function VnpayPayment({ dispose, payment, href, request, onPaid, handle }) {
     poll();
     return stop;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function cancelQr() {
+    if (pendingCancel || settled) return;
+    if (!await confirmDialog({ title: 'Hủy QR VNPay đang chờ?', message: 'Chỉ hủy khi khách chưa chuyển khoản. Sau khi hủy bạn có thể thu tiền mặt, quẹt thẻ hoặc gọi thêm món.', confirmLabel: 'Hủy QR VNPay', tone: 'warning' })) return;
+    setPendingCancel(true);
+    try {
+      await request(`/api/payments/vnpay/${encodeURIComponent(payment.id)}/cancel`, { method: 'POST', body: {} });
+      handle.stop?.();
+      ref.current?.close();
+      await onCancelled?.();
+    } catch (error) {
+      setStatus(`Không hủy được QR: ${error.message}`);
+      setPendingCancel(false);
+    }
+  }
   return (
     <ModalDialog dialogRef={ref} className="vnpay-payment" aria-labelledby="vnpay-payment-title" onClose={() => { handle.stop?.(); dispose(); }}>
       <button type="button" className="vnpay-close" aria-label="Đóng" onClick={() => ref.current?.close()}>×</button>
@@ -46,17 +64,18 @@ function VnpayPayment({ dispose, payment, href, request, onPaid, handle }) {
       <a target="_blank" rel="noopener noreferrer" href={href}>Mở trang thanh toán ↗</a>
       <p className="vnpay-expiry">{`Hết hạn lúc ${new Date(payment.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`}</p>
       <p className="vnpay-status" role="status">{status}</p>
-      <small>Hóa đơn sẽ tự cập nhật khi thanh toán thành công. Đóng cửa sổ này không hủy giao dịch đang chờ.</small>
+      {!settled ? <button type="button" className="vnpay-cancel" data-vnpay-cancel="" disabled={pendingCancel} onClick={cancelQr}>{pendingCancel ? 'Đang hủy…' : 'Hủy QR để đổi cách thanh toán'}</button> : null}
+      <small>Đóng cửa sổ chỉ tạm ẩn mã QR. Nếu khách đổi sang tiền mặt hoặc thẻ, bấm Hủy QR ở trên.</small>
     </ModalDialog>
   );
 }
 
 /** Returns a function that stops polling and closes the modal. */
-export function showVnpayPayment(payment, request, onPaid = () => {}) {
+export function showVnpayPayment(payment, request, onPaid = () => {}, onCancelled = () => {}) {
   const url = new URL(payment.paymentUrl);
   if (url.origin !== 'https://sandbox.vnpayment.vn' || url.pathname !== '/paymentv2/vpcpay.html') throw Error('Không mở được trang thanh toán VNPay');
   if (!String(payment.qrDataUrl).startsWith('data:image/png;base64,')) throw Error('Ảnh QR không hợp lệ');
   const handle = {};
-  const dispose = openDialog(close => <VnpayPayment dispose={close} payment={payment} href={url.href} request={request} onPaid={onPaid} handle={handle} />);
+  const dispose = openDialog(close => <VnpayPayment dispose={close} payment={payment} href={url.href} request={request} onPaid={onPaid} onCancelled={onCancelled} handle={handle} />);
   return () => { handle.stop?.(); const dialog = handle.dialog?.(); if (dialog?.open) dialog.close(); else dispose(); };
 }
