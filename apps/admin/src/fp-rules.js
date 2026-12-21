@@ -118,3 +118,70 @@ export function toFormValues(thresholds) {
     maxLength: String(merged.maxLength),
   };
 }
+
+/** Ba mức lọc dễ hiểu cho quản lý không rành thuật toán FP-Growth. */
+export const PRESET_THRESHOLDS = [
+  {
+    id: 'strict',
+    label: 'Chặt (ít nhưng chắc)',
+    desc: 'Chỉ giữ cặp món đi kèm rất rõ ràng',
+    thresholds: { support: 0.08, confidence: 0.4, lift: 1.3, maxLength: 3 },
+  },
+  {
+    id: 'balanced',
+    label: 'Cân bằng (khuyên dùng)',
+    desc: 'Phù hợp đa số nhà hàng để tìm combo',
+    thresholds: { support: 0.05, confidence: 0.3, lift: 1.2, maxLength: 3 },
+  },
+  {
+    id: 'broad',
+    label: 'Mở rộng (nhiều gợi ý)',
+    desc: 'Dùng khi ít dữ liệu hoặc chưa ra gợi ý',
+    thresholds: { support: 0.02, confidence: 0.2, lift: 1.0, maxLength: 3 },
+  },
+];
+
+/** Nhận diện bộ ngưỡng hiện tại đang khớp với mức có sẵn nào hay là tùy chỉnh. */
+export function matchPreset(thresholds) {
+  if (!thresholds) return 'custom';
+  const close = (a, b) => Math.abs(Number(a) - Number(b)) < 1e-6;
+  const hit = PRESET_THRESHOLDS.find(p =>
+    close(thresholds.support, p.thresholds.support)
+    && close(thresholds.confidence, p.thresholds.confidence)
+    && close(thresholds.lift, p.thresholds.lift)
+    && Number(thresholds.maxLength) === p.thresholds.maxLength,
+  );
+  return hit ? hit.id : 'custom';
+}
+
+/** Tính khoảng ngày gần nhất (YYYY-MM-DD, UTC+7) cho các nút chọn nhanh 30/60/90 ngày. */
+export function recentDateRange(days, now = new Date()) {
+  const safeDays = Math.max(1, Math.floor(Number(days) || 30));
+  const fmt = date => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bangkok' }).format(date);
+  const to = fmt(now);
+  const from = fmt(new Date(now.getTime() - (safeDays - 1) * 86400000));
+  return { from, to };
+}
+
+/** Chuyển số tỷ lệ (0..1) sang % hiển thị gọn, tránh sai số kiểu 5.000000000001. */
+export function ratioToPercent(ratio) {
+  const value = Number(ratio) * 100;
+  return Number.isFinite(value) ? Number(value.toFixed(2)) : '';
+}
+
+/** Gợi ý nhanh giá combo giảm 10% / 15% / 20%, làm tròn nghìn đồng nếu giá đủ lớn. */
+export function suggestedComboPrices(total, percents = [10, 15, 20]) {
+  const sum = Number(total);
+  if (!Number.isSafeInteger(sum) || sum <= 1) return [];
+  const seen = new Set();
+  const options = [];
+  for (const pct of percents) {
+    const raw = sum * (1 - pct / 100);
+    let price = sum >= 10000 ? Math.round(raw / 1000) * 1000 : Math.floor(raw);
+    if (price >= sum) price = sum - 1;
+    if (price <= 0 || seen.has(price)) continue;
+    seen.add(price);
+    options.push({ percent: pct, price });
+  }
+  return options;
+}

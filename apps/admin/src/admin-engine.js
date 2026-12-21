@@ -467,9 +467,9 @@ if(action==='receive-stock'||action==='adjust-stock') {
   }
   if(action==='ai-prepare-combos') {
     const baskets=state.aiAnalysis?.baskets,branch=state.branch;if(!baskets||baskets.branchId!==branch)return toast('Hãy phân tích lại cho chi nhánh đang chọn.','warning');if(document.querySelector('#basket-from').value!==baskets.from||document.querySelector('#basket-to').value!==baskets.to)return toast('Khoảng ngày đã đổi. Hãy tìm lại nhóm món trước khi chuẩn bị combo.','warning');
-    if(!await confirmDialog({title:'Chuẩn bị đề xuất combo?',message:'Lưu bộ dữ liệu hóa đơn từ '+baskets.from+' đến '+baskets.to+' để tạo đề xuất. Combo chỉ bán cho khách sau khi quản trị viên đặt giá và duyệt.',confirmLabel:'Chuẩn bị đề xuất'}))return;
+    if(!await confirmDialog({title:'Chuẩn bị đề xuất combo?',message:'Lưu bộ dữ liệu hóa đơn từ '+baskets.from+' đến '+baskets.to+' để tạo đề xuất. Combo chỉ bán cho khách sau khi quản lý đặt giá và duyệt.',confirmLabel:'Chuẩn bị đề xuất'}))return;
     const result=await perform(()=>api('/api/fp-pipeline/refine?page=1',{method:'POST',body:{branchId:branch,from:baskets.from,to:baskets.to}}));
-    if(result&&state.branch===branch){pipelineViews.clear();await goTo(access(['ADMIN'])?'combos':'pipeline');toast(access(['ADMIN'])?'Nhập giá ưu đãi rồi duyệt combo muốn bán.':'Chuyển quản trị viên duyệt giá trước khi bán.',false,'Đã lưu bộ dữ liệu combo');}return;
+    if(result&&state.branch===branch){pipelineViews.clear();state.comboTab='suggested';await goTo('combos');toast('Chọn giá ưu đãi rồi duyệt combo muốn bán.',false,'Đã lưu bộ dữ liệu combo');}return;
   }
   if(action==='plan') { state.date=document.querySelector('#plan-date').value; if(!state.date) return toast('Chọn ngày hợp lệ.','warning'); const result=await perform(()=>api('/api/inventory/plan',{method:'POST',body:{targetDate:state.date,branchId:state.branch}}),'Đã lập kế hoạch nguyên liệu.'); if(result) await loadPage(); return; }
   if(action==='approve') { const result=await perform(()=>api(`/api/inventory/plan/${id}/approve`,{method:'POST'}),'Đã duyệt kế hoạch.'); if(result) await loadPage(); return; }
