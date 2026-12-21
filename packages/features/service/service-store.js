@@ -64,14 +64,27 @@ export function createServiceStore({
   const clearDraft = id => { storage.removeItem(draftKey(id)); storage.removeItem(`dusko-staff-draft:${userId}:${branchId}:${id}`); };
 
   async function loadEligible(result, id) {
-    result.promotions = []; result.promotionError = '';
+    result.promotions = []; result.promotionError = ''; result.activeVnpay = null;
     if (!mayPay || !result.session) return;
     try { result.promotions = await request(`/api/staff/tables/${id}/promotions?branchId=${branchId}&sessionId=${encodeURIComponent(result.session.id)}`); }
     catch (error) { result.promotionError = error.message; }
+    if (result.promotionError && /VNPay/i.test(result.promotionError)) {
+      try {
+        const active = await request(`/api/payments/vnpay/tables/${id}/active?branchId=${branchId}`);
+        if (active && typeof active === 'object' && !Array.isArray(active) && active.id) result.activeVnpay = active;
+      } catch { /* fallback to message only */ }
+    }
   }
   const eligible = result => {
     const promotions = Array.isArray(result.promotions) ? result.promotions : [];
-    return { promotions, promotionError: result.promotionError || '', promotionCode: promotions.some(p => p.code === state.promotionCode) ? state.promotionCode : '' };
+    const activeVnpay = result.activeVnpay || null;
+    const isVnpayLock = Boolean(result.promotionError && /VNPay/i.test(result.promotionError));
+    return {
+      promotions,
+      activeVnpay,
+      promotionError: isVnpayLock ? '' : (result.promotionError || ''),
+      promotionCode: promotions.some(p => p.code === state.promotionCode) ? state.promotionCode : '',
+    };
   };
 
   async function refresh(force = false) {
@@ -351,8 +364,9 @@ export function createServiceStore({
       const paidSessionId = state.session.id, method = state.paymentMethod, v = view();
       if (method === 'QR_BANKING') return mutation(async () => {
         const payment = await post(`/api/payments/vnpay/tables/${state.table.id}`);
+        set({ activeVnpay: payment });
         closeVnpay?.();
-        closeVnpay = showVnpay(payment, request, async () => { if (!disposed) await refresh(); await receipt(request, 'session', paidSessionId); });
+        closeVnpay = showVnpay(payment, request, async () => { if (!disposed) await refresh(); await receipt(request, 'session', paidSessionId); }, async () => { if (!disposed) { set({ activeVnpay: null }); await refresh(true); } });
       }, 'Đang chờ khách thanh toán qua VNPay.');
       const orders = v.active, gross = orders.reduce((sum, o) => sum + o.totalAmount, 0), discount = orders.reduce((sum, o) => sum + (o.discountAmount || 0), 0);
       const customer = state.session?.verifiedCustomer;
@@ -363,6 +377,24 @@ export function createServiceStore({
         set({ table: null, session: null });
         await receipt(request, 'session', paidSessionId);
       }, 'Thanh toán thành công. Bàn đã trở về trạng thái trống.');
+    },
+    async cancelVnpay(paymentId) {
+      if (!paymentId || !await confirm({ title: 'Hủy QR VNPay đang chờ?', message: 'Chỉ hủy khi khách chưa chuyển khoản. Sau khi hủy có thể thu tiền mặt, quẹt thẻ hoặc gọi thêm món.', confirmLabel: 'Hủy QR VNPay', tone: 'warning' })) return;
+      return mutation(async () => {
+        await post(`/api/payments/vnpay/${encodeURIComponent(paymentId)}/cancel`);
+        closeVnpay?.();
+        set({ activeVnpay: null });
+      }, 'Đã hủy QR VNPay. Bạn có thể chọn phương thức khác.');
+    },
+    async reopenVnpay() {
+      const paidSessionId = state.session?.id;
+      if (!paidSessionId) return;
+      return mutation(async () => {
+        const payment = await post(`/api/payments/vnpay/tables/${state.table.id}`);
+        set({ activeVnpay: payment });
+        closeVnpay?.();
+        closeVnpay = showVnpay(payment, request, async () => { if (!disposed) await refresh(); await receipt(request, 'session', paidSessionId); }, async () => { if (!disposed) { set({ activeVnpay: null }); await refresh(true); } });
+      }, 'Đã mở lại mã QR VNPay.');
     },
     setFilter(filter) { set({ filter, tablePage: 1 }); },
     setSearch(search) { set({ search, tablePage: 1 }); },
